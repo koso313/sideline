@@ -380,7 +380,7 @@ details.drive summary span{display:block;font-size:12.5px;color:var(--muted)}
 .q{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--chip);border:0;border-radius:12px;padding:12px 14px;margin-bottom:6px}
 .cal{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:12px;border-radius:12px;background:var(--chip);font-weight:600;color:var(--accent)}
 .dualbar{margin:12px 0 0}
-.pred-top .tools{margin-top:10px}
+.pred-top .tools{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px} .tools .chip{margin:0}
 .hs.nophoto{background:var(--chip) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='15' r='7' fill='%23889a90'/%3E%3Cpath d='M6 38c1.5-8 7-12 14-12s12.5 4 14 12z' fill='%23889a90'/%3E%3C/svg%3E") center/70% no-repeat}
 .hs .ini{display:none}
 .sheet-bar.teambar{background:var(--barimg);border-bottom:4px solid transparent;border-image:var(--barstripe) 1;color:#fff}
@@ -600,6 +600,19 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .stk{display:grid;grid-template-columns:82px 1fr 44px;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);padding:2px 0}
 .stk b{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums} .stbar{height:8px;border-radius:5px;background:var(--chip);overflow:hidden} .stbar i{display:block;height:100%;border-radius:5px}
 .stbar i.w{background:var(--win)} .stbar i.n{background:var(--faint)} .stbar i.l{background:var(--loss)}
+.pkcard{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin-top:12px;border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.pkcard>div{flex:1;display:grid;gap:2px} .pkcard b{font-family:var(--display);font-size:17px;letter-spacing:.03em;text-transform:uppercase} .pkcard span{font-size:13px;color:var(--muted)} .pkcard .pkrec b{font-family:var(--body);font-size:13px;color:var(--ink);text-transform:none;letter-spacing:0} .pkcard>i{font-style:normal;font-size:22px;color:var(--faint)}
+.gmeta .slp{color:var(--accent);font-weight:600} .gmeta .slp.me{color:#E8B931}
+.pkrow{display:grid;grid-template-columns:1fr 26px 1fr;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)} .pklist .pkrow:first-child{border-top:0}
+.pkb{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:12px;background:var(--surface);border:1.5px solid var(--line);min-width:0;text-align:left;width:100%}
+.pkb img{width:26px;height:26px;object-fit:contain} .pkb span{display:flex;flex-direction:column;min-width:0;flex:1} .pkb b{font-family:var(--display);font-size:17px;line-height:1.1} .pkb small{font-size:11px;color:var(--muted)}
+.pkb em{font-style:normal;font-family:var(--display);font-weight:800;font-size:18px} .pkb.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+.pkb:disabled{cursor:default} .pkb.lostt{opacity:.55} .pkb .ok,.pkgame .ok{font-style:normal;color:var(--win);font-weight:800} .pkb .no,.pkgame .no{font-style:normal;color:var(--loss);font-weight:800}
+.pkat{text-align:center;color:var(--faint);font-size:13px} .pkat .lv{font-style:normal;color:var(--live);font-weight:800;font-size:10px}
+.pkmeta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11.5px;color:var(--faint)}
+.tg{padding:2px 7px;border-radius:999px;background:var(--chip);color:var(--muted);font-weight:600} .tg.sl{color:var(--accent)} .tg.ok{box-shadow:inset 0 0 0 1px var(--win)} .tg.no{text-decoration:line-through;opacity:.7}
+.pkt{display:grid;grid-template-columns:1fr 70px 96px;gap:6px;padding:6px 0;border-top:1px solid var(--line);font-size:14px} .pkt:first-of-type{border-top:0;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)} .pkt span{text-align:right;font-variant-numeric:tabular-nums} .pkt small{color:var(--muted)}
+.pkline{font-size:14px;padding:3px 0} .pkrow2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .lvchip{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink)}
 .prow2{border-bottom:1px solid var(--line)}
 .prow2:last-child{border-bottom:0}
@@ -855,7 +868,7 @@ function route() {
   if (h === "myteams") h = "settings";
   if (h !== "search") S.cmpFor = null;
   const cm = h.match(/^compare-(\d+)-(\d+)$/);
-  const m = h.match(/^(game|team|player)-(\d+)$/), special = (h === "settings" || h === "search") ? h : cm ? "compare" : null;
+  const m = h.match(/^(game|team|player)-(\d+)$/), special = (h === "settings" || h === "search" || h === "pickem") ? h : cm ? "compare" : null;
   const isDetail = !!(m || special);
   const tab = isDetail ? (S.tab || "scores") : (TABS.includes(h) ? h : "scores");
   const at = S.stack.indexOf("#" + h);
@@ -887,6 +900,7 @@ function openDetail(kind, id) {
   else if (kind === "player") openPlayer(id);
   else if (kind === "settings") openSettings();
   else if (kind === "search") openSearch();
+  else if (kind === "pickem") openPickem();
   else if (kind === "compare") { const mm = location.hash.match(/compare-(\d+)-(\d+)/); if (mm) openCompare(mm[1], mm[2]); }
   S.restoreKey = null;
   if (S.pendingTop != null) { const sh = $("#sheet"), t = S.pendingTop; S.pendingTop = null; sh.scrollTop = t; requestAnimationFrame(() => { sh.scrollTop = t; }); }
@@ -959,7 +973,8 @@ function gameCard(g) {
   let meta;
   if (live) meta = `<span class="pill live">${esc(g.detail)}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.down ? `<span class="down${g.redzone ? " rz" : ""}">${esc(g.down)}${g.redzone ? " · Red zone" : ""}</span>` : ""}`;
   else if (post) meta = `<span class="pill">${esc(g.detail)}</span>${g.leaders[0] ? `<span>${esc(g.leaders[0].short || g.leaders[0].name)} ${esc(g.leaders[0].val)}</span>` : ""}`;
-  else meta = `<span class="pill">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.odds && PREF.odds !== false ? `<span class="sep">|</span><span>${esc(g.odds)}${g.ou ? " · O/U " + esc(g.ou) : ""}</span>` : ""}`;
+  else { const sp = PREF.slpick !== false && D.live ? slPick(g) : null, my = D.live ? lsJSON(PEKEY(), {})[g.id] : null;
+    meta = `<span class="pill">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.odds && PREF.odds !== false ? `<span class="sep">|</span><span>${esc(g.odds)}${g.ou ? " · O/U " + esc(g.ou) : ""}</span>` : ""}${sp ? `<span class="slp">Sideline: ${esc(abbr(sp.id))} ${Math.round(sp.p * 100)}%</span>` : ""}${my ? `<span class="slp me">You: ${esc(abbr(my))}</span>` : ""}`; }
   const fl = PREF.flash !== false && FLASH.get(g.id) && Date.now() - FLASH.get(g.id) < 9000;
   return `<button class="game${fl ? " flash" : ""}" data-game="${esc(g.id)}" aria-label="${esc(g.away.full)} at ${esc(g.home.full)}">${row(g.away, g.home)}${row(g.home, g.away)}<div class="gmeta">${meta}</div></button>`;
 }
@@ -980,7 +995,7 @@ function renderScores() {
   const live = others.filter(g => g.state === "in");
   const groups = new Map();
   others.filter(g => g.state !== "in").forEach(g => { const k = fmtDay(g.date); groups.set(k, [...(groups.get(k) || []), g]); });
-  let h = "";
+  let h = pickemCard();
   if (mineG.length) h += `<h2 class="sect-h">Your teams</h2><div class="grid">${mineG.map(gameCard).join("")}</div>`;
   if (live.length) h += `<h2 class="sect-h" style="color:var(--live)">Live now</h2><div class="grid">${live.map(gameCard).join("")}</div>`;
   for (const [day, gs] of groups) h += `<h2 class="sect-h">${esc(day)}</h2><div class="grid">${gs.map(gameCard).join("")}</div>`;
@@ -1058,6 +1073,7 @@ function renderGameBody(g, sm) {
         <div class="split" role="img" aria-label="${esc(A.abbr)} ${pa.toFixed(1)} percent, ${esc(H.abbr)} ${ph.toFixed(1)} percent"><i style="flex:${pa};background:${tcolor(A.id)}"></i><i style="flex:${ph};background:${tcolor(H.id)}"></i></div>
         <div style="font-size:12.5px;color:var(--muted)">ESPN Football Power Index projection</div></div>`;
     }
+    h += pickCardGame(g);
     h += stakesCard(g);
     if (g.state === "pre") h += bettingCard(g, sm);
     h += leadersBlock(g, sm);
@@ -1299,6 +1315,11 @@ document.addEventListener("click", e => {
   else if (a === "season") viewSeason(id).catch(() => toast("Couldn't load that season"));
   else if (a === "compare") { S.cmpFor = id; S.cmpSlot = t.dataset.slot || "b"; location.hash = "#search"; }
   else if (a === "drround") { S.drRound = +id; if (S.poSeg !== "draft") S.poSeg = "draft"; rerender(); }
+  else if (a === "pkset1") { const [g] = findGame(id); if (!g || g.state !== "pre") return; const PE = lsJSON(PEKEY(), {}); if (PE[id] === t.dataset.team) delete PE[id]; else PE[id] = t.dataset.team; lsPut(PEKEY(), PE); renderGameBody(g, D.summaries[id]); }
+  else if (a === "pickem") { S.pkWeek = +id || null; location.hash = "#pickem"; }
+  else if (a === "pkwk") { S.pkWeek = +id; openPickem(); $("#sheet").scrollTop = 0; }
+  else if (a === "pkset") { const [g] = findGame(id); if (!g || g.state !== "pre") { toast("That game has started; picks are locked"); openPickem(); return; } const PE = lsJSON(PEKEY(), {}); if (PE[id] === t.dataset.team) delete PE[id]; else PE[id] = t.dataset.team; lsPut(PEKEY(), PE); const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; }
+  else if (a === "pkcopy" || a === "pkfav" || a === "pkclear") { const w = D.weeks.find(x => x.type === 2 && x.num === +id); const PE = lsJSON(PEKEY(), {}), R = ovrPeek(); for (const g of (w && w.games) || []) { if (g.state !== "pre") continue; if (a === "pkclear") delete PE[g.id]; else { const pick = a === "pkcopy" ? (slPick(g, R) || {}).id : favFromOdds(g); if (pick) PE[g.id] = pick; } } lsPut(PEKEY(), PE); const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; }
   else if (a === "reloadapp") { saveSnap(); setTimeout(() => location.reload(), 300); }
   else if (a === "dismissver") { const b = $("#newver"); if (b) b.remove(); }
   else if (a === "newsteam") { S.newsTeam = id; renderNews(); window.scrollTo(0, 0); }
@@ -1322,7 +1343,7 @@ document.addEventListener("change", e => {
   else if (t.id === "fpos") { S.fpos = t.value; rerender(); }
   else if (t.id === "dualA") { S.dualA = t.value; rerender(); }
   else if (t.id === "sound") { PREF.sound = t.checked; savePref(); if (t.checked) beep(); }
-  else if (["flash", "odds", "h24", "teamBars", "heat"].includes(t.id)) { PREF[t.id] = t.checked; savePref(); rerender(); }
+  else if (["flash", "odds", "h24", "teamBars", "heat", "slpick"].includes(t.id)) { PREF[t.id] = t.checked; savePref(); rerender(); }
   else if (t.id === "seasonPick" && t.value) viewSeason(t.value).catch(() => toast("Couldn't load that season"));
   else if (t.id === "startTab" || t.id === "refresh") { PREF[t.id] = t.value; savePref(); if (t.id === "refresh") liveSchedule(); toast("Saved"); }
 });
@@ -1458,14 +1479,14 @@ async function bootLive() {
   for (const t of cal) for (const e of t.entries) weeks.push({ week: weeks.length + 1, type: +t.value, num: +e.value, label: e.label, short: shortLabel(+t.value, e), games: null, at: 0 });
   if (!weeks.length) for (let i = 1; i <= 18; i++) weeks.push({ week: i, type: 2, num: i, label: "Week " + i, short: "Wk " + i, games: null, at: 0 });
   const cur = weeks.find(w => w.type === sType && w.num === sNum) || weeks[weeks.length - 1];
-  cur.games = X.games(sb); cur.at = Date.now();
+  cur.games = X.games(sb); cur.at = Date.now(); setTimeout(() => noteLines(cur.games), 0);
   return { live: true, updated: new Date().toISOString(), season: (sb.season || {}).year, seasonType: sType, week: cur.week, weeks, summaries: {}, standings: null, leaders: null, news: null, teams, heads: [] };
 }
 const LV = { fail: false, timer: null, at: { standings: 0, leaders: 0, news: 0 } };
 async function ensureWeek(w, force) {
   if (!D.live || !w || (w.games && !force)) return false;
   const sb = await getJSON(`${API}/scoreboard?seasontype=${w.type}&week=${w.num}&dates=${D.season}`);
-  w.games = X.games(sb); w.at = Date.now(); return true;
+  w.games = X.games(sb); w.at = Date.now(); noteLines(w.games); return true;
 }
 async function ensureSummary(id) {
   if (!D.live) return false;
@@ -1507,7 +1528,7 @@ async function liveTick() {
   try {
     const sb = await getJSON(API + "/scoreboard");
     const w = D.weeks.find(x => x.type === (sb.season || {}).type && x.num === (sb.week || {}).number);
-    if (w) { const before = {}; (w.games || []).forEach(g => before[g.id] = [g.away.score, g.home.score]); w.games = X.games(sb); w.at = Date.now(); D.week = w.week; noteScores(before, w.games); }
+    if (w) { const before = {}; (w.games || []).forEach(g => before[g.id] = [g.away.score, g.home.score]); w.games = X.games(sb); w.at = Date.now(); noteLines(w.games); D.week = w.week; noteScores(before, w.games); }
     const jobs = [];
     const vis = D.weeks.find(x => x.week === S.week);
     if (vis && vis !== w && vis.games && vis.games.some(g => g.state === "in")) jobs.push(ensureWeek(vis, true));
@@ -2628,6 +2649,7 @@ function openSettings() {
     <div class="card"><h3>Content</h3>
       ${sel("startTab", "Open the app on", [["scores", "Scores"], ["standings", "Standings"], ["playoffs", "Playoffs"], ["stats", "Stats"], ["news", "News"], ["myteam", "My team's page"]], PREF.startTab || "scores")}
       ${tog("odds", "Show betting lines and odds", PREF.odds !== false)}
+      ${tog("slpick", "Show Sideline's picks on the scoreboard", PREF.slpick !== false, "Each upcoming game shows the team Sideline's ratings favor and its chance to win.")}
       ${tog("heat", "Color-code stats", PREF.heat !== false, "Green very good, yellow okay, red poor, in game logs, box scores, season stats, fantasy points and team ranks.")}</div>
     <div class="card"><h3>Past seasons</h3><p class="pmeta">Browse any season back to 2004: scores, standings, stats, power rankings, team pages and that year's draft.</p>
       <label class="srow2"><span>Season</span><select id="seasonPick">${seasonChoices().map(y => `<option value="${y}" ${y === D.season ? "selected" : ""}>${y}${y === (LIVE_D || D).season ? " (current)" : ""}</option>`).join("")}</select></label></div>
@@ -3146,6 +3168,15 @@ function ratingsTabHTML(id) {
     <div class="total"><b>Formula score</b>${ovrB(r.formula)}</div><div class="qh" style="margin-top:10px">Injured starters · −${r.inj.pts.toFixed(1)}</div>${inj}<div class="qh" style="margin-top:10px">Data</div><div class="adj"><span>nflverse snap counts and EPA</span><em>${R.nfv ? "Through Week " + R.nfv : "Unavailable, using ESPN only"}</em></div><div class="qh" style="margin-top:10px">Caps and limits</div>${notes.map(([a, b]) => `<div class="adj"><span>${esc(a)}</span><em>${esc(b)}</em></div>`).join("")}</div>`;
   return `<div class="card">${shield}</div>` + panes(units + chart, built) + ovrRulesHTML();
 }
+function pickCardGame(g) {
+  if (!D.live || D.past || !weekOf(g)) return "";
+  const R = ovrNow(), sp = slPick(g, R); if (!sp) return "";
+  const PE = lsJSON(PEKEY(), {}), my = PE[g.id], fav = g.state === "pre" ? favFromOdds(g) : lsJSON(LINEKEY(), {})[g.id], win = g.state === "post" ? actualWinner(g) : null;
+  const btn = t => `<button class="pkb${my === t.id ? " on" : ""}" ${g.state !== "pre" ? "disabled" : `data-act="pkset1" data-id="${esc(g.id)}" data-team="${esc(t.id)}"`}>${logo(t.id)}<span><b>${esc(t.abbr)}</b></span></button>`;
+  const res = ok => win ? (ok ? ' <i class="ok">✓</i>' : ' <i class="no">✗</i>') : "";
+  return `<div class="card pkgame"><h3>Picks</h3><div class="pkline"><b>Sideline picks ${esc(tName(sp.id))}</b> to win, ${Math.round(sp.p * 100)}%${res(sp.id === win)}</div>${fav ? `<div class="pkline">Betting favorite: ${esc(tName(fav))}${res(fav === win)}</div>` : ""}
+    <div class="qh" style="margin-top:8px">${g.state === "pre" ? "Your pick (locks at kickoff)" : "Your pick"}${my ? res(my === win) : ""}</div><div class="pkrow2">${btn(g.away)}${btn(g.home)}</div><button class="cal" data-act="pickem" data-id="${weekOf(g)}">All of this week's picks ›</button></div>`;
+}
 /* what's at stake: each team's playoff and division odds if it wins vs. loses this game */
 function stakesCard(g) {
   if (!D.live || D.past || g.state === "post") return "";
@@ -3557,6 +3588,84 @@ async function boot() {
     setTimeout(boot, 8000);
   }
 }
+
+/* =====================================================================
+   SIDELINE'S PICKS and YOUR PICK'EM
+   Sideline picks every game with the team ratings it had going into that week
+   (1 OVR point ≈ 0.8 points, home field 1.5). Betting favorites are saved as the
+   app sees them before kickoff, because ESPN drops lines from finished games.
+   ===================================================================== */
+const lsJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch (e) { return d; } };
+const lsPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const LINEKEY = () => "sideline-lines-" + D.season, PEKEY = () => "sideline-pickem-" + D.season;
+const favFromOdds = g => { const mm = String(g.odds || "").match(/^([A-Z]{2,4})\s*-([\d.]+)/); return mm ? ([g.home.id, g.away.id].find(x => abbr(x) === mm[1]) || null) : null; };
+function noteLines(games) {
+  if (!D || D.past || !games) return;
+  const L = lsJSON(LINEKEY(), {}); let ch = false;
+  for (const g of games) if (g.state === "pre" && g.odds) { const f = favFromOdds(g); if (f && L[g.id] !== f) { L[g.id] = f; ch = true; } }
+  if (ch) lsPut(LINEKEY(), L);
+}
+const ovrPeek = () => (RLOAD.done || (D.weeks.filter(w => w.type === 2).every(w => w.games) && peek("byteam") && peek("fpi"))) ? computeOVR() : null;   // never starts a download
+const weekOf = g => { const w = findGame(g.id)[1]; return w && w.type === 2 ? w.num : null; };
+function slPick(g, R) {
+  R = R || ovrPeek(); if (!R) return null;
+  const wk = g.wk || weekOf(g); if (!wk) return null;
+  const at = id => { const r = R.by[id]; if (!r) return 77; return wk >= 2 && r.hist[wk - 2] != null ? r.hist[wk - 2] : (wk >= 2 ? r.ovr : 77); };
+  const pH = ncdf(((at(g.home.id) - at(g.away.id)) * .8 + 1.5) / 13.5);
+  return pH >= .5 ? { id: g.home.id, p: pH } : { id: g.away.id, p: 1 - pH };
+}
+function pickRecords(R) {
+  R = R || ovrPeek();
+  const L = lsJSON(LINEKEY(), {}), PE = lsJSON(PEKEY(), {}), out = { sl: [0, 0], fav: [0, 0], me: [0, 0], slOnMine: [0, 0], favOnMine: [0, 0], weeks: {} };
+  for (const g of seasonGames()) {
+    if (g.state !== "post") continue; const win = actualWinner(g); if (!win || win === "T") continue;
+    const wk = g.wk, W = out.weeks[wk] = out.weeks[wk] || { sl: [0, 0], fav: [0, 0], me: [0, 0] };
+    const add = (k, ok, wkToo = true) => { out[k][ok ? 0 : 1]++; if (wkToo && W[k]) W[k][ok ? 0 : 1]++; };
+    const sp = R && wk >= 2 ? slPick(g, R) : null; if (sp) add("sl", sp.id === win);
+    if (L[g.id]) add("fav", L[g.id] === win);
+    if (PE[g.id]) { add("me", PE[g.id] === win); if (sp) add("slOnMine", sp.id === win, false); if (L[g.id]) add("favOnMine", L[g.id] === win, false); }
+  }
+  return out;
+}
+const recTxt = r => r[0] + r[1] ? `${r[0]}-${r[1]}` : "–";
+const pctTxt = r => r[0] + r[1] ? Math.round(100 * r[0] / (r[0] + r[1])) + "%" : "";
+function pickemCard() {
+  if (!D.live || D.past) return "";
+  const w = D.weeks.find(x => x.week === S.week); if (!w || w.type !== 2 || !w.games || !w.games.length) return "";
+  const PE = lsJSON(PEKEY(), {}), open = w.games.filter(g => g.state === "pre"), mine = w.games.filter(g => PE[g.id]).length;
+  const rec = pickRecords();
+  return `<button class="card pkcard" data-act="pickem" data-id="${w.num}"><div><b>Pick'em · ${esc(w.label)}</b><span>${open.length ? `You've picked ${mine} of ${w.games.length} games · ${open.length} still open` : `You picked ${mine} of ${w.games.length} games`}</span>
+    <span class="pkrec">Season: You <b>${recTxt(rec.me)}</b> · Sideline <b>${recTxt(rec.sl)}</b> · Favorites <b>${recTxt(rec.fav)}</b></span></div><i>›</i></button>`;
+}
+S.pkWeek = S.pkWeek || null;
+function openPickem(wkNum) {
+  const sh = showSheet("pickem");
+  const reg = D.weeks.filter(x => x.type === 2);
+  if (wkNum) S.pkWeek = +wkNum;
+  if (!S.pkWeek) { const cur = curWeek(); S.pkWeek = cur && cur.type === 2 ? cur.num : (reg.find(x => x.games && x.games.some(g => g.state === "pre")) || reg[reg.length - 1]).num; }
+  const w = reg.find(x => x.num === S.pkWeek) || reg[reg.length - 1];
+  if (!w.games) { sh.innerHTML = sheetBar("Pick'em") + `<div class="wrap">${spinner()}</div>`; ensureWeek(w).then(() => { if (!sh.hidden && sh.dataset.key === "pickem") openPickem(); }).catch(() => {}); return; }
+  const R = ovrNow(() => { if (!sh.hidden && sh.dataset.key === "pickem") { const t = sh.scrollTop; openPickem(); sh.scrollTop = t; } });
+  const PE = lsJSON(PEKEY(), {}), L = lsJSON(LINEKEY(), {}), rec = pickRecords(R), W = rec.weeks[w.num] || { sl: [0, 0], fav: [0, 0], me: [0, 0] };
+  const chips = `<div class="chips inview">${reg.map(x => `<button class="chip" data-act="pkwk" data-id="${x.num}" aria-pressed="${x.num === w.num}">Wk ${x.num}</button>`).join("")}</div>`;
+  const row = g => {
+    const sp = R ? slPick(g, R) : null, fav = g.state === "pre" ? favFromOdds(g) : L[g.id], my = PE[g.id], locked = g.state !== "pre", win = g.state === "post" ? actualWinner(g) : null;
+    const side = t => { const on = my === t.id, cls = [on ? "on" : "", win ? (win === t.id ? "won" : "lostt") : "", isMine(t.id) ? "minepk" : ""].join(" ");
+      return `<button class="pkb ${cls}" ${locked ? "disabled" : `data-act="pkset" data-id="${esc(g.id)}" data-team="${esc(t.id)}"`}>${logo(t.id)}<span><b>${esc(t.abbr)}</b><small>${esc(t.record || "")}</small></span>${g.state !== "pre" ? `<em class="num">${esc(t.score)}</em>` : ""}${on && win ? (win === t.id ? '<i class="ok">✓</i>' : '<i class="no">✗</i>') : ""}</button>`; };
+    const tags = [sp ? `<span class="tg sl${win ? (sp.id === win ? " ok" : " no") : ""}">Sideline: ${esc(abbr(sp.id))} ${Math.round(sp.p * 100)}%</span>` : "", fav ? `<span class="tg fv${win ? (fav === win ? " ok" : " no") : ""}">Favorite: ${esc(abbr(fav))}${g.state === "pre" && g.odds ? " (" + esc(g.odds.replace(/^[A-Z]+\s*/, "")) + ")" : ""}</span>` : ""].join("");
+    return `<div class="pkrow">${side(g.away)}<span class="pkat">${locked ? (g.state === "in" ? '<i class="lv">LIVE</i>' : "🔒") : "@"}</span>${side(g.home)}<div class="pkmeta">${tags}<span>${g.state === "pre" ? esc(fmtShortDay(g.date) + " · " + fmtTime(g.date)) : esc(g.detail || "")}</span></div></div>`;
+  };
+  const games = [...w.games].sort((a, b) => (a.date < b.date ? -1 : 1));
+  const open = games.filter(g => g.state === "pre");
+  const tbl = `<div class="card"><h3>Records<small>Regular season</small></h3><div class="pkt"><span></span><span>${esc(w.label)}</span><span>Season</span></div>
+    ${[["You", "me"], ["Sideline", "sl"], ["Favorites", "fav"]].map(([l, k]) => `<div class="pkt"><b>${l}</b><span>${recTxt(W[k])}</span><span>${recTxt(rec[k])} <small>${pctTxt(rec[k])}</small></span></div>`).join("")}
+    ${rec.me[0] + rec.me[1] ? `<p class="pmeta">On the games you picked: you ${recTxt(rec.me)}, Sideline ${recTxt(rec.slOnMine)}${rec.favOnMine[0] + rec.favOnMine[1] ? `, favorites ${recTxt(rec.favOnMine)}` : ""}.</p>` : ""}
+    <p class="pmeta">Sideline picks every game with the team ratings it had going into that week. Favorites are counted from when this app first saw each game's line, since ESPN drops lines once games finish.</p></div>`;
+  const tools = open.length ? `<div class="tools"><button class="chip" data-act="pkcopy" data-id="${w.num}" aria-label="Copy Sideline's picks">Copy Sideline</button><button class="chip" data-act="pkfav" data-id="${w.num}" aria-label="Pick the favorites">Favorites</button><button class="chip" data-act="pkclear" data-id="${w.num}" aria-label="Clear my picks">Clear</button></div>` : "";
+  requestAnimationFrame(() => { const r = sh.querySelector(".chips.inview"); if (r) centerChip(r); });
+  sh.innerHTML = sheetBar("Pick'em") + `<div class="wrap">${chips}<div class="card"><h3>${esc(w.label)}<small>${open.length ? "Picks lock at kickoff" : "All games locked"}</small></h3>${tools}<div class="pklist">${games.map(row).join("")}</div></div>${tbl}</div>`;
+}
+
 /* ---------- pull to refresh ---------- */
 async function pullRefresh() {
   if (!D || !D.live || D.past) return;
@@ -3604,7 +3713,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "8ae19c521987";   // set by make_web.py
+const BUILD = "942455142721";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
