@@ -48,10 +48,13 @@ function teamScheduleHTML(id, sched) {
   const played = ev.filter(e => e.state === "post");
   const hid = e => spoilOn({ id: e.id, state: e.state, date: e.date }, [String(id), String(e.opp)]);
   const form = played.filter(e => !hid(e)).slice(-5).map(e => `<span class="${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}">${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}</span>`).join("");
-  const rows = ev.map(e => `<button class="srow${e.state === "in" ? " live" : ""}" data-act="game" data-id="${esc(e.id)}"><span class="wk">${e.type === 3 ? "PO" : "W" + esc(e.week)}</span><span class="vs">${e.home ? "vs" : "@"}</span>${logo(e.opp)}<b>${esc(tName(e.opp))}</b><span class="res">${e.state !== "pre" && hid(e) ? `<i class="hid">🙈</i> Hidden` : e.state === "post" ? `<i class="${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}">${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}</i> ${esc(e.my)}-${esc(e.their)}` : e.state === "in" ? `<i class="lv">LIVE</i> ${esc(e.my)}-${esc(e.their)}` : esc(fmtShortDay(e.date) + " · " + fmtTime(e.date))}</span></button>`).join("");
+  const rows = ev.map(e => `<button class="srow${e.state === "in" ? " live" : ""}" data-act="game" data-id="${esc(e.id)}"><span class="wk">${e.type === 3 ? "PO" : "W" + esc(e.week)}</span><span class="vs">${e.home ? "vs" : "@"}</span>${logo(e.opp)}<b>${esc(tName(e.opp))}</b><span class="res">${e.state !== "pre" && hid(e) ? `<i class="hid">🙈</i> Hidden` : e.state === "post" ? `<i class="${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}">${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}</i> ${esc(e.my)}-${esc(e.their)}` : e.state === "in" ? `<i class="lv">LIVE</i> ${esc(e.my)}-${esc(e.their)}` : esc(fmtShortDay(e.date) + " · " + fmtTime(e.date))}</span></button>`);
   const upcoming = ev.filter(e => e.state === "pre").length;
+  // the bye week, in its place among the regular-season games
+  const bye = +sched.byeWeek, at = bye ? ev.findIndex(e => e.type !== 3 && +e.week > bye) : -1;
+  if (bye && !ev.some(e => e.type !== 3 && +e.week === bye)) rows.splice(at < 0 ? ev.filter(e => e.type !== 3).length : at, 0, `<div class="srow byes"><span class="wk">W${bye}</span><span class="vs"></span><b>Bye week</b></div>`);
   return `${form ? `<div class="card"><h3>Recent form</h3><div class="f5">${form}</div></div>` : ""}
-    <div class="card"><h3>${esc(D.season)} schedule</h3>${rows}${upcoming ? `<button class="cal" data-act="ics" data-id="${esc(id)}">${CAL} Add ${upcoming} upcoming games to Calendar</button>` : ""}</div>`;
+    <div class="card"><h3>${esc(D.season)} schedule</h3>${rows.join("")}${upcoming ? `<button class="cal" data-act="ics" data-id="${esc(id)}">${CAL} Add ${upcoming} upcoming games to Calendar</button>` : ""}</div>`;
 }
 const CAL = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>`;
 /* Madden-style ordering: offense, defense, special teams; positions in on-field order */

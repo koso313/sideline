@@ -47,10 +47,20 @@ const loadInjuries = () => cached("inj", 15 * 60e3, async () => {
   const d = await getJSON(`${API}/injuries`), out = {};
   for (const t of d.injuries || []) for (const e of t.injuries || []) {
     const a = e.athlete || {}, m = JSON.stringify(a.links || []).match(/\/id\/(\d+)/); if (!m) continue;
-    out[m[1]] = { status: e.status || "", tid: String((a.team || {}).id || ""), what: ((e.details || {}).type) || "" };
+    out[m[1]] = { status: e.status || "", tid: String((a.team || {}).id || ""), what: ((e.details || {}).type) || "", date: e.date || "" };
   }
   return out;
 });
+/* game-day designations expire once that game is played: a "Questionable" or "Doubtful" tag filed
+   before the team's last game no longer applies, and neither does "Out" for a player who played in it.
+   Injured reserve, PUP and suspensions stay until ESPN changes them. */
+function injExpired(i, pid, last) {
+  if (!i || !i.date || !last || /reserve|pup|physically|suspen|non-football/i.test(i.status)) return false;
+  if (new Date(i.date) >= new Date(last.date)) return false;
+  if (/question|doubt/i.test(i.status)) return true;
+  const sm = D.summaries[last.id];
+  return !!(sm && (sm.players || []).some(t => (t.groups || []).some(g => (g.rows || []).some(r => String(r[0]) === String(pid)))));
+}
 /* nflverse supplement (CC BY 4.0), built weekly by a GitHub Action into data/nflverse.json.
    Strictly optional: if it's missing, broken, from another season or more than a week behind,
    the ratings use the ESPN-only formula. */
@@ -139,7 +149,8 @@ function computeOVR() {
   }
   if (fSt) uz["K/P"] = blend([[.6, fSt], [.4, uz["K/P"]]]);
   // injuries to starters, scaled by how much of the season the player has played (long absences are already in the stats)
-  const injury = {};
+  const injury = {}, lastG = {};
+  for (const g of games) if (g.state === "post") for (const t of [g.home.id, g.away.id]) if (!lastG[t] || g.date > lastG[t].date) lastG[t] = { date: g.date, id: g.id };
   for (const id of ids) {
     const list = [], unitPen = {}; let pts = 0;
     const nt = nfv && nfv.teams[id], starters = {};
@@ -150,7 +161,7 @@ function computeOVR() {
     }
     for (const p of (pf && pf[id]) || []) { const s0 = starters[p.id]; if (s0) { s0.w = Math.max(s0.w, p.w); for (const r of p.roles) if (!s0.roles.includes(r)) s0.roles.push(r); } else starters[p.id] = p; }
     for (const p of Object.values(starters)) {
-      const i = inj && inj[p.id]; if (!i || (i.tid && i.tid !== String(id))) continue; const sev = injSev(i.status); if (!sev) continue;   // traded players count for their current team only
+      const i = inj && inj[p.id]; if (!i || (i.tid && i.tid !== String(id)) || injExpired(i, p.id, lastG[id])) continue; const sev = injSev(i.status); if (!sev) continue;   // traded players count for their current team only
       const share = Math.min(1, (p.gp || 0) / (p.games || gpOf(id))); const hit = p.w * sev * share; if (hit < .05) continue;
       pts += hit; unitPen[p.unit] = (unitPen[p.unit] || 0) + hit * 2.5;
       list.push({ id: p.id, name: p.name, pos: p.pos, role: (p.roles.some(r => /^Starter ·/.test(r)) ? p.roles.filter(r => r !== "Defensive starter") : p.roles).join(", "), status: i.status, what: i.what, pts: hit });
@@ -218,7 +229,7 @@ function renderRatings() {
   const focus = (PREF.my.length ? PREF.my : ids.slice(0, 3)).filter(id => rh[id]);
   const bump = n > 1 ? `<div class="card"><h3>Rank by week</h3>${bumpChart({ hist: rh, lastWk: n }, focus)}<div class="bleg">${focus.map(id => `<span><i style="background:${tcolor(id)}"></i>${esc(tName(id))}</span>`).join("")}</div></div>` : "";
   $("#view").innerHTML = `<div class="card rintro"><h3>Team rankings · after Week ${R.lastWk}</h3><p class="pmeta">Overall ratings from 62 to 99, rebuilt after every game. Tap a team for its breakdown. <button class="linkbtn" data-act="ovrhow">How ratings work</button></p></div>` +
-    panes(`<div class="card rlist">${head}${R.order.slice(0, half).map(row).join("")}</div>`, `<div class="card rlist">${head}${R.order.slice(half).map(row).join("")}</div>`) + movers + bump + sourcesHTML(R) + ovrRulesHTML();
+    panes(`<div class="card rlist">${head}${R.order.slice(0, half).map(row).join("")}</div>`, `<div class="card rlist">${head}${R.order.slice(half).map(row).join("")}</div>`) + (movers && bump ? panes(movers, bump) : movers + bump) + sourcesHTML(R) + ovrRulesHTML();
 }
 /* how Sideline's order compares with other ways of ranking teams (what used to be the separate power rankings) */
 function sourcesHTML(R) {
@@ -282,7 +293,7 @@ function stakesCard(g) {
   };
   const big = [A, H].map(id => { const w = id === H ? hw : aw, l = id === H ? aw : hw; return [id, pc(w.po[id]) - pc(l.po[id])]; }).sort((a, b) => b[1] - a[1])[0];
   return `<div class="card stakes"><h3>What's at stake<small>Playoff chances</small></h3>${team(A)}${team(H)}
-    <p class="pmeta">${big[1] >= 15 ? `A big one for the ${esc(tName(big[0]))}: their playoff chances swing ${big[1]} points on this result.` : big[1] >= 5 ? `This game moves the ${esc(tName(big[0]))}'s playoff chances by ${big[1]} points.` : "Neither team's playoff chances move much on this result."} Based on simulating the rest of the season with NFL tiebreakers.</p></div>`;
+    <p class="pmeta">${big[1] >= 15 ? `A big one for the ${esc(tName(big[0]))}: their playoff chances swing ${big[1]} points on this result.` : big[1] >= 5 ? `This game moves the ${esc(tName(big[0]))}${/s$/.test(tName(big[0])) ? "'" : "'s"} playoff chances by ${big[1]} points.` : "Neither team's playoff chances move much on this result."} Based on simulating the rest of the season with NFL tiebreakers.</p></div>`;
 }
 function gameRatingsCard(g, inner) {
   const A = g.away.id, H = g.home.id;

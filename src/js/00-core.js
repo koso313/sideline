@@ -33,7 +33,9 @@ function headshot(pid, name, teamId) {
   const src = !pid ? null : D.live ? `https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/${pid}.png&w=180&h=132` : heads.has(String(pid)) ? `heads/${pid}.png` : null;
   return `<span class="hs${src ? "" : " nophoto"}">${src ? `<img class="ph" src="${esc(src)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nophoto');this.remove()">` : ""}${teamId ? `<img class="tb" src="${esc(logoSrc(teamId))}" alt="">` : ""}</span>`;
 }
-const fmtTime = d => new Date(d).toLocaleTimeString([], typeof PREF !== "undefined" && PREF.h24 ? { hour: "2-digit", minute: "2-digit", hour12: false } : { hour: "numeric", minute: "2-digit" });
+// ESPN marks games without a kickoff time yet as midnight Eastern (04:00 or 05:00 UTC); no NFL game kicks off then
+const timeTBD = d => { const t = new Date(d); return t.getUTCMinutes() === 0 && (t.getUTCHours() === 4 || t.getUTCHours() === 5); };
+const fmtTime = d => timeTBD(d) ? "Time TBD" : new Date(d).toLocaleTimeString([], typeof PREF !== "undefined" && PREF.h24 ? { hour: "2-digit", minute: "2-digit", hour12: false } : { hour: "numeric", minute: "2-digit" });
 const fmtDay = d => new Date(d).toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
 const fmtShortDay = d => new Date(d).toLocaleDateString([], { weekday: "short", month: "numeric", day: "numeric" });
 const ago = iso => { const m = Math.round((Date.now() - new Date(iso)) / 60000); if (m < 60) return `${Math.max(m, 1)} min ago`; const h = Math.round(m / 60); return h < 24 ? `${h} hr ago` : fmtShortDay(iso); };
@@ -182,7 +184,7 @@ function gameCard(g) {
   else if (live) meta = `<span class="pill live">${esc(g.detail)}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.down ? `<span class="down${g.redzone ? " rz" : ""}">${esc(g.down)}${g.redzone ? " · Red zone" : ""}</span>` : ""}`;
   else if (post) meta = `<span class="pill">${esc(g.detail)}</span>${g.leaders[0] ? `<span>${esc(g.leaders[0].short || g.leaders[0].name)} ${esc(g.leaders[0].val)}</span>` : ""}`;
   else { const ci = cardInfo(), sp = (ci === "pick" || ci === "both") && D.live ? slPick(g) : null, my = D.live ? lsJSON(PEKEY(), {})[g.id] : null;
-    meta = `<span class="pill">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.odds && PREF.odds !== false && (ci === "line" || ci === "both" || (ci === "pick" && !sp)) ? `<span class="sep">|</span><span>${esc(g.odds)}${g.ou ? " · O/U " + esc(g.ou) : ""}</span>` : ""}${sp ? `<span class="slp">Sideline: ${esc(abbr(sp.id))} ${Math.round(sp.p * 100)}%</span>` : ""}${my ? `<span class="slp me">You: ${esc(abbr(my))}</span>` : ""}`; }
+    meta = `<span class="pill">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.odds && PREF.odds !== false && (ci === "line" || ci === "both" || (ci === "pick" && !sp)) ? `<span class="sep">|</span><span>${esc(g.odds)}${g.ou ? " · O/U " + esc(g.ou) : ""}</span>` : ""}${sp ? `<span class="slp">Sideline: ${sp.p < .52 ? "Toss-up" : esc(abbr(sp.id)) + " " + Math.round(sp.p * 100) + "%"}</span>` : ""}${my ? `<span class="slp me">You: ${esc(abbr(my))}</span>` : ""}`; }
   const fl = !hide && PREF.flash !== false && FLASH.get(g.id) && Date.now() - FLASH.get(g.id) < 9000;
   return `<button class="game${fl ? " flash" : ""}" data-game="${esc(g.id)}" aria-label="${esc(g.away.full)} at ${esc(g.home.full)}">${row(g.away, g.home)}${row(g.home, g.away)}<div class="gmeta">${meta}</div></button>`;
 }

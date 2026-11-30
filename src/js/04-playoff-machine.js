@@ -44,7 +44,7 @@ function seedRows(conf, P, opts) {
 function confCard(conf, P, opts) {
   const S7 = P[conf].seeds.slice(0, 7);
   return `<div class="card"><h3>${conf}${opts.pct !== undefined ? '<span class="hpp">Playoffs</span>' : ""}</h3><div class="seeds">${seedRows(conf, P, Object.assign({}, opts, { upto: 7 }))}</div>
-    <div class="bye">${logo(S7[0])} <b>${esc(tName(S7[0]))}</b> earns the first-round bye</div>
+    <div class="bye">${logo(S7[0])} <b>${esc(tName(S7[0]))}</b> earn the first-round bye</div>
     <button class="cal" data-act="poseg" data-id="bracket">Wild Card matchups ›</button>
     <div class="qh">In the hunt</div><div class="seeds">${seedRows(conf, P, Object.assign({}, opts, { upto: opts.all ? 16 : 12 })).split('<div class="seed-row').slice(8).map(x => '<div class="seed-row' + x).join("")}</div></div>`;
 }
@@ -81,7 +81,7 @@ function bracketPage(games) {
     return g ? `<button class="rbg${g.state === "in" ? " live" : ""}" data-game="${esc(g.id)}">${inner}</button>` : `<div class="rbg">${inner}</div>`;
   };
   const conf = c => { const b = real[c];
-    return `<div class="card rbconf"><h3>${c}</h3><div class="qh">Wild Card</div><div class="bye2">${logo(b.bye)}<b>${esc(tName(b.bye))}</b> has the bye (No. 1 seed)</div>${b.wc.map(m => cell(c, m)).join("")}
+    return `<div class="card rbconf"><h3>${c}</h3><div class="qh">Wild Card</div><div class="bye2">${logo(b.bye)}<b>${esc(tName(b.bye))}</b> have the bye (No. 1 seed)</div>${b.wc.map(m => cell(c, m)).join("")}
       <div class="qh">Divisional</div>${b.div.map(m => cell(c, m)).join("")}<div class="qh">Conference Championship</div>${cell(c, b.conf)}</div>`; };
   const sbCard = `<div class="card rbconf"><h3>Super Bowl</h3>${cell("SB", real.SB)}${champ ? `<div class="champ" style="--pc:${deep(champ)}">${logo(champ)}<div><small>${esc(D.season)} season champion</small><b>${esc(D.teams[champ].full || tName(champ))}</b></div></div>` : ""}</div>`;
   let oddsCard = "";
@@ -218,7 +218,7 @@ function pmBracket(P) {
   for (const c of ["AFC", "NFC"]) {
     const b = br[c];
     out[c] = `<div class="card bconf"><h3>${c}</h3>
-      <div class="bround"><div class="qh">Wild Card</div><div class="bye2">${logo(b.bye)}<b>${esc(tName(b.bye))}</b> has the bye</div>${b.wc.map(m => game(c, "WC", m)).join("")}</div>
+      <div class="bround"><div class="qh">Wild Card</div><div class="bye2">${logo(b.bye)}<b>${esc(tName(b.bye))}</b> have the bye</div>${b.wc.map(m => game(c, "WC", m)).join("")}</div>
       <div class="bround"><div class="qh">Divisional</div>${b.div.map(m => game(c, "DIV", m)).join("")}</div>
       <div class="bround"><div class="qh">Conference Championship</div>${game(c, "CONF", b.conf)}</div></div>`;
   }

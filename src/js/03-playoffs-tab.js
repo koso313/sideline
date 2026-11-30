@@ -45,6 +45,9 @@ function simPlayoffs(games, fixed, onDone, probFn, tag) {
   if (SIMC.has(key)) return SIMC.get(key);
   if (SIMRUN.has(key)) return null;
   SIMRUN.add(key);
+  // a seeded random stream: the same games and picks always give the same odds on every screen
+  let seed = 2166136261; for (let i = 0; i < key.length; i++) seed = Math.imul(seed ^ key.charCodeAt(i), 16777619);
+  const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const R = teamRatings(games), open = games.filter(g => g.state !== "post" && !fixed[g.id]);
   const prob = new Map(open.map(g => [g.id, probFn ? probFn(g) : homeWinProb(g, R)]));
   const made = {}, div = {}, seedN = {}, N = 1000; let done = 0;
@@ -57,12 +60,12 @@ function simPlayoffs(games, fixed, onDone, probFn, tag) {
     let pa;
     if (g && g.state === "in") { const ph = homeWinProb(g, R); pa = g.home.id === a ? ph : 1 - ph; }
     else pa = ncdf((str(a) - str(b) + (c === "SB" ? 0 : 1.5)) / 13.5);
-    return Math.random() < pa ? a : b;
+    return rnd() < pa ? a : b;
   };
   const step = () => {
     const end = Math.min(N, done + 80);
     for (; done < end; done++) {
-      const out = {}; for (const g of open) out[g.id] = Math.random() < prob.get(g.id) ? g.home.id : g.away.id;
+      const out = {}; for (const g of open) out[g.id] = rnd() < prob.get(g.id) ? g.home.id : g.away.id;
       const P = playoffPicture(g => g.state === "post" ? actualWinner(g) : (fixed[g.id] || out[g.id]), games);
       for (const c of ["AFC", "NFC"]) { P[c].seeds.slice(0, 7).forEach((id, i) => { made[id] = (made[id] || 0) + 1; (seedN[id] = seedN[id] || [0, 0, 0, 0, 0, 0, 0])[i]++; }); P[c].winners.forEach(id => div[id] = (div[id] || 0) + 1); }
       if (!Object.keys(fixed).length) {

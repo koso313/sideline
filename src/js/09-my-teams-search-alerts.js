@@ -43,7 +43,7 @@ function pushCard(tog) {
   const why = pushSupport(), pp = pushPrefs(), on = !!PREF.push && !why;
   const opt = (k, label, help) => tog("pp-" + k, label, pp[k], help);
   return `<div class="card"><h3>Notifications</h3>${why ? `<p class="pmeta">${esc(why)}</p>` : ""}
-    ${why ? "" : tog("pushOn", "Alerts when the app is closed", on, PREF.my.length ? `For ${PREF.my.map(tName).join(", ")}. Change your teams under My Teams.` : "Pick a favorite team first under My Teams.")}
+    ${why ? "" : tog("pushOn", "Alerts when the app is closed", on, PREF.my.length ? `For ${PREF.my.map(tName).join(", ")}. Change them under Favorite teams above.` : "Pick a favorite team first under Favorite teams above.")}
     ${on ? `${opt("start", "Kickoffs")}${opt("score", "Scoring plays")}${opt("final", "Final scores")}${opt("close", "Close games late in the 4th", "Within one score with five minutes or less left.")}${opt("closeAll", "Close games for every team, not just mine")}${opt("hideScores", "Keep scores out of alerts", "Spoiler-safe: alerts say something happened without the score.")}
       <button class="cal" data-act="pushtest">Send a test alert</button>` : ""}</div>`;
 }
