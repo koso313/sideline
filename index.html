@@ -549,7 +549,7 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .unit{display:grid;grid-template-columns:50px 1fr 30px;gap:8px;align-items:center;padding:5px 0;font-size:12.5px;font-weight:700;color:var(--muted)}
 .ubar{height:8px;border-radius:5px;background:var(--chip);overflow:hidden} .ubar i{display:block;height:100%;border-radius:5px}
 .unit b{font-family:var(--display);font-size:19px;text-align:right}
-.rtrend{width:100%;height:auto} .rtrend path{fill:none;stroke-width:2.5;stroke-linejoin:round} .rtrend .avg{stroke:var(--line);stroke-dasharray:4 4} .rtrend text{font-family:var(--display);font-weight:800;font-size:14px;fill:var(--ink)}
+.rtrend{width:100%;height:auto} .rtrend path{fill:none;stroke-width:2.5;stroke-linejoin:round} .rtrend .avg{stroke:var(--line);stroke-dasharray:4 4} .rtrend text{font-family:var(--display);font-weight:800;font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
 .rax{display:flex;justify-content:space-between;font-size:11px;color:var(--faint)}
 .comp{display:grid;grid-template-columns:1fr 36px 40px;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)} .comp:first-of-type{border-top:0}
 .ct b{font-size:14px} .ct small{display:block;font-size:11.5px;color:var(--muted);line-height:1.3} .comp .w{font-size:12px;color:var(--muted);text-align:right} .cv{font-family:var(--display);font-weight:800;font-size:24px;text-align:right}
@@ -631,6 +631,11 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .h2hs{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px} .h2hs span{display:flex;align-items:center;gap:8px} .h2hs img{width:30px;height:30px;object-fit:contain}
 .h2hs b{font-family:var(--display);font-weight:800;font-size:28px} .h2hs em{font-style:normal;font-size:13px;font-weight:600;color:var(--muted);text-align:center}
 .sharebtn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:8px 14px;border-radius:999px;background:var(--chip);font-weight:700;font-size:13.5px;color:var(--ink)}
+.covr{font-style:normal;font-family:var(--display);font-weight:800;font-size:12px;line-height:1;padding:2px 4px 1px;border-radius:5px;color:#07110B;margin-left:4px}
+.covr.t5{background:linear-gradient(160deg,#EFD983,#C9A23A)} .covr.t4{background:#3FBF6E} .covr.t3{background:#9BD35A} .covr.t2{background:#E8C547} .covr.t1{background:#EE9A42} .covr.t0{background:#E5544B}
+.mvr{display:flex;align-items:center;gap:8px;width:100%;padding:6px 0;text-align:left} .mvr img{width:24px;height:24px;object-fit:contain} .mvr b{flex:1;font-weight:600;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mvr span{font-family:var(--display);font-weight:800;font-size:15px} .mvr span.up{color:var(--win)} .mvr span.dn{color:var(--loss)} .mvr em{font-style:normal;font-family:var(--display);font-weight:800;font-size:16px;width:26px;text-align:right}
+.cmpsel{margin-top:10px}
 .lvchip{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink)}
 .prow2{border-bottom:1px solid var(--line)}
 .prow2:last-child{border-bottom:0}
@@ -993,10 +998,11 @@ function spoilOn(g, teams) {
 function reveal(id) { const rv = lsJSON(REVKEY, {}), now = Date.now(); for (const k in rv) if (now - rv[k] > 8 * 864e5) delete rv[k]; rv[id] = now; lsPut(REVKEY, rv); }
 function gameCard(g) {
   const live = g.state === "in", post = g.state === "post", pre = g.state === "pre", hide = spoilOn(g);
+  const OVC = PREF.ovrCards !== false && D.live && !D.past && !hide ? ovrPeek() : null;
   const row = (t, o) => {
     const lost = post && !t.winner && o.winner && !hide;
     const has = live && g.poss && g.poss === t.id;
-    return `<div class="trow${lost ? " lost" : ""}">${logo(t.id)}<div class="tn"><b>${esc(t.abbr)}</b>${isMine(t.id) ? '<span class="mystar" aria-label="my team">★</span>' : ""}<span>${esc(t.name)}${t.record && !hide ? " · " + esc(t.record) : ""}</span>${has && !hide ? football : ""}</div><div class="sc num">${pre || hide ? "" : esc(t.score)}</div></div>`;
+    return `<div class="trow${lost ? " lost" : ""}">${logo(t.id)}<div class="tn"><b>${esc(t.abbr)}</b>${isMine(t.id) ? '<span class="mystar" aria-label="my team">★</span>' : ""}${OVC && OVC.by[t.id] ? `<i class="covr ${tierOf(OVC.by[t.id].ovr)}" title="Team rating">${OVC.by[t.id].ovr}</i>` : ""}<span>${esc(t.name)}${t.record && !hide ? " · " + esc(t.record) : ""}</span>${has && !hide ? football : ""}</div><div class="sc num">${pre || hide ? "" : esc(t.score)}</div></div>`;
   };
   let meta;
   if (hide) meta = `<span class="pill hid">🙈 Score hidden</span><span>${live ? "In progress" : "Played"} · tap the game to reveal</span>`;
@@ -1324,7 +1330,8 @@ document.addEventListener("click", e => {
   else if (t.dataset.boxteam) { S.boxTeam = +t.dataset.boxteam; const id = $("#sheet").dataset.game; const [g] = findGame(id); renderGameBody(g, D.summaries[id]); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#sheet").hidden) goBack(); });
-document.addEventListener("change", e => { const t = e.target; if (t.matches && t.matches("select[data-newspick]") && t.value) { S.newsTeam = t.value; renderNews(); window.scrollTo(0, 0); } });
+document.addEventListener("change", e => { const t = e.target; if (t.matches && t.matches("select[data-newspick]") && t.value) { S.newsTeam = t.value; renderNews(); window.scrollTo(0, 0); }
+  if (t.matches && t.matches("select[data-ratcmp]")) { S.ratCmp = S.ratCmp || {}; S.ratCmp[t.dataset.ratcmp] = t.value || null; const sh = $("#sheet"), tp = sh.scrollTop; openTeam(t.dataset.ratcmp); sh.scrollTop = tp; } });
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]"); if (!t || !D) return;
   const a = t.dataset.act, id = t.dataset.id;
@@ -1387,7 +1394,7 @@ document.addEventListener("change", e => {
   else if (t.id === "fpos") { S.fpos = t.value; rerender(); }
   else if (t.id === "dualA") { S.dualA = t.value; rerender(); }
   else if (t.id === "sound") { PREF.sound = t.checked; savePref(); if (t.checked) beep(); }
-  else if (["flash", "odds", "h24", "teamBars", "heat", "slpick"].includes(t.id)) { PREF[t.id] = t.checked; savePref(); rerender(); }
+  else if (["flash", "odds", "h24", "teamBars", "heat", "slpick", "ovrCards"].includes(t.id)) { PREF[t.id] = t.checked; savePref(); rerender(); }
   else if (t.id === "seasonPick" && t.value) viewSeason(t.value).catch(() => toast("Couldn't load that season"));
   else if (t.id === "spoil") { PREF.spoil = t.value; savePref(); toast(t.value === "off" ? "Spoiler mode off" : "Spoiler mode on"); rerender(); }
   else if (t.id === "startTab" || t.id === "refresh") { PREF[t.id] = t.value; savePref(); if (t.id === "refresh") liveSchedule(); toast("Saved"); }
@@ -2813,6 +2820,7 @@ function openSettings() {
       ${tog("odds", "Show betting lines and odds", PREF.odds !== false)}
       ${sel("spoil", "Spoiler mode", [["off", "Off"], ["mine", "Hide my teams' scores"], ["all", "Hide all scores"]], PREF.spoil || "off")}
       <p class="pmeta" style="margin:-4px 0 8px">Hides this week's scores, stats and plays on the scoreboard, game screens and team schedules until you tap to reveal. Standings and news can still give results away.</p>
+      ${tog("ovrCards", "Show team ratings on the scoreboard", PREF.ovrCards !== false, "Each team's overall rating (62–99) next to its name.")}
       ${tog("slpick", "Show Sideline's picks on the scoreboard", PREF.slpick !== false, "Each upcoming game shows the team Sideline's ratings favor and its chance to win.")}
       ${tog("heat", "Color-code stats", PREF.heat !== false, "Green very good, yellow okay, red poor, in game logs, box scores, season stats, fantasy points and team ranks.")}</div>
     <div class="card"><h3>Past seasons</h3><p class="pmeta">Browse any season back to 2004: scores, standings, stats, power rankings, team pages and that year's draft.</p>
@@ -3302,7 +3310,11 @@ function renderRatings() {
     return `<button class="rrow${isMine(id) ? " mine" : ""}" data-act="rteam" data-id="${esc(id)}" aria-label="${esc(tName(id))}, overall ${r.ovr}, ${n} injured starters"><span class="rkc"><b>${r.rank}</b><i class="mv2 ${mv > 0 ? "up" : mv < 0 ? "dn" : ""}">${mv > 0 ? "▲" + mv : mv < 0 ? "▼" + -mv : "–"}</i></span>${logo(id)}<div class="txt"><b class="${tName(id).length > 9 ? "long" : ""}"><span class="fn">${esc(tName(id))}</span><span class="ab">${esc(abbr(id))}</span></b><span>${recStr(r.rec)}</span></div><span class="rsub mg ${tierOf(r.mgnT)}">${r.mgn >= 0 ? "+" : "−"}${Math.abs(r.mgn).toFixed(1)}</span><span class="injc" title="${esc(injTip)}">${n ? `<i>${n}</i>` : `<s>–</s>`}</span><span class="rsub ${tierOf(r.off)}">${r.off}</span><span class="rsub ${tierOf(r.def)}">${r.def}</span><span class="rsub ${tierOf(r.st)}">${r.st}</span>${ovrB(r.ovr, "big")}</button>`; };
   const head = `<div class="rhdr"><span>#</span><span></span><span class="l">Team</span><span>Mgn</span><span>Inj</span><span>Off</span><span>Def</span><span>ST</span><span>OVR</span></div>`;
   const half = Math.ceil(R.order.length / 2);
-  $("#view").innerHTML = `<div class="card"><h3>Team ratings · after Week ${R.lastWk}</h3><p class="pmeta">Madden-style overall ratings from 62 to 99, rebuilt after every game from results, offense and defense efficiency, roster and injuries, and recent form. Tap a team for its breakdown.</p><p class="pmeta"><b>Mgn</b> is point margin per game, adjusted for each opponent's strength (half of the Results score). <b>Inj</b> counts injured starters only (players who normally play most snaps or lead their position in usage); backups on the injury report don't lower the rating. Tap a team to see who.</p></div>` +
+  const moves = R.order.map(id => { const h = R.by[id].hist; return [id, h.length > 1 ? h[h.length - 1] - h[h.length - 2] : 0]; });
+  const up = moves.filter(m => m[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3), dn = moves.filter(m => m[1] < 0).sort((a, b) => a[1] - b[1]).slice(0, 3);
+  const mv = (list, cls) => list.map(([id, d]) => `<button class="mvr" data-act="rteam" data-id="${esc(id)}">${logo(id)}<b>${esc(tName(id))}</b><span class="${cls}">${d > 0 ? "▲" : "▼"}${Math.abs(d)}</span><em>${R.by[id].ovr}</em></button>`).join("") || `<p class="pmeta">None this week.</p>`;
+  const movers = R.lastWk > 1 ? `<div class="card"><h3>This week's movers<small>OVR change since Week ${R.lastWk - 1}</small></h3><div class="pgrid"><div><div class="qh">Risers</div>${mv(up, "up")}</div><div><div class="qh">Fallers</div>${mv(dn, "dn")}</div></div></div>` : "";
+  $("#view").innerHTML = movers + `<div class="card"><h3>Team ratings · after Week ${R.lastWk}</h3><p class="pmeta">Madden-style overall ratings from 62 to 99, rebuilt after every game from results, offense and defense efficiency, roster and injuries, and recent form. Tap a team for its breakdown.</p><p class="pmeta"><b>Mgn</b> is point margin per game, adjusted for each opponent's strength (half of the Results score). <b>Inj</b> counts injured starters only (players who normally play most snaps or lead their position in usage); backups on the injury report don't lower the rating. Tap a team to see who.</p></div>` +
     panes(`<div class="card rlist">${head}${R.order.slice(0, half).map(row).join("")}</div>`, `<div class="card rlist">${head}${R.order.slice(half).map(row).join("")}</div>`) + ovrRulesHTML();
 }
 function ovrRulesHTML() {
@@ -3322,9 +3334,11 @@ function ratingsTabHTML(id) {
   const r = R.by[id]; if (!r) return `<p class="empty">No rating yet.</p>`;
   const shield = `<div class="rshield" style="--pc:${deep(id)}"><div class="o ${tierOf(r.ovr)}"><b>${r.ovr}</b><small>OVR</small></div>${[["OFF", r.off], ["DEF", r.def], ["ST", r.st]].map(([l, v]) => `<div class="s"><b class="${tierOf(v)}">${v}</b><small>${l}</small></div>`).join("")}<div class="rk2"><b>No. ${r.rank}</b><small>of 32</small></div></div>`;
   const units = `<div class="card"><h3>Unit ratings<small>Injury-adjusted</small></h3>${UNITS.map(u => `<div class="unit"><span>${u}</span><div class="ubar"><i class="${tierOf(r.units[u])}" style="width:${Math.max(4, (r.units[u] - 50) * 2)}%"></i></div><b class="${tierOf(r.units[u])}">${r.units[u]}</b></div>`).join("")}</div>`;
-  const h = r.hist, W = 320, H = 96, lo = Math.min(70, ...h) - 2, hi = Math.max(88, ...h) + 2;
+  const cmpId = (S.ratCmp || {})[id], c2 = cmpId && R.by[cmpId] ? R.by[cmpId] : null;
+  const h = r.hist, W = 320, H = 96, lo = Math.min(70, ...h, ...(c2 ? c2.hist : [])) - 2, hi = Math.max(88, ...h, ...(c2 ? c2.hist : [])) + 2;
   const x = i => 10 + i * (W - 20) / Math.max(1, h.length - 1), y = v => H - 12 - (v - lo) / (hi - lo) * (H - 22);
-  const chart = h.length > 1 ? `<div class="card"><h3>OVR by week<small>Moves at most ±4 a week</small></h3><svg viewBox="0 0 ${W} ${H}" class="rtrend" role="img" aria-label="OVR by week, now ${r.ovr}"><line x1="0" x2="${W}" y1="${y(77)}" y2="${y(77)}" class="avg"/><path d="M${h.map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join("L")}" style="stroke:${tcolor(id)}"/>${h.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${i === h.length - 1 ? 4 : 2.4}" style="fill:${tcolor(id)}"/>`).join("")}<text x="${x(h.length - 1) - 4}" y="${y(r.ovr) - 8}" text-anchor="end">${r.ovr}</text></svg><div class="rax"><span>Wk 1</span><span>average 77</span><span>Wk ${h.length}</span></div></div>` : "";
+  const chart = h.length > 1 ? `<div class="card"><h3>OVR by week<small>Moves at most ±4 a week</small></h3><svg viewBox="0 0 ${W} ${H}" class="rtrend" role="img" aria-label="OVR by week, now ${r.ovr}"><line x1="0" x2="${W}" y1="${y(77)}" y2="${y(77)}" class="avg"/>${c2 ? `<path d="M${c2.hist.map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join("L")}" style="stroke:${tcolor(cmpId)};stroke-dasharray:5 4"/><text x="${x(c2.hist.length - 1) - 4}" y="${c2.ovr > r.ovr ? y(c2.ovr) - 8 : y(c2.ovr) + 18}" text-anchor="end" style="fill:${tcolor(cmpId)}">${esc(abbr(cmpId))} ${c2.ovr}</text>` : ""}<path d="M${h.map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join("L")}" style="stroke:${tcolor(id)}"/>${h.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${i === h.length - 1 ? 4 : 2.4}" style="fill:${tcolor(id)}"/>`).join("")}<text x="${x(h.length - 1) - 4}" y="${c2 && c2.ovr > r.ovr ? y(r.ovr) + 18 : y(r.ovr) - 8}" text-anchor="end">${c2 ? esc(abbr(id)) + " " : ""}${r.ovr}</text></svg><div class="rax"><span>Wk 1</span><span>average 77</span><span>Wk ${h.length}</span></div>
+    <label class="srow2 cmpsel"><span>Compare with</span><select data-ratcmp="${esc(id)}"><option value="">No comparison</option>${R.order.filter(x2 => x2 !== id).map(x2 => `<option value="${esc(x2)}" ${x2 === cmpId ? "selected" : ""}>${esc(tName(x2))} (${R.by[x2].ovr})</option>`).join("")}</select></label>${c2 ? `<div class="bleg"><span><i style="background:${tcolor(id)}"></i>${esc(tName(id))} ${r.ovr}</span><span><i style="background:${tcolor(cmpId)}"></i>${esc(tName(cmpId))} ${c2.ovr}</span></div>` : ""}</div>` : "";
   const comps = [["Results", "Adjusted point margin, record, strength of record", r.comp.results, 35], ["Units", "Offense, defense and special teams", r.comp.units, 30], ["Roster", "Position-unit grades, QB counted double", r.comp.roster, 20], ["Form", "Last four games", r.comp.form, 15]];
   const notes = [...r.notes]; if (!r.notes.length) notes.push(["Caps and limits", "None applied"]);
   const inj = r.inj.list.length ? r.inj.list.map(p => `<div class="adj">${pbtn(p.id, `<span>${esc(p.name)} <em>${esc(p.pos)} · ${esc(p.role)} · ${esc(p.status)}${p.what ? " (" + esc(p.what) + ")" : ""}</em></span>`)}<b>−${p.pts.toFixed(1)}</b></div>`).join("") : `<div class="adj"><span>No injured starters</span><b>0</b></div>`;
@@ -3936,7 +3950,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "6fda20944b07";   // set by make_web.py
+const BUILD = "b29767ec096a";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
