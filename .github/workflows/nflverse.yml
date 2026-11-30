@@ -1,0 +1,38 @@
+name: Weekly ratings data (nflverse)
+
+# Builds data/nflverse.json for the team ratings. Optional: if a run fails,
+# the last good file stays and the app falls back to ESPN data alone.
+on:
+  schedule:
+    - cron: "23 13 * * 2"   # Tuesday, after Monday night
+    - cron: "23 13 * * 3"   # Wednesday, in case snap counts land late
+    - cron: "23 13 * * 5"   # Friday, after Thursday night
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nflverse
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas pyarrow
+      - run: python tools/build_nflverse.py
+      - name: Commit the update if anything changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add data/nflverse.json
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -m "Weekly nflverse ratings data"
+          git pull --rebase origin main
+          git push origin HEAD:main
