@@ -562,6 +562,7 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .rcmp .bar{height:7px;border-radius:4px;background:var(--chip);overflow:hidden;display:flex} .rcmp .bar.l{justify-content:flex-end} .rcmp .bar i{display:block;height:100%;border-radius:4px}
 .redge{display:flex;gap:10px;align-items:center;padding:6px 0;font-size:13.5px} .redge img{width:26px;height:26px;object-fit:contain} .redge small{display:block;color:var(--accent);font-weight:600;font-size:12px}
 .card h3 small{float:right;font-family:var(--body);font-weight:500;font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);margin-top:3px}
+.nchip{display:inline-flex;align-items:center;gap:6px} .nchip img{width:20px;height:20px;object-fit:contain}
 .lvchip{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink)}
 .prow2{border-bottom:1px solid var(--line)}
 .prow2:last-child{border-bottom:0}
@@ -1192,13 +1193,29 @@ function renderLeaders() {
 /* ---------- news ---------- */
 function renderNews() {
   if (lazyTab("news")) return;
-  $("#subnav").innerHTML = `<span class="chip" aria-pressed="true">Latest headlines</span>`;
+  // favorite teams first (the first one is the default), then league-wide headlines
+  const favs = D.live ? PREF.my.filter(id => D.teams[id]) : [];
+  if (S.newsTeam == null || (S.newsTeam !== "all" && !favs.includes(S.newsTeam))) S.newsTeam = favs[0] || "all";
+  $("#subnav").innerHTML = favs.map(id => `<button class="chip nchip" data-act="newsteam" data-id="${esc(id)}" aria-pressed="${S.newsTeam === id}">${logo(id)}${esc(tName(id))}</button>`).join("") +
+    `<button class="chip" data-act="newsteam" data-id="all" aria-pressed="${S.newsTeam === "all"}">Latest headlines</button>`;
+  let list = D.news;
+  if (S.newsTeam !== "all") {
+    const team = S.newsTeam, key = "tnews-" + team, c = CACHE.get(ckey(key));
+    if (!c || Date.now() - c.at > 5 * 60e3) {
+      // stories about this team (tagged with 1-3 teams) first, then league roundups that mention it
+      cached(key, 5 * 60e3, async () => { const l = X.news(await getJSON(`${API}/news?team=${encodeURIComponent(team)}&limit=24`)); return [...l.filter(n => n.nteams <= 3), ...l.filter(n => n.nteams > 3)]; })
+        .then(() => { if ($("#view").dataset.tab === "news" && S.newsTeam === team) renderNews(); })
+        .catch(() => { if (!c && $("#view").dataset.tab === "news" && S.newsTeam === team) $("#view").innerHTML = `<p class="empty">Couldn't load ${esc(tName(team))} news. <button class="cal" data-act="newsteam" data-id="all">Show latest headlines</button></p>`; });
+      if (!c) { $("#view").innerHTML = spinner(`Loading ${tName(team)} news…`); return; }
+    }
+    list = c.data || [];
+  }
   const card = n => {
     const u = safeUrl(n.link); const tag = u ? "a" : "div";
     return `<${tag} class="news" ${u ? `href="${esc(u)}" target="_blank" rel="noopener"` : ""}>${n.img ? `<img src="${esc(D.live ? (safeUrl(n.imgUrl) || "") : "news/" + n.id + ".jpg")}" alt="" loading="lazy" onerror="this.remove()">` : ""}<div class="b"><small>${esc(n.type === "Media" ? "Video" : "Story")} · ${esc(ago(n.pub))}</small><h3>${esc(n.headline)}</h3>${n.desc ? `<p>${esc(n.desc)}</p>` : ""}</div></${tag}>`;
   };
   const col = list => `<div class="ngrid">${list.map(card).join("")}</div>`;
-  $("#view").innerHTML = (wide() ? panes(col(D.news.filter((_, i) => i % 2 === 0)), col(D.news.filter((_, i) => i % 2 === 1))) : col(D.news)) + `<p class="note">Stories open on ESPN.com.</p>`;
+  $("#view").innerHTML = (list.length ? (wide() ? panes(col(list.filter((_, i) => i % 2 === 0)), col(list.filter((_, i) => i % 2 === 1))) : col(list)) : `<p class="empty">No stories right now.</p>`) + `<p class="note">Stories open on ESPN.com.</p>`;
 }
 
 /* ---------- events ---------- */
@@ -1239,6 +1256,7 @@ document.addEventListener("click", e => {
   else if (a === "season") viewSeason(id).catch(() => toast("Couldn't load that season"));
   else if (a === "compare") { S.cmpFor = id; S.cmpSlot = t.dataset.slot || "b"; location.hash = "#search"; }
   else if (a === "drround") { S.drRound = +id; if (S.poSeg !== "draft") S.poSeg = "draft"; rerender(); }
+  else if (a === "newsteam") { S.newsTeam = id; renderNews(); window.scrollTo(0, 0); }
   else if (a === "pmview") { S.pmView = id; try { localStorage.setItem("sideline-pmview", id); } catch (e) {} rerender(); window.scrollTo(0, 0); }
   else if (a === "pickfavall" || a === "pmsim") { const p = getPicks(), gs = seasonGames(), R0 = buildRecords(gs, teamMeta(), actualWinner), R = teamRatings(gs); for (const g of gs) if (g.state !== "post" && (a === "pmsim" ? !p[g.id] : true)) p[g.id] = a === "pmsim" ? (Math.random() < homeWinProb(g, R) ? g.home.id : g.away.id) : favoriteOf(g, R0); savePicks(); toast(a === "pmsim" ? "Simulated every unpicked game" : "Picked the favorite in every game"); rerender(); }
   else if (a === "bpick") { const B = getBracket(); if (B[id] === t.dataset.team) delete B[id]; else B[id] = t.dataset.team; saveBracket(); rerender(); }
@@ -1370,7 +1388,7 @@ const X = {
   news(nw) {
     return (nw.articles || []).map(a => {
       const img = ((a.images || []).find(i => i.url) || {}).url, link = ((a.links || {}).web || {}).href;
-      return { id: String(a.id), headline: a.headline, desc: a.description, pub: a.published, by: a.byline, type: a.type, img: !!img, imgUrl: img, link: safeUrl(link) };
+      return { id: String(a.id), headline: a.headline, desc: a.description, pub: a.published, by: a.byline, type: a.type, img: !!img, imgUrl: img, link: safeUrl(link), nteams: (a.categories || []).filter(c => c.type === "team").length };
     });
   },
   teams(tj) {
