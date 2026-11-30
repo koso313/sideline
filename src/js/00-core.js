@@ -141,7 +141,8 @@ function renderTab(tab) {
   const v = $("#view"), det = wide() && tab !== "scores" && document.body.classList.contains("duo-detail");
   v.dataset.tab = tab; v.dataset.wide = String(wide()); v.dataset.det = String(det);
   v.classList.toggle("duo", wide() && tab !== "scores" && !det);
-  document.querySelectorAll(".tabs a").forEach(a => a.dataset.tab === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  const cur = location.hash === "#pickem" ? "pickem" : tab;
+  document.querySelectorAll(".tabs a").forEach(a => a.dataset.tab === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   const sub = $("#subnav"); if (tab !== "scores") { sub.dataset.kind = ""; }
   if (v.dataset.lastTab !== tab) { S.centeredKey = null; v.dataset.lastTab = tab; }
   ({ scores: renderScores, standings: renderStandings, playoffs: renderPlayoffs, stats: renderStats, news: renderNews })[tab]();

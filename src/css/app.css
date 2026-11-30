@@ -604,9 +604,9 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .injh{display:flex;align-items:center;gap:8px;margin-bottom:4px} .injh .tlink{display:flex;align-items:center;gap:8px;flex:1;min-width:0} .injh img{width:28px;height:28px;object-fit:contain} .injh b{font-family:var(--display);font-size:18px}
 .injh span{font-size:12px;color:var(--muted)} .injh em{font-style:normal;font-family:var(--display);font-weight:800;color:var(--t0);font-size:15px}
 .injt.mine{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
-.injr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 0;border-top:1px solid var(--line)} .injr .txt{flex:1;min-width:0} .injr .txt b{display:block;font-weight:600} .injr .txt span{display:block;font-size:12px;color:var(--muted)}
+.injr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 0;border-top:1px solid var(--line)} .injr .txt{flex:1 1 0;min-width:0} .injr .injb{flex:none} .injr .txt b{display:block;font-weight:600} .injr .txt span{display:block;font-size:12px;color:var(--muted)}
 .injr .injst{color:var(--accent)!important;font-weight:600} .injb{font-size:11px;font-weight:800;padding:3px 7px;border-radius:7px;border:1.5px solid currentColor;white-space:nowrap}
-.injb.o{color:var(--loss)} .injb.d{color:var(--t1)} .injb.q{color:var(--t2)}
+.injb.st-o{color:var(--loss)} .injb.st-d{color:var(--t1)} .injb.st-q{color:var(--t2)}
 .h2hs{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px} .h2hs span{display:flex;align-items:center;gap:8px} .h2hs img{width:30px;height:30px;object-fit:contain}
 .h2hs b{font-family:var(--display);font-weight:800;font-size:28px} .h2hs em{font-style:normal;font-size:13px;font-weight:600;color:var(--muted);text-align:center}
 .sharebtn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:8px 14px;border-radius:999px;background:var(--chip);font-weight:700;font-size:13.5px;color:var(--ink)}
@@ -816,3 +816,25 @@ body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!importa
   #view.duo>.aibtn{flex-direction:row;align-items:center;gap:12px;padding:10px 14px}
 }
 @media (min-width:600px){ #view.duo>:not(.pane):not(.chips){margin-left:16px;margin-right:16px} }
+
+/* ===== open Duo: nothing straddles the fold =====
+   tabs split three and three (a Pick'em tab joins on wide screens), the predictor's summary strip and
+   AI sim sit one per screen, and its view switch stays on the left screen with the picks it controls */
+.tabs a.wideonly{display:none}
+@media (min-width:600px){
+  .tabs .in{max-width:none;grid-template-columns:repeat(3,calc(var(--pane-l) / 3)) var(--hinge) repeat(3,1fr)}
+  .tabs a.wideonly{display:flex}
+  .tabs .in a:nth-child(n+4){grid-column:auto} .tabs .in a:nth-child(4){grid-column:5}
+  #view.duo>button{width:auto}
+  #view.duo>.yt:has(+.aibtn){grid-column:1}
+  #view.duo>.yt+.aibtn{grid-column:2;grid-row:1;margin-top:0;align-self:stretch;justify-content:center}
+  #view.duo>.aibtn:first-child{grid-column:1/-1}
+  #view.duo>.pmseg{grid-column:1}
+}
+@media (min-width:600px){
+  #view.duo>.pane:not(.pane ~ .pane){grid-column:1}
+  #view.duo>.pane ~ .pane{grid-column:2}
+  #view.duo>.yt:has(+.aibtn) .ytrow{flex-wrap:wrap;row-gap:2px}
+  #view.duo>.yt:has(+.aibtn) .ytpk,#view.duo>.yt:has(+.aibtn) .ytseed{white-space:normal}
+  .aibtn b{white-space:nowrap}
+}

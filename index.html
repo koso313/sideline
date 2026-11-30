@@ -628,9 +628,9 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .injh{display:flex;align-items:center;gap:8px;margin-bottom:4px} .injh .tlink{display:flex;align-items:center;gap:8px;flex:1;min-width:0} .injh img{width:28px;height:28px;object-fit:contain} .injh b{font-family:var(--display);font-size:18px}
 .injh span{font-size:12px;color:var(--muted)} .injh em{font-style:normal;font-family:var(--display);font-weight:800;color:var(--t0);font-size:15px}
 .injt.mine{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
-.injr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 0;border-top:1px solid var(--line)} .injr .txt{flex:1;min-width:0} .injr .txt b{display:block;font-weight:600} .injr .txt span{display:block;font-size:12px;color:var(--muted)}
+.injr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 0;border-top:1px solid var(--line)} .injr .txt{flex:1 1 0;min-width:0} .injr .injb{flex:none} .injr .txt b{display:block;font-weight:600} .injr .txt span{display:block;font-size:12px;color:var(--muted)}
 .injr .injst{color:var(--accent)!important;font-weight:600} .injb{font-size:11px;font-weight:800;padding:3px 7px;border-radius:7px;border:1.5px solid currentColor;white-space:nowrap}
-.injb.o{color:var(--loss)} .injb.d{color:var(--t1)} .injb.q{color:var(--t2)}
+.injb.st-o{color:var(--loss)} .injb.st-d{color:var(--t1)} .injb.st-q{color:var(--t2)}
 .h2hs{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px} .h2hs span{display:flex;align-items:center;gap:8px} .h2hs img{width:30px;height:30px;object-fit:contain}
 .h2hs b{font-family:var(--display);font-weight:800;font-size:28px} .h2hs em{font-style:normal;font-size:13px;font-weight:600;color:var(--muted);text-align:center}
 .sharebtn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:8px 14px;border-radius:999px;background:var(--chip);font-weight:700;font-size:13.5px;color:var(--ink)}
@@ -840,6 +840,28 @@ body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!importa
   #view.duo>.aibtn{flex-direction:row;align-items:center;gap:12px;padding:10px 14px}
 }
 @media (min-width:600px){ #view.duo>:not(.pane):not(.chips){margin-left:16px;margin-right:16px} }
+
+/* ===== open Duo: nothing straddles the fold =====
+   tabs split three and three (a Pick'em tab joins on wide screens), the predictor's summary strip and
+   AI sim sit one per screen, and its view switch stays on the left screen with the picks it controls */
+.tabs a.wideonly{display:none}
+@media (min-width:600px){
+  .tabs .in{max-width:none;grid-template-columns:repeat(3,calc(var(--pane-l) / 3)) var(--hinge) repeat(3,1fr)}
+  .tabs a.wideonly{display:flex}
+  .tabs .in a:nth-child(n+4){grid-column:auto} .tabs .in a:nth-child(4){grid-column:5}
+  #view.duo>button{width:auto}
+  #view.duo>.yt:has(+.aibtn){grid-column:1}
+  #view.duo>.yt+.aibtn{grid-column:2;grid-row:1;margin-top:0;align-self:stretch;justify-content:center}
+  #view.duo>.aibtn:first-child{grid-column:1/-1}
+  #view.duo>.pmseg{grid-column:1}
+}
+@media (min-width:600px){
+  #view.duo>.pane:not(.pane ~ .pane){grid-column:1}
+  #view.duo>.pane ~ .pane{grid-column:2}
+  #view.duo>.yt:has(+.aibtn) .ytrow{flex-wrap:wrap;row-gap:2px}
+  #view.duo>.yt:has(+.aibtn) .ytpk,#view.duo>.yt:has(+.aibtn) .ytseed{white-space:normal}
+  .aibtn b{white-space:nowrap}
+}
 </style>
 
 <header class="top">
@@ -865,6 +887,7 @@ body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!importa
     <a href="#playoffs" data-tab="playoffs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 4M17 6h2.5a2.5 2.5 0 0 1-2.6 4M12 14v3M8.5 20h7M10 17h4"/></svg>Playoffs</a>
     <a href="#stats" data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-3.5 3.8-5.5 7-5.5s6 2 7 5.5"/></svg>Stats</a>
     <a href="#news" data-tab="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>News</a>
+    <a href="#pickem" data-tab="pickem" class="wideonly"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 9l2 2 4-4M8 16h8"/></svg>Pick'em</a>
   </div>
 </nav>
 
@@ -1012,7 +1035,8 @@ function renderTab(tab) {
   const v = $("#view"), det = wide() && tab !== "scores" && document.body.classList.contains("duo-detail");
   v.dataset.tab = tab; v.dataset.wide = String(wide()); v.dataset.det = String(det);
   v.classList.toggle("duo", wide() && tab !== "scores" && !det);
-  document.querySelectorAll(".tabs a").forEach(a => a.dataset.tab === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  const cur = location.hash === "#pickem" ? "pickem" : tab;
+  document.querySelectorAll(".tabs a").forEach(a => a.dataset.tab === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   const sub = $("#subnav"); if (tab !== "scores") { sub.dataset.kind = ""; }
   if (v.dataset.lastTab !== tab) { S.centeredKey = null; v.dataset.lastTab = tab; }
   ({ scores: renderScores, standings: renderStandings, playoffs: renderPlayoffs, stats: renderStats, news: renderNews })[tab]();
@@ -2550,7 +2574,7 @@ function renderInjuries() {
   if (S.injScope === "mine") teams = teams.filter(isMine);
   teams.sort((a, b) => ((R && R.by[b] ? R.by[b].inj.pts : 0) - (R && R.by[a] ? R.by[a].inj.pts : 0)) || byTeam[b].length - byTeam[a].length);
   const order = { "Out": 0, "Doubtful": 1, "Injured Reserve": 2, "Questionable": 3 };
-  const badge = st => `<span class="injb ${/question/i.test(st) ? "q" : /doubt/i.test(st) ? "d" : "o"}">${esc(st.replace("Injured Reserve", "IR"))}</span>`;
+  const badge = st => `<span class="injb ${/question/i.test(st) ? "st-q" : /doubt/i.test(st) ? "st-d" : "st-o"}" title="${esc(st)}">${esc(st.replace("Injured Reserve", "IR").replace("Questionable", "Quest.").replace("Doubtful", "Doubt.").replace("Suspension", "Susp."))}</span>`;
   const team = tid => {
     const st = starterOf(tid); let list = byTeam[tid].sort((a, b) => (st[b.id] ? 1 : 0) - (st[a.id] ? 1 : 0) || (order[a.status] ?? 5) - (order[b.status] ?? 5) || posRank(a.pos) - posRank(b.pos));
     if (S.injStarters) list = list.filter(p => st[p.id]);
@@ -4051,7 +4075,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "c6cf20e31d7a";   // set by make_web.py
+const BUILD = "6d316c61da77";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();

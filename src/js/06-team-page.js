@@ -94,7 +94,7 @@ function renderInjuries() {
   if (S.injScope === "mine") teams = teams.filter(isMine);
   teams.sort((a, b) => ((R && R.by[b] ? R.by[b].inj.pts : 0) - (R && R.by[a] ? R.by[a].inj.pts : 0)) || byTeam[b].length - byTeam[a].length);
   const order = { "Out": 0, "Doubtful": 1, "Injured Reserve": 2, "Questionable": 3 };
-  const badge = st => `<span class="injb ${/question/i.test(st) ? "q" : /doubt/i.test(st) ? "d" : "o"}">${esc(st.replace("Injured Reserve", "IR"))}</span>`;
+  const badge = st => `<span class="injb ${/question/i.test(st) ? "st-q" : /doubt/i.test(st) ? "st-d" : "st-o"}" title="${esc(st)}">${esc(st.replace("Injured Reserve", "IR").replace("Questionable", "Quest.").replace("Doubtful", "Doubt.").replace("Suspension", "Susp."))}</span>`;
   const team = tid => {
     const st = starterOf(tid); let list = byTeam[tid].sort((a, b) => (st[b.id] ? 1 : 0) - (st[a.id] ? 1 : 0) || (order[a.status] ?? 5) - (order[b.status] ?? 5) || posRank(a.pos) - posRank(b.pos));
     if (S.injStarters) list = list.filter(p => st[p.id]);
