@@ -934,6 +934,14 @@ body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!importa
 .srow.byes{color:var(--muted);cursor:default} .srow.byes b{font-weight:500;color:var(--muted)}
 .srow.byes b{flex:1;overflow:visible;white-space:nowrap}
 .kpis:has(> :nth-child(4):last-child){grid-template-columns:repeat(2,1fr)}
+/* stats player card: team color, stripe and big logo, like the player page header */
+.lhero.pcard{isolation:isolate;background:linear-gradient(120deg,var(--pc) 0%,var(--pc) 55%,color-mix(in srgb,var(--pc) 70%,#000) 100%)}
+.lhero.pcard>*:not(.hstripe):not(.hlogo){position:relative;z-index:2}
+.lhero.pcard .hstripe{position:absolute;z-index:0;top:-40%;bottom:-40%;right:20%;width:14px;background:var(--sc);opacity:.55;transform:rotate(18deg);box-shadow:22px 0 0 -4px color-mix(in srgb,var(--sc) 45%,transparent)}
+.lhero.pcard .hlogo{position:absolute;z-index:1;top:62%;right:-10%;transform:translateY(-50%);width:min(42%,200px);aspect-ratio:1;height:auto;object-fit:contain;pointer-events:none;opacity:.7;filter:drop-shadow(0 8px 20px rgba(0,0,0,.45));-webkit-mask-image:linear-gradient(270deg,#000 50%,transparent 100%);mask-image:linear-gradient(270deg,#000 50%,transparent 100%)}
+.lhero.pcard.haslogo::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 55%,transparent) 0%,transparent 75%);pointer-events:none}
+.lhero.pcard .nm,.lhero.pcard .vl{text-shadow:0 2px 8px rgba(0,0,0,.35)}
+.lhero.pcard .vl small{display:block;margin:4px 0 0;font-size:14px}
 </style>
 
 <header class="top">
@@ -2511,7 +2519,10 @@ function pcardLog(p) {
 function playerCard(p, leaderTxt, valHTML, label) {
   const sel = S.pcard && S.pcard.id === p.id && !leaderTxt;
   const wideNow = wide(), open = wideNow || S.pcardOpen;
-  return `<section class="lhero pcard" style="background:linear-gradient(120deg, ${deep(p.team)}, ${deep(p.team)} 55%, rgba(0,0,0,.55)), ${deep(p.team)}">
+  // the same team treatment as the player page: team color, a stripe in the second color, the big logo
+  const t2 = D.teams[p.team] || {}, sec = /^[0-9a-f]{6}$/i.test(t2.alt || "") ? "#" + t2.alt : "rgba(255,255,255,.4)";
+  const big = p.team && D.live ? `<span class="hstripe"></span><img class="hlogo" src="${esc(`https://a.espncdn.com/i/teamlogos/nfl/500/${String(abbr(p.team)).toLowerCase()}.png`)}" alt="" onerror="this.src='${esc(logoSrc(p.team))}'">` : "";
+  return `<section class="lhero pcard${big ? " haslogo" : ""}" style="--pc:${deep(p.team)};--sc:${sec}">${big}
       ${pbtn(p.id, headshot(p.id, p.name, p.team), p.name)}
       <div><div class="rk2">${leaderTxt || "Selected"} · ${esc(abbr(p.team))}${p.pos ? " · " + esc(p.pos) : ""}</div>${pbtn(p.id, `<div class="nm">${esc(p.name)}</div>`)}<div class="vl num">${valHTML}<small>${esc(label)}</small></div></div>
       <div class="pcbar">${sel ? `<button class="pcbtn" data-act="pcardlead">← League leader</button>` : ""}${wideNow ? "" : `<button class="pcbtn" data-act="pcardtoggle" aria-expanded="${open}">${open ? "Hide game log" : "Game log"}</button>`}<button class="pcbtn" data-act="player" data-id="${esc(p.id)}">Player page ›</button></div></section>
@@ -4257,7 +4268,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "e2309b542ba7";   // set by make_web.py
+const BUILD = "5f29d54e84b2";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();

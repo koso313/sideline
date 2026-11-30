@@ -86,7 +86,10 @@ function pcardLog(p) {
 function playerCard(p, leaderTxt, valHTML, label) {
   const sel = S.pcard && S.pcard.id === p.id && !leaderTxt;
   const wideNow = wide(), open = wideNow || S.pcardOpen;
-  return `<section class="lhero pcard" style="background:linear-gradient(120deg, ${deep(p.team)}, ${deep(p.team)} 55%, rgba(0,0,0,.55)), ${deep(p.team)}">
+  // the same team treatment as the player page: team color, a stripe in the second color, the big logo
+  const t2 = D.teams[p.team] || {}, sec = /^[0-9a-f]{6}$/i.test(t2.alt || "") ? "#" + t2.alt : "rgba(255,255,255,.4)";
+  const big = p.team && D.live ? `<span class="hstripe"></span><img class="hlogo" src="${esc(`https://a.espncdn.com/i/teamlogos/nfl/500/${String(abbr(p.team)).toLowerCase()}.png`)}" alt="" onerror="this.src='${esc(logoSrc(p.team))}'">` : "";
+  return `<section class="lhero pcard${big ? " haslogo" : ""}" style="--pc:${deep(p.team)};--sc:${sec}">${big}
       ${pbtn(p.id, headshot(p.id, p.name, p.team), p.name)}
       <div><div class="rk2">${leaderTxt || "Selected"} · ${esc(abbr(p.team))}${p.pos ? " · " + esc(p.pos) : ""}</div>${pbtn(p.id, `<div class="nm">${esc(p.name)}</div>`)}<div class="vl num">${valHTML}<small>${esc(label)}</small></div></div>
       <div class="pcbar">${sel ? `<button class="pcbtn" data-act="pcardlead">← League leader</button>` : ""}${wideNow ? "" : `<button class="pcbtn" data-act="pcardtoggle" aria-expanded="${open}">${open ? "Hide game log" : "Game log"}</button>`}<button class="pcbtn" data-act="player" data-id="${esc(p.id)}">Player page ›</button></div></section>
