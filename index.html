@@ -593,6 +593,7 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .mbt{display:flex;align-items:center;gap:5px;min-width:0;padding:2px 4px;border-radius:6px} .mbt img{width:18px;height:18px;object-fit:contain} .mbt i{font-style:normal;font-size:11px;font-weight:700;color:var(--faint);width:10px}
 .mbt b{font-family:var(--display);font-size:15px} .mbt.w{background:color-mix(in srgb,var(--accent) 20%,var(--surface))} .mbt.pw{background:color-mix(in srgb,var(--accent) 9%,var(--surface))} .mbt.pw b{font-style:italic;opacity:.85} .mbt.l{opacity:.45}
 .sbr{margin-top:8px}
+.ytpk{flex-basis:100%;order:6;padding-left:34px;font-size:12px;color:var(--accent);font-weight:600;margin-top:-2px}
 .lvchip{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink)}
 .prow2{border-bottom:1px solid var(--line)}
 .prow2:last-child{border-bottom:0}
@@ -1867,13 +1868,21 @@ function centerMine(key) {
   S.centeredKey = key;
   requestAnimationFrame(() => el.scrollIntoView({ block: "center", behavior: "smooth" }));
 }
-function mineSummary(P, pct, marks) {
+function mineSummary(P, pct, marks, pk) {
   if (!PREF.my.length || !P) return "";
+  // in the predictor, say plainly that records and odds include your picks
+  const pickNote = id => {
+    if (!pk) return "";
+    const left = pk.games.filter(g => g.state !== "post" && (g.home.id === id || g.away.id === id)), mine = left.filter(g => pk.picks[g.id]);
+    if (!mine.length) return `<span class="ytpk">Now ${recStr(pk.base.R[id])} · none of ${left.length} remaining games picked</span>`;
+    const w = mine.filter(g => pk.picks[g.id] === id).length, t = mine.filter(g => pk.picks[g.id] === "T").length, l = mine.length - w - t;
+    return `<span class="ytpk">Now ${recStr(pk.base.R[id])} · your picks: ${w}-${l}${t ? "-" + t : ""} in ${mine.length} of ${left.length} remaining games</span>`;
+  };
   return `<div class="card yt"><h3>${PREF.my.length > 1 ? "Your teams" : "Your team"}</h3>${PREF.my.map(id => {
     const c = P.meta[id] && P.meta[id].conf; if (!c) return "";
     const s = P[c].seeds.indexOf(id) + 1, p = pct && pct.po[id], m = marks && marks[id];
-    return `<div class="ytrow">${tbtn(id, `${logo(id)}<b>${esc(tName(id))}</b>`)}<span class="rec num">${recStr(P.R[id])}</span><span class="ytseed">${s <= 7 ? (s <= 4 ? "Division leader · " : "Wild card · ") + "No. " + s + " seed" : ordinal(s) + " in " + c}</span>${D.past ? "" : `<span class="pp ${pClass(p)}">${fmtP(p, m)}</span>`}</div>`;
-  }).join("")}<p class="pmeta">${D.past ? `Final ${esc(D.season)} regular-season standings.` : "Playoff chances from 1,000 simulations of the games left."}</p></div>`;
+    return `<div class="ytrow">${tbtn(id, `${logo(id)}<b>${esc(tName(id))}</b>`)}<span class="rec num" title="${pk ? "Record with your picks" : "Record"}">${recStr(P.R[id])}</span><span class="ytseed">${s <= 7 ? (s <= 4 ? "Division leader · " : "Wild card · ") + "No. " + s + " seed" : ordinal(s) + " in " + c}</span>${D.past ? "" : `<span class="pp ${pClass(p)}">${fmtP(p, m)}</span>`}${pickNote(id)}</div>`;
+  }).join("")}<p class="pmeta">${D.past ? `Final ${esc(D.season)} regular-season standings.` : pk && Object.keys(pk.picks).length ? "Records, seeds and playoff chances include your picks. Games you haven't picked are simulated 1,000 times; once every game is picked, the result is set." : "Playoff chances from 1,000 simulations of the games left."}</p></div>`;
 }
 
 /* =====================================================================
@@ -1995,7 +2004,7 @@ function predictorPage(games) {
   if (S.pmView === "standings") body = pmStandings(P, base, pct, marks);
   else if (S.pmView === "bracket") body = pmBracket(P);
   else body = pmGames(games, remaining, picks, P, base, pct);
-  return mineSummary(P, pct, marks) + seg + body;
+  return mineSummary(P, pct, marks, { picks, games, base }) + seg + body;
 }
 function pmGames(games, remaining, picks, P, base, pct) {
   const weeks = [...new Set(remaining.map(g => g.wk))].sort((a, b) => a - b);
@@ -3566,7 +3575,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "22217a54b8da";   // set by make_web.py
+const BUILD = "d9845b2c765f";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
