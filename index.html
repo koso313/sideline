@@ -571,6 +571,21 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .dot.wait{background:var(--faint);animation:dotpulse 1.2s infinite} @keyframes dotpulse{50%{opacity:.35}}
 .nsel{position:relative;display:inline-flex;align-items:center;cursor:pointer} .nsel select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 .nchip{display:inline-flex;align-items:center;gap:6px} .nchip img{width:20px;height:20px;object-fit:contain}
+.rbconf .qh{margin-top:10px}
+.rbg{display:block;width:100%;text-align:left;margin:6px 0;padding:4px;border-radius:12px;background:var(--raised);border:1px solid var(--line)}
+.rbg.live{border-color:var(--live)}
+.rbt{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px}
+.rbt img{width:24px;height:24px;object-fit:contain}
+.rbt b{font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbt.tbd{color:var(--faint);justify-content:center} .rbt.tbd b{flex:none}
+.rbt.win{background:color-mix(in srgb,var(--accent) 18%,var(--surface))} .rbt.win b{font-weight:800} .rbt.lose{opacity:.5}
+.rbt.mine b::after{content:" ★";color:#E8B931;font-size:11px}
+.rbt .sc{font-family:var(--display);font-weight:800;font-size:20px} .rbt em{font-style:normal;font-size:12px;font-weight:700;color:var(--muted)}
+.rbs{font-size:11.5px;color:var(--muted);padding:2px 8px 4px} .rbs .lv{color:var(--live);font-weight:800;font-size:10.5px}
+.rodds{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 60px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
+.rodds.rh{border-top:0;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);padding-bottom:2px}
+.rodds span{text-align:right} .rodds .win{font-weight:800;color:var(--accent)} .rodds.mine{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 14%,transparent),transparent);border-radius:8px}
+.rodds .tlink{display:flex;align-items:center;gap:8px;min-width:0} .rodds img{width:24px;height:24px;object-fit:contain} .rodds b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lvchip{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink)}
 .prow2{border-bottom:1px solid var(--line)}
 .prow2:last-child{border-bottom:0}
@@ -1272,7 +1287,8 @@ document.addEventListener("click", e => {
   else if (a === "reloadapp") { saveSnap(); setTimeout(() => location.reload(), 300); }
   else if (a === "dismissver") { const b = $("#newver"); if (b) b.remove(); }
   else if (a === "newsteam") { S.newsTeam = id; renderNews(); window.scrollTo(0, 0); }
-  else if (a === "pmview") { S.pmView = id; try { localStorage.setItem("sideline-pmview", id); } catch (e) {} rerender(); window.scrollTo(0, 0); }
+  else if (a === "poseg") { S.poSegChosen = true; }
+  if (a === "pmview") { S.pmView = id; try { localStorage.setItem("sideline-pmview", id); } catch (e) {} rerender(); window.scrollTo(0, 0); }
   else if (a === "pickfavall" || a === "pmsim") { const p = getPicks(), gs = seasonGames(), R0 = buildRecords(gs, teamMeta(), actualWinner), R = teamRatings(gs); for (const g of gs) if (g.state !== "post" && (a === "pmsim" ? !p[g.id] : true)) p[g.id] = a === "pmsim" ? (Math.random() < homeWinProb(g, R) ? g.home.id : g.away.id) : favoriteOf(g, R0); savePicks(); toast(a === "pmsim" ? "Simulated every unpicked game" : "Picked the favorite in every game"); rerender(); }
   else if (a === "bpick") { const B = getBracket(); if (B[id] === t.dataset.team) delete B[id]; else B[id] = t.dataset.team; saveBracket(); rerender(); }
   else if (a === "bfill" || a === "bsim") { const gs = seasonGames(), picks = getPicks(); const P = playoffPicture(g => g.state === "post" ? actualWinner(g) : (picks[g.id] || null), gs); BRACKET = {}; bracketAuto(P, a === "bfill" ? "seed" : "sim"); rerender(); }
@@ -1534,7 +1550,7 @@ const IDB = (() => {
     all: () => open().then(db => new Promise((res, rej) => { const out = {}, t = db.transaction("kv"), c = t.objectStore("kv").openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } }; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }))
   };
 })();
-const PERSIST = /(^|:)(byteam|fpi|pfeed|inj|nfv|sched-|tnews-|roster-|plist-)/;
+const PERSIST = /(^|:)(byteam|fpi|pfeed|inj|rinj|nfv|sched-|tnews-|roster-|plist-)/;
 async function cached(key, ttl, fn) {
   key = ckey(key);
   const c = CACHE.get(key);
@@ -1776,24 +1792,60 @@ function homeWinProb(g, R) {
   if (g.state === "in") { const d = (+g.home.score || 0) - (+g.away.score || 0); return ncdf((d + margin * .4) / 9); }
   return ncdf(margin / 13.5);
 }
+/* walk the NFL bracket: pick(conf, round, higherSeed, lowerSeed) → winner id or null. Reseeds after the wild card round. */
+function runBracket(P, pick) {
+  const out = {};
+  for (const c of ["AFC", "NFC"]) {
+    const s = P[c].seeds.slice(0, 7), seedOf = id => s.indexOf(id) + 1;
+    const wc = [[s[1], s[6]], [s[2], s[5]], [s[3], s[4]]].map(([a, b]) => ({ a, b, w: a && b ? pick(c, "WC", a, b) : null }));
+    let div = [{ a: null, b: null, w: null }, { a: null, b: null, w: null }];
+    if (wc.every(g => g.w)) { const rem = [s[0], ...wc.map(g => g.w)].sort((x, y) => seedOf(x) - seedOf(y)); div = [{ a: rem[0], b: rem[3] }, { a: rem[1], b: rem[2] }]; div.forEach(g => g.w = pick(c, "DIV", g.a, g.b)); }
+    let conf = { a: null, b: null, w: null };
+    if (div.every(g => g.w)) { const [x, y] = div.map(g => g.w).sort((x, y) => seedOf(x) - seedOf(y)); conf = { a: x, b: y, w: pick(c, "CONF", x, y) }; }
+    out[c] = { seeds: s, bye: s[0], wc, div, conf };
+  }
+  const sb = { a: out.AFC.conf.w || null, b: out.NFC.conf.w || null, w: null };
+  if (sb.a && sb.b) sb.w = pick("SB", "SB", sb.a, sb.b);
+  out.SB = sb;
+  return out;
+}
+const postGames = () => D.weeks.filter(w => w.type === 3).flatMap(w => (w.games || []).map(g => Object.assign({ rnd: w.label }, g)));
+const findPost = (a, b) => postGames().find(g => (g.home.id === a && g.away.id === b) || (g.home.id === b && g.away.id === a));
 function simPlayoffs(games, fixed, onDone) {
   fixed = fixed || {};
-  const key = games.filter(g => g.state === "post").length + "|" + games.filter(g => g.state === "in").map(g => g.id + ":" + g.home.score + "-" + g.away.score).join(",") + "|" + Object.keys(fixed).sort().map(k => k + "=" + fixed[k]).join(",");
+  const PG = postGames();
+  const key = games.filter(g => g.state === "post").length + "|" + games.filter(g => g.state === "in").map(g => g.id + ":" + g.home.score + "-" + g.away.score).join(",") + "|" + Object.keys(fixed).sort().map(k => k + "=" + fixed[k]).join(",") + "|" + PG.filter(g => g.state !== "pre").map(g => g.id + ":" + g.state + g.home.score + "-" + g.away.score).join(",");
   if (SIMC.has(key)) return SIMC.get(key);
   if (SIMRUN.has(key)) return null;
   SIMRUN.add(key);
   const R = teamRatings(games), open = games.filter(g => g.state !== "post" && !fixed[g.id]);
   const prob = new Map(open.map(g => [g.id, homeWinProb(g, R)]));
   const made = {}, div = {}, seedN = {}, N = 1000; let done = 0;
+  // playoff rounds: strength from team ratings when available (1 OVR point ≈ 0.8 points of margin), else adjusted margin
+  const OV = ovrNow(), str = id => OV && OV.by[id] ? OV.by[id].ovr * .8 : (R[id] || 0);
+  const rDiv = {}, rConf = {}, rSB = {}, rWin = {};
+  const pickSim = (c, rd, a, b) => {
+    const g = PG.find(x => (x.home.id === a && x.away.id === b) || (x.home.id === b && x.away.id === a));
+    if (g && g.state === "post") { const w = actualWinner(g); return w === "T" ? a : w; }
+    let pa;
+    if (g && g.state === "in") { const ph = homeWinProb(g, R); pa = g.home.id === a ? ph : 1 - ph; }
+    else pa = ncdf((str(a) - str(b) + (c === "SB" ? 0 : 1.5)) / 13.5);
+    return Math.random() < pa ? a : b;
+  };
   const step = () => {
     const end = Math.min(N, done + 80);
     for (; done < end; done++) {
       const out = {}; for (const g of open) out[g.id] = Math.random() < prob.get(g.id) ? g.home.id : g.away.id;
       const P = playoffPicture(g => g.state === "post" ? actualWinner(g) : (fixed[g.id] || out[g.id]), games);
       for (const c of ["AFC", "NFC"]) { P[c].seeds.slice(0, 7).forEach((id, i) => { made[id] = (made[id] || 0) + 1; (seedN[id] = seedN[id] || [0, 0, 0, 0, 0, 0, 0])[i]++; }); P[c].winners.forEach(id => div[id] = (div[id] || 0) + 1); }
+      if (!Object.keys(fixed).length) {
+        const br = runBracket(P, pickSim), inc = (o, id) => { if (id) o[id] = (o[id] || 0) + 1; };
+        for (const c of ["AFC", "NFC"]) { br[c].div.forEach(g => { inc(rDiv, g.a); inc(rDiv, g.b); }); inc(rConf, br[c].conf.a); inc(rConf, br[c].conf.b); }
+        inc(rSB, br.SB.a); inc(rSB, br.SB.b); inc(rWin, br.SB.w);
+      }
     }
     if (done < N) setTimeout(step, 0);
-    else { const res = { po: {}, div: {}, seed: {}, prob: Object.fromEntries(prob) }; for (const id in D.teams) { res.po[id] = (made[id] || 0) / N; res.div[id] = (div[id] || 0) / N; res.seed[id] = (seedN[id] || [0, 0, 0, 0, 0, 0, 0]).map(x => x / N); } SIMC.set(key, res); SIMRUN.delete(key); if (onDone) onDone(); }
+    else { const res = { po: {}, div: {}, seed: {}, prob: Object.fromEntries(prob), rounds: { div: {}, conf: {}, sb: {}, champ: {} } }; for (const id in D.teams) { res.po[id] = (made[id] || 0) / N; res.div[id] = (div[id] || 0) / N; res.rounds.div[id] = (rDiv[id] || 0) / N; res.rounds.conf[id] = (rConf[id] || 0) / N; res.rounds.sb[id] = (rSB[id] || 0) / N; res.rounds.champ[id] = (rWin[id] || 0) / N; res.seed[id] = (seedN[id] || [0, 0, 0, 0, 0, 0, 0]).map(x => x / N); } SIMC.set(key, res); SIMRUN.delete(key); if (onDone) onDone(); }
   };
   setTimeout(step, 0);
   return null;
@@ -1833,7 +1885,9 @@ function favoriteOf(g, R) {
   return g.home.id;
 }
 function renderPlayoffs() {
-  const segs = D.past ? [["picture", "Final standings"], ["draft", "Draft"]] : [["picture", "Playoff picture"], ["predict", "Predictor"], ["draft", "Draft"]];
+  const postOn = postGames().some(g => g.state !== "pre");
+  if (postOn && !S.poSegChosen && S.poSeg === "picture") S.poSeg = "bracket";   // once the playoffs start, open on the bracket
+  const segs = D.past ? [["picture", "Final standings"], ["bracket", "Bracket"], ["draft", "Draft"]] : [["picture", "Playoff picture"], ["bracket", "Bracket"], ["predict", "Predictor"], ["draft", "Draft"]];
   $("#subnav").innerHTML = segs.map(([k, l]) => `<button class="chip" data-act="poseg" data-id="${k}" aria-pressed="${S.poSeg === k}">${l}</button>`).join("");
   if (!D.live) { $("#view").innerHTML = liveOnly("Playoffs"); return; }
   const games = seasonGames(), loaded = D.weeks.filter(w => w.type === 2).every(w => w.games) && D.standings;
@@ -1844,6 +1898,7 @@ function renderPlayoffs() {
   }
   if (S.poSeg === "picture") $("#view").innerHTML = picturePage(games);
   else if (S.poSeg === "predict") $("#view").innerHTML = predictorPage(games);
+  else if (S.poSeg === "bracket") $("#view").innerHTML = bracketPage(games);
   else $("#view").innerHTML = draftPage(games);
 
 }
@@ -1872,6 +1927,45 @@ function picturePage(games) {
   return mineSummary(P, pct, marks) + panes(confCard("AFC", P, { pct, marks, all: true }), confCard("NFC", P, { pct, marks, all: true })) +
     `<p class="note">If the season ended today, using NFL tiebreakers (head-to-head, division, common games, conference, strength of victory and schedule). Playoff chances come from simulating the rest of the season 1,000 times, using betting lines where posted and each team's scoring margin otherwise.<br>x clinched playoffs · z clinched division · out eliminated</p>`;
 }
+/* ---------- the real bracket: live playoff games, projected before the playoffs start, Super Bowl odds ---------- */
+function bracketPage(games) {
+  const pw = D.weeks.filter(w => w.type === 3 && !/pro bowl/i.test(w.label));
+  const missing = pw.filter(w => !w.games || (w.games.some(g => g.state === "in") && Date.now() - w.at > 20e3) || (w.games.some(g => g.state === "pre") && Date.now() - w.at > 10 * 60e3));
+  if (missing.length && !S.brLoading) { S.brLoading = true; Promise.all(missing.map(w => ensureWeek(w, true).catch(() => {}))).finally(() => { S.brLoading = false; if ($("#view").dataset.tab === "playoffs" && S.poSeg === "bracket") softRerender(); }); }
+  const regDone = games.length && games.every(g => g.state === "post");
+  const P = playoffPicture(actualWinner, games);
+  if (!P) return spinner();
+  const sim = simPlayoffs(games, null, rerenderIf("playoffs", "bracket"));
+  const R = sim && sim.rounds;
+  const real = runBracket(P, (c, rd, a, b) => { const g = findPost(a, b); if (!g || g.state !== "post") return null; const w = actualWinner(g); return w === "T" ? null : w; });
+  const champ = real.SB.w, started = postGames().some(g => g.state !== "pre" && g.home.id);
+  const seedOf = (c, id) => c === "SB" ? null : P[c].seeds.indexOf(id) + 1;
+  const team = (c, id, g, win) => {
+    if (!id) return `<div class="rbt tbd"><span class="bs"></span><b>TBD</b></div>`;
+    const sc = g && g.state !== "pre" ? (g.home.id === id ? g.home.score : g.away.score) : null;
+    const odds = !g || g.state === "pre" ? (R ? `<em title="Chance to win the Super Bowl">${fmtP(R.champ[id])}</em>` : "") : "";
+    return `<div class="rbt${win === id ? " win" : win ? " lose" : ""}${isMine(id) ? " mine" : ""}"><span class="bs">${c === "SB" ? "" : seedOf(c, id)}</span>${logo(id)}<b>${esc(tName(id))}</b>${sc != null ? `<span class="sc num">${esc(sc)}</span>` : odds}</div>`;
+  };
+  const cell = (c, m) => {
+    const g = m.a && m.b ? findPost(m.a, m.b) : null;
+    const status = g ? (g.state === "in" ? `<span class="lv">LIVE</span> ${esc(g.detail || "")}` : g.state === "post" ? esc(g.detail || "Final") : esc(fmtShortDay(g.date) + " · " + fmtTime(g.date)) + (g.tv ? " · " + esc(g.tv) : "")) : (m.a && m.b ? (regDone ? "Date to be set" : "Projected") : "");
+    const inner = `${team(c, m.a, g, m.w)}${team(c, m.b, g, m.w)}${status ? `<div class="rbs">${status}</div>` : ""}`;
+    return g ? `<button class="rbg${g.state === "in" ? " live" : ""}" data-game="${esc(g.id)}">${inner}</button>` : `<div class="rbg">${inner}</div>`;
+  };
+  const conf = c => { const b = real[c];
+    return `<div class="card rbconf"><h3>${c}</h3><div class="qh">Wild Card</div><div class="bye2">${logo(b.bye)}<b>${esc(tName(b.bye))}</b> has the bye (No. 1 seed)</div>${b.wc.map(m => cell(c, m)).join("")}
+      <div class="qh">Divisional</div>${b.div.map(m => cell(c, m)).join("")}<div class="qh">Conference Championship</div>${cell(c, b.conf)}</div>`; };
+  const sbCard = `<div class="card rbconf"><h3>Super Bowl</h3>${cell("SB", real.SB)}${champ ? `<div class="champ" style="--pc:${deep(champ)}">${logo(champ)}<div><small>${esc(D.season)} season champion</small><b>${esc(D.teams[champ].full || tName(champ))}</b></div></div>` : ""}</div>`;
+  let oddsCard = "";
+  if (!champ) {
+    const ids = R ? Object.keys(R.champ).filter(id => R.champ[id] > 0 || R.sb[id] > 0).sort((a, b) => R.champ[b] - R.champ[a] || R.sb[b] - R.sb[a]).slice(0, 14) : [];
+    oddsCard = `<div class="card"><h3>Super Bowl odds<small>1,000 simulations</small></h3>${!R ? spinner("Simulating…") : `<div class="rodds rh"><span></span><span>Conf. game</span><span>Super Bowl</span><span>Win it all</span></div>${ids.map(id => `<div class="rodds${isMine(id) ? " mine" : ""}">${tbtn(id, `${logo(id)}<b>${esc(tName(id))}</b>`)}<span class="num">${fmtP(R.conf[id])}</span><span class="num">${fmtP(R.sb[id])}</span><span class="num win">${fmtP(R.champ[id])}</span></div>`).join("")}<p class="pmeta">${regDone ? "Remaining playoff games" : "The rest of the regular season and every playoff round"} simulated with team ratings, home field for the higher seed, and the real result of every game already played.</p>`}</div>`;
+  }
+  const lead = started ? (champ ? "" : `<p class="pmeta">Live playoff bracket. Tap a game for the box score. The NFL reseeds after the wild card round, so the top seed left hosts the lowest seed left.</p>`)
+    : `<p class="pmeta">${regDone ? "Final seeding. Playoff dates appear once the NFL sets them." : "Projected bracket if the season ended today."} Percentages are each team's chance to win the Super Bowl.</p>`;
+  return lead + (wide() ? panes(conf("AFC"), conf("NFC")) : conf("AFC") + conf("NFC")) + sbCard + oddsCard;
+}
+
 /* ---------- Playoff Machine: pick every game (or tie), see seeds, divisions, tiebreakers, then pick the bracket ---------- */
 try { S.pmView = S.pmView || localStorage.getItem("sideline-pmview") || "games"; } catch (e) { S.pmView = "games"; }
 const BRKEY = () => "sideline-bracket-" + (D && D.season);
@@ -2844,6 +2938,17 @@ function nflverseFor(lastWk) {
 }
 const NFV_W = { QB: 4, T: 1, OT: 1, G: .6, OG: .6, C: .6, OL: .6, RB: .75, FB: .2, WR: .9, TE: .6, DE: .9, OLB: .75, DT: .6, NT: .6, DL: .6, LB: .6, ILB: .6, MLB: .6, CB: .9, S: .6, FS: .6, SS: .6, DB: .6 };
 const nfvUnit = pos => pos === "QB" ? "QB" : /^(RB|FB)$/.test(pos) ? "RB" : /^(WR|TE)$/.test(pos) ? "WR/TE" : /^(T|OT|G|OG|C|OL)$/.test(pos) ? "OL" : /^(DE|DT|NT|DL)$/.test(pos) ? "DL" : /LB$/.test(pos) ? "LB" : "DB";
+// the league feed only carries recent updates, so long-term injured reserve comes from each team's roster
+const loadRosterInjuries = () => cached("rinj", 60 * 60e3, async () => {
+  const ids = Object.keys(D.teams), out = {}; let ok = 0;
+  for (let i = 0; i < ids.length; i += 8) await Promise.all(ids.slice(i, i + 8).map(async tid => {
+    try { const d = await getJSON(`${API}/teams/${tid}/roster`, 15000); ok++;
+      for (const g of d.athletes || []) for (const a of g.items || []) { const j = (a.injuries || [])[0]; if (j && j.status) out[String(a.id)] = { status: j.status, tid: String(tid), what: ((j.details || {}).type) || "" }; }
+    } catch (e) {}
+  }));
+  if (ok < 24) throw new Error("rosters unavailable");
+  return out;
+});
 const injSev = st => /out|reserve|doubtful|suspen|pup|non-football/i.test(st) ? 1 : /question/i.test(st) ? .25 : 0;
 let RLOAD = {}, RMEMO = {};
 function ovrNow(onReady) {
@@ -2852,7 +2957,7 @@ function ovrNow(onReady) {
   if (RLOAD.key !== D.season || stale) {
     const was = RLOAD.key === D.season && RLOAD.done;
     RLOAD = { key: D.season, done: was, at: Date.now() };
-    RLOAD.p = Promise.all([ensureSeason(), loadFPI().catch(() => null), ensureByTeam().catch(() => null), loadPlayerFeed().catch(() => null), D.past ? null : loadInjuries().catch(() => null), D.past ? null : loadNflverse().catch(() => null)]).then(() => { RLOAD.done = true; RMEMO = {}; });
+    RLOAD.p = Promise.all([ensureSeason(), loadFPI().catch(() => null), ensureByTeam().catch(() => null), loadPlayerFeed().catch(() => null), D.past ? null : loadInjuries().catch(() => null), D.past ? null : loadRosterInjuries().catch(() => null), D.past ? null : loadNflverse().catch(() => null)]).then(() => { RLOAD.done = true; RMEMO = {}; });
     if (was && onReady) RLOAD.p.then(onReady).catch(() => {});
   }
   if (!RLOAD.done) {
@@ -2866,9 +2971,10 @@ function computeOVR() {
   const games = seasonGames(), ids = Object.keys(D.teams).filter(id => D.teams[id]);
   const done = games.filter(g => g.state === "post");
   const lastWk = Math.max(0, ...done.map(g => g.wk)); if (!lastWk) return null;
-  const fpi = peek("fpi") || null, bt = peek("byteam") || null, pf = peek("pfeed") || null, inj = D.past ? null : (peek("inj") || null);
+  const fpi = peek("fpi") || null, bt = peek("byteam") || null, pf = peek("pfeed") || null;
+  const inj = D.past ? null : (peek("inj") || peek("rinj")) ? Object.assign({}, peek("rinj") || {}, peek("inj") || {}) : null;   // rosters for long-term IR, the league feed for the latest changes
   const nfv = nflverseFor(lastWk);
-  const key = [D.season, done.length, !!fpi, !!bt, !!pf, !!inj, nfv ? nfv.week : 0].join("|");
+  const key = [D.season, done.length, !!fpi, !!bt, !!pf, inj ? Object.keys(inj).length : 0, nfv ? nfv.week : 0].join("|");
   if (RMEMO.key === key) return RMEMO.val;
   const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
   const zN = f => { const raw = ids.map(f), ok = raw.filter(v => v != null && isFinite(v)); const m = mean(ok), sd = Math.sqrt(mean(ok.map(v => (v - m) ** 2))) || 1; const o = {}; ids.forEach((id, i) => o[id] = raw[i] != null && isFinite(raw[i]) ? (raw[i] - m) / sd : 0); return o; };
@@ -2971,7 +3077,7 @@ function renderRatings() {
     return `<button class="rrow${isMine(id) ? " mine" : ""}" data-act="rteam" data-id="${esc(id)}" aria-label="${esc(tName(id))}, overall ${r.ovr}, ${n} injured starters"><span class="rkc"><b>${r.rank}</b><i class="mv2 ${mv > 0 ? "up" : mv < 0 ? "dn" : ""}">${mv > 0 ? "▲" + mv : mv < 0 ? "▼" + -mv : "–"}</i></span>${logo(id)}<div class="txt"><b class="${tName(id).length > 9 ? "long" : ""}"><span class="fn">${esc(tName(id))}</span><span class="ab">${esc(abbr(id))}</span></b><span>${recStr(r.rec)}</span></div><span class="rsub mg ${tierOf(r.mgnT)}">${r.mgn >= 0 ? "+" : "−"}${Math.abs(r.mgn).toFixed(1)}</span><span class="injc" title="${esc(injTip)}">${n ? `<i>${n}</i>` : `<s>–</s>`}</span><span class="rsub ${tierOf(r.off)}">${r.off}</span><span class="rsub ${tierOf(r.def)}">${r.def}</span><span class="rsub ${tierOf(r.st)}">${r.st}</span>${ovrB(r.ovr, "big")}</button>`; };
   const head = `<div class="rhdr"><span>#</span><span></span><span class="l">Team</span><span>Mgn</span><span>Inj</span><span>Off</span><span>Def</span><span>ST</span><span>OVR</span></div>`;
   const half = Math.ceil(R.order.length / 2);
-  $("#view").innerHTML = `<div class="card"><h3>Team ratings · after Week ${R.lastWk}</h3><p class="pmeta">Madden-style overall ratings from 62 to 99, rebuilt after every game from results, offense and defense efficiency, roster and injuries, and recent form. Tap a team for its breakdown.</p><p class="pmeta"><b>Mgn</b> is point margin per game, adjusted for each opponent's strength (half of the Results score). <b>Inj</b> counts injured starters; tap a team to see who.</p></div>` +
+  $("#view").innerHTML = `<div class="card"><h3>Team ratings · after Week ${R.lastWk}</h3><p class="pmeta">Madden-style overall ratings from 62 to 99, rebuilt after every game from results, offense and defense efficiency, roster and injuries, and recent form. Tap a team for its breakdown.</p><p class="pmeta"><b>Mgn</b> is point margin per game, adjusted for each opponent's strength (half of the Results score). <b>Inj</b> counts injured starters only (players who normally play most snaps or lead their position in usage); backups on the injury report don't lower the rating. Tap a team to see who.</p></div>` +
     panes(`<div class="card rlist">${head}${R.order.slice(0, half).map(row).join("")}</div>`, `<div class="card rlist">${head}${R.order.slice(half).map(row).join("")}</div>`) + ovrRulesHTML();
 }
 function ovrRulesHTML() {
@@ -3400,7 +3506,7 @@ async function pullRefresh() {
   const tm = key.match(/^team-(\w+)/); if (tm) { stale(new RegExp(`(^|:)(sched|roster|tnews)-${tm[1]}$`)); jobs.push(teamSchedule(tm[1]).catch(() => {}), teamRoster(tm[1]).catch(() => {})); }
   const pm = key.match(/^player-(\w+)/); if (pm) for (const k of [...CACHE.keys()]) if (new RegExp(`^ath\\w*-${pm[1]}$`).test(k)) CACHE.delete(k);
   if (tab === "news" && S.newsTeam && S.newsTeam !== "all") stale(new RegExp(`(^|:)tnews-${S.newsTeam}$`));
-  if ((tab === "standings" && S.stView === "ratings") || (tm && S.teamTab === "ratings")) { stale(/(^|:)(byteam|inj|fpi)$/); RLOAD = {}; }
+  if ((tab === "standings" && S.stView === "ratings") || (tm && S.teamTab === "ratings")) { stale(/(^|:)(byteam|inj|rinj|fpi)$/); RLOAD = {}; }
   if (tab === "stats") stale(/(^|:)(plist-|byteam$)/);
   if (sh.dataset.game && D.summaries[sh.dataset.game]) D.summaries[sh.dataset.game].at = 0;
   await Promise.allSettled(jobs);
@@ -3437,7 +3543,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "60beeadb9fa5";   // set by make_web.py
+const BUILD = "f49fc2aa7cfe";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
