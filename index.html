@@ -407,11 +407,44 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .kpi.h-g span,.kpi.h-y span,.kpi.h-r span,.kpi.h-g em,.kpi.h-y em,.kpi.h-r em{color:var(--hink)}
 .fpts{border-radius:8px;padding:2px 8px}
 .phero{position:relative;overflow:hidden}
-.hlogo{position:absolute;top:10px;right:12px;width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
-.phero>div{padding-right:58px}
+.phero{min-height:140px;isolation:isolate;background:linear-gradient(120deg,var(--pc) 0%,var(--pc) 55%,color-mix(in srgb,var(--pc) 70%,#000) 100%)}
+.phero>*{position:relative;z-index:2}
+.phero .hstripe{position:absolute;z-index:0;top:-40%;bottom:-40%;right:22%;width:14px;background:var(--sc);opacity:.55;transform:rotate(18deg);box-shadow:22px 0 0 -4px color-mix(in srgb,var(--sc) 45%,transparent)}
+.phero .hlogo{position:absolute;z-index:1;top:50%;right:-5%;transform:translateY(-50%);width:min(40%,178px);aspect-ratio:1;height:auto;object-fit:contain;pointer-events:none;
+  filter:drop-shadow(0 8px 20px rgba(0,0,0,.45));
+  -webkit-mask-image:linear-gradient(270deg,#000 55%,transparent 100%);mask-image:linear-gradient(270deg,#000 55%,transparent 100%)}
+.phero.haslogo::after{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(120% 140% at 100% 50%,transparent 30%,color-mix(in srgb,var(--pc) 35%,transparent) 60%);pointer-events:none}
+.phero.haslogo>div{padding-right:39%}
+.phero .pn{font-size:clamp(20px,6vw,26px)}
+.phero .pn{text-shadow:0 2px 8px rgba(0,0,0,.35)}
 .glog tr.byerow td{background:var(--chip);color:var(--muted);text-align:left;font-weight:600}
 .glog tr.futrow td{color:var(--faint)}
 .glog tr.liverow td{background:color-mix(in srgb,var(--live) 9%,transparent)}
+.ros h3,.dsec h3{display:flex;align-items:baseline;gap:8px}
+.hcount{font-family:var(--body);font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.rrow2{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 0;border-bottom:1px solid var(--line)}
+.rrow2:last-child{border-bottom:0}
+.rpos{width:30px;flex:none;font-family:var(--display);font-weight:700;color:var(--muted);font-size:13px}
+.rrow2 .hs{width:42px;height:42px}
+.rrow2 .txt{flex:1;min-width:0}
+.rrow2 .txt b{display:flex;align-items:center;gap:6px;font-weight:600;min-width:0}
+.rrow2 .txt span{display:block;color:var(--muted);font-size:12px;line-height:1.35}
+.sal{flex:none;display:flex;flex-direction:column;align-items:flex-end;min-width:58px}
+.sal b{font-family:var(--display);font-weight:700;font-size:16px}
+.sal small{font-size:11px;color:var(--muted)}
+.dline{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.dline:last-child{border-bottom:0}
+.dpos small{font-size:11px;margin-left:1px;color:var(--muted)}
+.dpos{width:38px;flex:none;font-family:var(--display);font-weight:800;font-size:17px;color:var(--ink);text-align:center;background:var(--chip);border-radius:8px;padding:6px 0}
+.dcards{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding:2px}
+.dcards.wrapc{flex-wrap:wrap;overflow:visible}
+.dcard{flex:none;width:86px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;border-radius:12px;background:var(--raised);border:1.5px solid var(--line);text-align:center;position:relative}
+.dcard .hs{width:48px;height:48px}
+.dcard.starter{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--raised))}
+.dcard.out{opacity:.9}
+.dnm{font-size:12px;font-weight:700;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsub{font-size:10.5px;color:var(--muted)}
+.dcard .inj{position:absolute;top:4px;right:4px;font-size:9.5px;padding:0 4px;background:var(--surface)}
 .lvchip{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink)}
 .prow2{border-bottom:1px solid var(--line)}
 .prow2:last-child{border-bottom:0}
@@ -1868,12 +1901,25 @@ function teamScheduleHTML(id, sched) {
     <div class="card"><h3>${esc(D.season)} schedule</h3>${rows}${upcoming ? `<button class="cal" data-act="ics" data-id="${esc(id)}">${CAL} Add ${upcoming} upcoming games to Calendar</button>` : ""}</div>`;
 }
 const CAL = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>`;
+/* Madden-style ordering: offense, defense, special teams; positions in on-field order */
+const POS_ORDER = ["QB", "RB", "HB", "FB", "WR", "TE", "OT", "LT", "T", "OG", "LG", "G", "C", "RG", "RT", "OL",
+  "DE", "LDE", "RDE", "EDGE", "DT", "NT", "DL", "OLB", "LOLB", "ROLB", "WLB", "SLB", "LB", "ILB", "MLB", "LILB", "RILB", "CB", "LCB", "RCB", "NB", "S", "FS", "SS", "DB",
+  "PK", "K", "P", "LS", "H", "KR", "PR"];
+const posRank = p => { const i = POS_ORDER.indexOf(String(p || "").toUpperCase()); return i < 0 ? 99 : i; };
+const money = n => !n ? "" : n >= 1e6 ? "$" + (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M" : "$" + Math.round(n / 1e3) + "K";
+const GROUP_LABEL = { offense: "Offense", defense: "Defense", specialTeam: "Special teams", injuredReserveOrOut: "Injured reserve / out", suspended: "Suspended", practiceSquad: "Practice squad" };
+const GROUP_ORDER = ["offense", "defense", "specialTeam", "injuredReserveOrOut", "suspended", "practiceSquad"];
 function rosterHTML(r) {
-  const label = { offense: "Offense", defense: "Defense", specialTeam: "Special teams", injuredReserveOrOut: "Injured reserve / out", suspended: "Suspended", practiceSquad: "Practice squad" };
-  return (r.athletes || []).filter(g => g.items && g.items.length).map(g => `<div class="card"><h3>${esc(label[g.position] || g.position)}</h3>${g.items.map(a => {
-    const inj = (a.injuries || [])[0];
-    return `<button class="prow" data-act="player" data-id="${esc(a.id)}">${headshot(a.id, a.displayName)}<div class="txt"><b>${esc(a.displayName)}</b><span>#${esc(a.jersey || "–")} · ${esc((a.position || {}).abbreviation || "")} · ${esc(a.displayHeight || "")} ${esc(a.displayWeight || "")} · ${a.age ? esc(a.age) + " yrs" : ""}${(a.experience || {}).years != null ? " · " + ((a.experience.years) ? a.experience.years + " yr exp" : "Rookie") : ""}${(a.college || {}).name ? " · " + esc(a.college.name) : ""}</span></div>${inj ? `<span class="inj">${esc(inj.status)}</span>` : ""}</button>`;
-  }).join("")}</div>`).join("") || `<p class="empty">No roster listed.</p>`;
+  const groups = (r.athletes || []).filter(g => g.items && g.items.length).sort((x, y) => GROUP_ORDER.indexOf(x.position) - GROUP_ORDER.indexOf(y.position));
+  const total = groups.flatMap(g => g.items).length;
+  return `<p class="pmeta">${total} players · salaries are this season's base pay from ESPN, with the year each contract runs through.</p>` + groups.map(g => {
+    const items = g.items.slice().sort((x, y) => posRank((x.position || {}).abbreviation) - posRank((y.position || {}).abbreviation) || ((y.contract || {}).salary || 0) - ((x.contract || {}).salary || 0));
+    const pay = items.reduce((t, a) => t + ((a.contract || {}).salary || 0), 0);
+    return `<div class="card ros"><h3>${esc(GROUP_LABEL[g.position] || g.position)} <span class="hcount">${items.length}${pay ? " · " + money(pay) : ""}</span></h3>${items.map(a => {
+      const inj = (a.injuries || [])[0], c = a.contract || {};
+      return `<button class="rrow2" data-act="player" data-id="${esc(a.id)}"><span class="rpos">${esc((a.position || {}).abbreviation || "")}</span>${headshot(a.id, a.displayName)}<div class="txt"><b><span class="nmt">${esc(a.displayName)}</span>${inj ? `<em class="inj">${esc(shortInj(inj.status))}</em>` : ""}</b><span>#${esc(a.jersey || "–")} · ${a.age ? esc(a.age) + " yrs · " : ""}${esc(a.displayHeight || "")} ${esc(a.displayWeight || "")}${(a.experience || {}).years != null ? " · " + (a.experience.years ? a.experience.years + " yr exp" : "Rookie") : ""}${(a.college || {}).name ? " · " + esc(a.college.name) : ""}</span></div><span class="sal">${c.salary ? `<b>${money(c.salary)}</b><small>${c.signedThrough ? "thru " + esc(c.signedThrough) : ""}</small>` : `<small>–</small>`}</span></button>`;
+    }).join("")}</div>`;
+  }).join("") || `<p class="empty">No roster listed.</p>`;
 }
 function injuriesHTML(r) {
   const list = (r.athletes || []).flatMap(g => g.items.map(a => ({ a, inj: (a.injuries || [])[0], ir: g.position === "injuredReserveOrOut" }))).filter(x => x.inj || x.ir);
@@ -1883,12 +1929,24 @@ function injuriesHTML(r) {
   return `<div class="card"><h3>Injury report</h3>${list.map(({ a, inj, ir }) => `<button class="prow" data-act="player" data-id="${esc(a.id)}">${headshot(a.id, a.displayName)}<div class="txt"><b>${esc(a.displayName)}</b><span>${esc((a.position || {}).abbreviation || "")}${inj && inj.date ? " · updated " + esc(fmtShortDay(inj.date)) : ""}</span></div><span class="inj">${esc(inj ? inj.status : "Injured reserve")}</span></button>`).join("")}</div>`;
 }
 function depthHTML(d, r) {
-  const names = {}; for (const g of r.athletes || []) for (const a of g.items || []) names[a.id] = a;
+  const byId = {}; for (const g of r.athletes || []) for (const a of g.items || []) byId[a.id] = a;
   const idFrom = ref => (String(ref || "").match(/athletes\/(\d+)/) || [])[1];
-  return (d.items || []).map(f => `<div class="card"><h3>${esc(f.name)}</h3><div class="depth">${Object.values(f.positions || {}).map(p => {
-    const ath = (p.athletes || []).sort((a, b) => a.slot - b.slot).map(x => idFrom((x.athlete || {}).$ref)).filter(Boolean);
-    return `<div class="drow"><span class="dp">${esc((p.position || {}).abbreviation || "")}</span><span class="dn">${ath.slice(0, 3).map((aid, i) => { const a = names[aid]; return a ? `<button class="plink${i ? " sub" : ""}" data-act="player" data-id="${esc(aid)}">${esc(a.displayName)}</button>` : ""; }).join("")}</span></div>`;
-  }).join("")}</div></div>`).join("") || `<p class="empty">No depth chart available.</p>`;
+  const side = f => { const ks = Object.keys(f.positions || {}).join(" "); return /\b(qb|lt|rt|wr|te)\b/.test(ks) ? "off" : /\b(pk|p|ls|kr|pr|h)\b/.test(ks) && !/\b(cb|lb|de)\b/.test(ks) ? "st" : "def"; };
+  const forms = { off: [], def: [], st: [] }; for (const f of d.items || []) forms[side(f)].push(f);
+  const card = (aid, slot) => { const a = byId[aid]; if (!a) return ""; const inj = (a.injuries || [])[0];
+    return `<button class="dcard${slot === 1 ? " starter" : ""}" data-act="player" data-id="${esc(aid)}">${headshot(aid, a.displayName)}<span class="dnm">${esc(a.shortName || a.displayName)}</span><span class="dsub">#${esc(a.jersey || "–")} · ${slot === 1 ? "Starter" : ordinal(slot)}</span>${inj ? `<em class="inj">${esc(shortInj(inj.status))}</em>` : ""}</button>`; };
+  const section = (title, list) => !list.length ? "" : `<div class="card dsec"><h3>${title}</h3>${list.map(f => `${list.length > 1 ? `<div class="qh">${esc(f.name)}</div>` : `<p class="pmeta">${esc(f.name)}</p>`}${Object.values(f.positions || {}).sort((x, y) => posRank((x.position || {}).abbreviation) - posRank((y.position || {}).abbreviation)).map(p => {
+    // ESPN marks each on-field spot with a slot (WR1, WR2, slot WR...) and depth with rank
+    const bySlot = {}; for (const x of p.athletes || []) (bySlot[x.slot] = bySlot[x.slot] || []).push(x);
+    const slots = Object.keys(bySlot).sort((x, y) => Math.min(...bySlot[x].map(a => a.rank ?? 9)) - Math.min(...bySlot[y].map(a => a.rank ?? 9)));
+    const ab = (p.position || {}).abbreviation || "";
+    return slots.map((sl, si) => { const ath = bySlot[sl].slice().sort((x, y) => (x.rank ?? 9) - (y.rank ?? 9)).map(x => idFrom((x.athlete || {}).$ref)).filter(Boolean);
+      return `<div class="dline"><span class="dpos">${esc(ab)}${slots.length > 1 ? `<small>${si + 1}</small>` : ""}</span><div class="dcards">${ath.slice(0, 4).map((aid, i) => card(aid, i + 1)).join("")}</div></div>`; }).join("");
+  }).join("")}`).join("")}</div>`;
+  const ir = ((r.athletes || []).find(g => g.position === "injuredReserveOrOut") || {}).items || [];
+  const irHTML = ir.length ? `<div class="card dsec"><h3>Injured reserve / out <span class="hcount">${ir.length}</span></h3><div class="dline"><span class="dpos">IR</span><div class="dcards wrapc">${ir.slice().sort((x, y) => posRank((x.position || {}).abbreviation) - posRank((y.position || {}).abbreviation)).map(a => { const inj = (a.injuries || [])[0]; return `<button class="dcard out" data-act="player" data-id="${esc(a.id)}">${headshot(a.id, a.displayName)}<span class="dnm">${esc(a.shortName || a.displayName)}</span><span class="dsub">${esc((a.position || {}).abbreviation || "")} · #${esc(a.jersey || "–")}</span><em class="inj">${esc(inj ? shortInj(inj.status) : "IR")}</em></button>`; }).join("")}</div></div></div>` : "";
+  const out = section("Offense", forms.off) + section("Defense", forms.def) + irHTML + section("Special teams", forms.st);
+  return out || `<p class="empty">No depth chart available.</p>`;
 }
 function teamStatsHTML(id, bt) {
   needTeamBoxes(); BOX = boxLines();
@@ -1934,7 +1992,8 @@ function openPlayer(id) {
   if (recentGames().some(g => !D.summaries[g.id])) ensureLiveBoxes().then(ch => { const s2 = $("#sheet"); if (ch && !s2.hidden && s2.dataset.key === "player-" + id) softRerender(); }).catch(() => {});
   const bx = BOX[id], playing = bx || null;
   const facts = [["Age", a.age], ["Height", a.displayHeight], ["Weight", a.displayWeight], ["College", (a.college || {}).name], ["Experience", a.displayExperience], ["Draft", a.displayDraft], ["Born", a.displayBirthPlace], ["Status", (a.status || {}).name]].filter(f => f[1]);
-  const hero = `<section class="phero" style="background:linear-gradient(120deg, ${deep(tid)}, ${deep(tid)} 60%, rgba(0,0,0,.6)), ${deep(tid)}">${tid ? `<img class="hlogo" src="${esc(logoSrc(tid))}" alt="">` : ""}
+  const t2 = D.teams[tid] || {}, sec = /^[0-9a-f]{6}$/i.test(t2.alt || "") ? "#" + t2.alt : "rgba(255,255,255,.4)";
+  const hero = `<section class="phero${tid ? " haslogo" : ""}" style="--pc:${deep(tid)};--sc:${sec}">${tid ? `<span class="hstripe"></span><img class="hlogo" src="${esc(safeUrl(`https://a.espncdn.com/i/teamlogos/nfl/500/${String(abbr(tid)).toLowerCase()}.png`) || logoSrc(tid))}" alt="" onerror="this.src='${esc(logoSrc(tid))}'">` : ""}
      <span class="hs xl${a.headshot ? "" : " nophoto"}">${a.headshot ? `<img class="ph" src="${esc(safeUrl(a.headshot.href) || "")}" alt="" onerror="this.parentNode.classList.add('nophoto');this.remove()">` : ""}</span>
      <div><div class="pn">${esc(a.displayName || "")}</div><div class="ps">${esc(a.displayJersey || "")} · ${esc(pos)}${tid ? " · " : ""}${tid ? tbtn(tid, esc(tName(tid))) : ""}</div>${playing && playing.live ? `<button class="livegame" data-act="game" data-id="${esc(playing.gid)}">${liveTag} ${esc(playing.g.away.abbr)} ${esc(playing.g.away.score)}, ${esc(playing.g.home.abbr)} ${esc(playing.g.home.score)} · ${esc(playing.g.detail)}</button>` : ""}</div></section>`;
   const tabs = [["overview", "Overview"], ["log", "Game log"], ["career", "Career"]];
