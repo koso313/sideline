@@ -270,7 +270,7 @@ th:first-child,td:first-child{text-align:left}
 .tools,.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .sel{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .sel select{font:inherit;color:var(--ink);background:var(--chip);border:0;border-radius:8px;padding:6px 8px;max-width:58vw}
-.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 14px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 18px}
 .picks{container-type:inline-size}
 @container (max-width:340px){.pk small{display:none}.pk{padding:7px 8px;gap:6px}.pk img{width:24px;height:24px}.pickrow{gap:6px}}
 .picks{display:grid;gap:8px}
@@ -380,6 +380,52 @@ details.drive summary span{display:block;font-size:12.5px;color:var(--muted)}
 .cal{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:12px;border-radius:12px;background:var(--chip);font-weight:600;color:var(--accent)}
 .dualbar{margin:12px 0 0}
 .pred-top .tools{margin-top:10px}
+.seed-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.seed-row .tlink{flex:1;min-width:0}
+.seed-row .sn{width:20px;flex:none}
+.seed-row.cut{border-bottom:2px dashed var(--faint)}
+.pp{font-family:var(--display);font-weight:700;font-size:14px;min-width:3.2em;text-align:right;flex:none}
+.pp.hi{color:var(--win)} .pp.lo{color:var(--loss)} .pp.mid{color:var(--ink)}
+.hpp{float:right;font-size:11px;letter-spacing:.06em;color:var(--faint)}
+.mv{font-size:11px;font-weight:700;flex:none}
+.mv.up{color:var(--win)} .mv.dn{color:var(--loss)}
+.hunt{opacity:.85}
+.yt{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.ytrow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ytrow:last-of-type{border-bottom:0}
+.ytrow .tlink{flex:1;min-width:0}
+.ytrow .tlink img{width:26px;height:26px;object-fit:contain}
+.ytrow>b{flex:1;min-width:0;font-weight:600}
+.ytrow .hs{width:36px;height:36px}
+.ytrow .v{font-family:var(--display);font-weight:700;font-size:18px}
+.ytseed{font-size:12.5px;color:var(--muted);width:100%;padding-left:34px;order:5}
+.wkchips small{font-family:var(--body);font-weight:600;font-size:11px;opacity:.8}
+.pk.off{opacity:.45}
+.pk.minepk b::after{content:" ★";color:#E8B931;font-size:12px}
+.pickrow.mine{background:none}
+.lrow.mine{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 14%,transparent),transparent)}
+.drpick{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.drpick:last-child{border-bottom:0}
+.drpick .sn{width:28px;flex:none}
+.drpick .tlink{flex:none;width:9.5em}
+.drpick .tlink img{width:26px;height:26px;object-fit:contain}
+.drpick .tlink b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.drpick.mine{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 14%,transparent),transparent)}
+.drpick.clock{box-shadow:inset 3px 0 0 var(--live)}
+.dinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.dpl{font-weight:700}
+.dps{font-size:12px;color:var(--muted)}
+.otc{font-family:var(--display);font-weight:700;font-size:12px;color:var(--live);text-transform:uppercase;letter-spacing:.05em}
+.trade{font-size:11.5px;font-weight:600;color:#C9861A}
+.dmine{display:flex;align-items:center;gap:8px;margin-top:8px}
+.dmine .tlink{flex:1}.dmine .tlink img{width:26px;height:26px}
+.dchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.dchip{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 10px;border-radius:10px;background:var(--chip);font-size:13px}
+.dchip b{font-family:var(--display);font-size:14px}
+.dchip small{font-size:11px;color:#C9861A}
+.dchip span{font-size:11.5px;font-weight:600}
+.dchip.clock{outline:2px solid var(--live)}
+
 .dlt{font-family:var(--body);font-size:.62em;font-weight:700;margin-left:3px;vertical-align:.55em}
 .dlt.pos{color:var(--win)} .dlt.neg{color:var(--loss)}
 .lv.sm{font-size:10px;padding:0 4px;vertical-align:2px;margin-left:2px;flex:none}
@@ -619,6 +665,7 @@ function renderTab(tab) {
   v.classList.toggle("duo", wide() && tab !== "scores" && !det);
   document.querySelectorAll(".tabs a").forEach(a => a.dataset.tab === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   const sub = $("#subnav"); if (tab !== "scores") { sub.dataset.kind = ""; }
+  if (v.dataset.lastTab !== tab) { S.centeredKey = null; v.dataset.lastTab = tab; }
   ({ scores: renderScores, standings: renderStandings, playoffs: renderPlayoffs, stats: renderStats, news: renderNews })[tab]();
   if (tab !== "scores") { const on = sub.querySelector('[aria-pressed="true"]'); sub.scrollLeft = 0; if (on && on.offsetLeft + on.offsetWidth > sub.clientWidth) centerChip(sub); }
 }
@@ -934,7 +981,9 @@ document.addEventListener("click", e => {
   else if (a === "teamtab") { S.teamTab = id; rerender(); }
   else if (a === "pltab") { S.plTab = id; rerender(); }
   else if (a === "pick") { const p = getPicks(); if (p[id] === t.dataset.team) delete p[id]; else p[id] = t.dataset.team; savePicks(); rerender(); }
-  else if (a === "fill") { S.fill = id; rerender(); }
+  else if (a === "pwk") { S.pwk = +id; rerender(); }
+  else if (a === "drround") { S.drRound = +id; if (S.poSeg !== "draft") S.poSeg = "draft"; rerender(); }
+  else if (a === "pickfav" || a === "clearwk") { const p = getPicks(), gs = seasonGames(), R0 = buildRecords(gs, teamMeta(), actualWinner); for (const g of gs) if (g.state !== "post" && g.wk === S.pwk) { if (a === "pickfav") p[g.id] = favoriteOf(g, R0); else delete p[g.id]; } savePicks(); rerender(); }
   else if (a === "clearpicks") { PICKS = {}; savePicks(); rerender(); toast("Cleared your picks"); }
   else if (a === "ics") downloadICS(id);
   else if (a === "dual") { S.dual = !S.dual; rerender(); }
@@ -1118,6 +1167,7 @@ const curWeek = () => D.weeks[D.week - 1];
 function liveInterval() {
   const w = curWeek(), gs = (w && w.games) || [], now = Date.now();
   if (gs.some(g => g.state === "in")) return 15e3;
+  const dr = peek("draft-" + draftYear()); if (dr && dr.state === "in") return 20e3;
   if (gs.some(g => g.state === "pre" && Math.abs(new Date(g.date) - now) < 60 * 60e3)) return 60e3;
   return 5 * 60e3;
 }
@@ -1134,6 +1184,7 @@ async function liveTick() {
     if (vis && vis !== w && vis.games && vis.games.some(g => g.state === "in")) jobs.push(ensureWeek(vis, true));
     const sh = $("#sheet"); if (!sh.hidden && sh.dataset.game) jobs.push(ensureSummary(sh.dataset.game));
     if (S.dual && S.dualA) jobs.push(ensureSummary(S.dualA));
+    if (($("#view").dataset.tab || "") === "playoffs" && S.poSeg === "draft") jobs.push(loadDraft());
     if (($("#view").dataset.tab || "scores") === "stats" || /^player-/.test(sh.dataset.key || "")) jobs.push(ensureLiveBoxes());
     const tab = $("#view").dataset.tab || "scores"; if (tab in TTL) jobs.push(ensureTab(tab));
     await Promise.allSettled(jobs);
@@ -1364,6 +1415,68 @@ const markTag = m => m ? `<span class="mk mk-${m}" title="${MARK[m]}">${m === "e
 /* =====================================================================
    PLAYOFFS TAB
    ===================================================================== */
+/* ---------- playoff odds: Monte Carlo over the games left ----------
+   Each open game gets a home-win probability from the betting line when there is one,
+   otherwise from each team's scoring margin (shrunk toward average) plus home field.
+   Every simulated season is seeded with the full tiebreaker engine. */
+const SIMC = new Map(), SIMRUN = new Set();
+const ncdf = x => { const t = 1 / (1 + .2316419 * Math.abs(x)), d = .3989423 * Math.exp(-x * x / 2); const p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
+function teamRatings(games) {
+  const m = {}, n = {};
+  for (const g of games) if (g.state === "post") { const d = (+g.home.score) - (+g.away.score); m[g.home.id] = (m[g.home.id] || 0) + d; m[g.away.id] = (m[g.away.id] || 0) - d; n[g.home.id] = (n[g.home.id] || 0) + 1; n[g.away.id] = (n[g.away.id] || 0) + 1; }
+  const r = {}; for (const id in m) r[id] = m[id] / (n[id] + 4); return r;
+}
+function homeWinProb(g, R) {
+  const mm = String(g.odds || "").match(/^([A-Z]{2,4})\s*-([\d.]+)/);
+  let margin = (R[g.home.id] || 0) - (R[g.away.id] || 0) + 1.5;
+  if (mm) { const fav = [g.home.id, g.away.id].find(x => abbr(x) === mm[1]); if (fav) margin = fav === g.home.id ? +mm[2] : -mm[2]; }
+  if (g.state === "in") { const d = (+g.home.score || 0) - (+g.away.score || 0); return ncdf((d + margin * .4) / 9); }
+  return ncdf(margin / 13.5);
+}
+function simPlayoffs(games, fixed, onDone) {
+  fixed = fixed || {};
+  const key = games.filter(g => g.state === "post").length + "|" + games.filter(g => g.state === "in").map(g => g.id + ":" + g.home.score + "-" + g.away.score).join(",") + "|" + Object.keys(fixed).sort().map(k => k + "=" + fixed[k]).join(",");
+  if (SIMC.has(key)) return SIMC.get(key);
+  if (SIMRUN.has(key)) return null;
+  SIMRUN.add(key);
+  const R = teamRatings(games), open = games.filter(g => g.state !== "post" && !fixed[g.id]);
+  const prob = new Map(open.map(g => [g.id, homeWinProb(g, R)]));
+  const made = {}, div = {}, N = 1000; let done = 0;
+  const step = () => {
+    const end = Math.min(N, done + 80);
+    for (; done < end; done++) {
+      const out = {}; for (const g of open) out[g.id] = Math.random() < prob.get(g.id) ? g.home.id : g.away.id;
+      const P = playoffPicture(g => g.state === "post" ? actualWinner(g) : (fixed[g.id] || out[g.id]), games);
+      for (const c of ["AFC", "NFC"]) { P[c].seeds.slice(0, 7).forEach(id => made[id] = (made[id] || 0) + 1); P[c].winners.forEach(id => div[id] = (div[id] || 0) + 1); }
+    }
+    if (done < N) setTimeout(step, 0);
+    else { const res = { po: {}, div: {} }; for (const id in D.teams) { res.po[id] = (made[id] || 0) / N; res.div[id] = (div[id] || 0) / N; } SIMC.set(key, res); SIMRUN.delete(key); if (onDone) onDone(); }
+  };
+  setTimeout(step, 0);
+  return null;
+}
+const fmtP = (p, mark) => mark === "x" || mark === "z" ? "100%" : mark === "e" ? "0%" : p == null ? "…" : p >= .995 ? ">99%" : p <= .005 ? (p === 0 ? "0%" : "<1%") : Math.round(p * 100) + "%";
+const pClass = p => p == null ? "" : p >= .75 ? "hi" : p <= .2 ? "lo" : "mid";
+const rerenderIf = (tab, seg) => () => { if ($("#view").dataset.tab === tab && (!seg || S.poSeg === seg)) softRerender(); };
+/* scroll the first highlighted (My Teams) row into view once per view */
+function centerMine(key) {
+  if (!PREF.my.length || S.centeredKey === key) return;
+  const el = document.querySelector("#view .mine"); if (!el) return;
+  S.centeredKey = key;
+  requestAnimationFrame(() => el.scrollIntoView({ block: "center", behavior: "smooth" }));
+}
+function mineSummary(P, pct, marks) {
+  if (!PREF.my.length || !P) return "";
+  return `<div class="card yt"><h3>${PREF.my.length > 1 ? "Your teams" : "Your team"}</h3>${PREF.my.map(id => {
+    const c = P.meta[id] && P.meta[id].conf; if (!c) return "";
+    const s = P[c].seeds.indexOf(id) + 1, p = pct && pct.po[id], m = marks && marks[id];
+    return `<div class="ytrow">${tbtn(id, `${logo(id)}<b>${esc(tName(id))}</b>`)}<span class="rec num">${recStr(P.R[id])}</span><span class="ytseed">${s <= 7 ? (s <= 4 ? "Division leader · " : "Wild card · ") + "No. " + s + " seed" : ordinal(s) + " in " + c}</span><span class="pp ${pClass(p)}">${fmtP(p, m)}</span></div>`;
+  }).join("")}<p class="pmeta">Playoff chances from 1,000 simulations of the games left.</p></div>`;
+}
+
+/* =====================================================================
+   PLAYOFFS TAB
+   ===================================================================== */
 S.poSeg = S.poSeg || "picture";
 const PICKKEY = () => "sideline-picks-" + (D && D.season);
 let PICKS = null;
@@ -1377,7 +1490,7 @@ function favoriteOf(g, R) {
   return g.home.id;
 }
 function renderPlayoffs() {
-  const segs = [["picture", "Playoff picture"], ["predict", "Predictor"], ["draft", "Draft order"]];
+  const segs = [["picture", "Playoff picture"], ["predict", "Predictor"], ["draft", "Draft"]];
   $("#subnav").innerHTML = segs.map(([k, l]) => `<button class="chip" data-act="poseg" data-id="${k}" aria-pressed="${S.poSeg === k}">${l}</button>`).join("");
   if (!D.live) { $("#view").innerHTML = liveOnly("Playoffs"); return; }
   const games = seasonGames(), loaded = D.weeks.filter(w => w.type === 2).every(w => w.games) && D.standings;
@@ -1389,57 +1502,99 @@ function renderPlayoffs() {
   if (S.poSeg === "picture") $("#view").innerHTML = picturePage(games);
   else if (S.poSeg === "predict") $("#view").innerHTML = predictorPage(games);
   else $("#view").innerHTML = draftPage(games);
+
 }
-function seedList(conf, P, marks, opts = {}) {
-  const S7 = P[conf].seeds.slice(0, 7), hunt = P[conf].seeds.slice(7, opts.all ? 16 : 11);
-  const row = (id, i) => { const r = P.R[id]; return `<div class="seed-row${isMine(id) ? " mine" : ""}"><span class="sn">${i + 1}</span>${tbtn(id, `${logo(id)}<b>${esc(tName(id))}</b>`)}${markTag(marks && marks[id])}${i < 4 ? '<span class="dv">DIV</span>' : ""}<span class="rec num">${recStr(r)}</span></div>`; };
+function seedRows(conf, P, opts) {
+  const { pct, marks, base, upto = 7 } = opts;
+  const ids = P[conf].seeds.slice(0, upto);
+  return ids.map((id, i) => {
+    const r = P.R[id], p = pct ? pct.po[id] : null, m = marks && marks[id];
+    let mv = "";
+    if (base) { const was = base[conf].seeds.indexOf(id); if (was > i) mv = `<span class="mv up" title="Up ${was - i}">▲${was - i}</span>`; else if (was < i) mv = `<span class="mv dn" title="Down ${i - was}">▼${i - was}</span>`; }
+    return `<div class="seed-row${isMine(id) ? " mine" : ""}${i === 6 && upto > 7 ? " cut" : ""}"><span class="sn">${i + 1}</span>${tbtn(id, `${logo(id)}<b>${esc(tName(id))}</b>`)}${markTag(m)}${i < 4 ? '<span class="dv">DIV</span>' : ""}${mv}<span class="rec num">${recStr(r)}</span>${pct !== undefined ? `<span class="pp ${pClass(p)}">${fmtP(p, m)}</span>` : ""}</div>`;
+  }).join("");
+}
+function confCard(conf, P, opts) {
+  const S7 = P[conf].seeds.slice(0, 7);
   const wc = [[2, 7], [3, 6], [4, 5]].map(([a, b]) => `<div class="wc">${logo(S7[b - 1])}<span>${esc(abbr(S7[b - 1]))}</span><em>at</em>${logo(S7[a - 1])}<span>${esc(abbr(S7[a - 1]))}</span><small>(${b}) at (${a})</small></div>`).join("");
-  return `<div class="card"><h3>${conf}</h3><div class="seeds">${S7.map(row).join("")}</div>
+  return `<div class="card"><h3>${conf}${opts.pct !== undefined ? '<span class="hpp">Playoffs</span>' : ""}</h3><div class="seeds">${seedRows(conf, P, Object.assign({}, opts, { upto: 7 }))}</div>
     <div class="bye">${logo(S7[0])} <b>${esc(tName(S7[0]))}</b> earns the first-round bye</div>
     <div class="wcs"><div class="qh" style="margin-top:4px">Wild Card round</div>${wc}</div>
-    ${hunt.length ? `<div class="qh">In the hunt</div><div class="seeds">${hunt.map((id, k) => row(id, k + 7)).join("")}</div>` : ""}</div>`;
+    <div class="qh">In the hunt</div><div class="seeds">${seedRows(conf, P, Object.assign({}, opts, { upto: opts.all ? 16 : 12 })).split('<div class="seed-row').slice(8).map(x => '<div class="seed-row' + x).join("")}</div></div>`;
 }
 function picturePage(games) {
   const P = playoffPicture(actualWinner, games); if (!P) return spinner();
   const marks = clinchMarks(P, games);
-  return panes(seedList("AFC", P, marks), seedList("NFC", P, marks)) +
-    `<p class="note">If the season ended today, using NFL tiebreakers (head-to-head, division, common games, conference, strength of victory and schedule).<br>x clinched playoffs · z clinched division · out eliminated (by wins alone, so marks can lag a little).</p>`;
+  const pct = simPlayoffs(games, null, rerenderIf("playoffs", "picture"));
+  return mineSummary(P, pct, marks) + panes(confCard("AFC", P, { pct, marks, all: true }), confCard("NFC", P, { pct, marks, all: true })) +
+    `<p class="note">If the season ended today, using NFL tiebreakers (head-to-head, division, common games, conference, strength of victory and schedule). Playoff chances come from simulating the rest of the season 1,000 times, using betting lines where posted and each team's scoring margin otherwise.<br>x clinched playoffs · z clinched division · out eliminated</p>`;
 }
 function predictorPage(games) {
   const picks = getPicks();
-  const pre = {}; // projected winners for unpicked games
-  const base = buildRecords(games, teamMeta(), actualWinner);
   const remaining = games.filter(g => g.state !== "post");
-  for (const g of remaining) pre[g.id] = S.fill === "home" ? g.home.id : favoriteOf(g, base);
-  const winnerOf = g => g.state === "post" ? actualWinner(g) : (picks[g.id] || pre[g.id]);
-  const P = playoffPicture(winnerOf, games);
+  const base = playoffPicture(actualWinner, games);
+  // only games you pick count; the rest stay unplayed
+  const P = playoffPicture(g => g.state === "post" ? actualWinner(g) : (picks[g.id] || null), games);
+  const pct = simPlayoffs(games, picks, rerenderIf("playoffs", "predict"));
+  const weeks = [...new Set(remaining.map(g => g.wk))].sort((a, b) => a - b);
+  if (!weeks.includes(S.pwk)) S.pwk = weeks[0];
+  const wkGames = remaining.filter(g => g.wk === S.pwk).sort((a, b) => ((isMine(b.home.id) || isMine(b.away.id)) - (isMine(a.home.id) || isMine(a.away.id))) || (a.date < b.date ? -1 : 1));
   const nPicked = remaining.filter(g => picks[g.id]).length;
-  const results = `<div class="card pred-top"><h3>Projected seeds</h3>
-      <p class="pmeta">${nPicked} of ${remaining.length} games picked by you. Unpicked games go to ${S.fill === "home" ? "the home team" : "the favorite (betting line, else better record)"}.</p>
-      <div class="tools"><button class="chip" data-act="fill" data-id="fav" aria-pressed="${S.fill !== "home"}">Favorites</button><button class="chip" data-act="fill" data-id="home" aria-pressed="${S.fill === "home"}">Home teams</button><button class="chip" data-act="clearpicks">Clear my picks</button></div>
-      <div class="pgrid">${["AFC", "NFC"].map(c => `<div><div class="qh">${c}</div>${P[c].seeds.slice(0, 7).map((id, i) => `<div class="seed-row sm${isMine(id) ? " mine" : ""}"><span class="sn">${i + 1}</span>${tbtn(id, `${logo(id)}<b>${esc(abbr(id))}</b>`)}<span class="rec num">${recStr(P.R[id])}</span></div>`).join("")}</div>`).join("")}</div>
-      ${PREF.my.length ? `<div class="qh">Your teams</div>${PREF.my.map(id => { const c = P.meta[id] && P.meta[id].conf; if (!c) return ""; const s = P[c].seeds.indexOf(id) + 1; return `<div class="seed-row sm mine">${logo(id)}<b>${esc(tName(id))}</b><span class="rec num">${recStr(P.R[id])} · ${s <= 7 ? "No. " + s + " seed" : "misses playoffs (" + ordinal(s) + " in " + c + ")"}</span></div>`; }).join("")}` : ""}
-      <div class="tools"><label class="sel">Win out: <select id="winout"><option value="">Pick a team…</option>${Object.keys(D.teams).sort((a, b) => tName(a) < tName(b) ? -1 : 1).map(id => `<option value="${esc(id)}">${esc(D.teams[id].full || tName(id))}</option>`).join("")}</select></label></div></div>`;
-  const weeks = {}; for (const g of remaining) (weeks[g.wk] = weeks[g.wk] || []).push(g);
-  const gamesHTML = Object.keys(weeks).sort((a, b) => a - b).map(wk => `<h2 class="sect-h">Week ${wk}</h2><div class="picks">${weeks[wk].map(g => {
-    const p = picks[g.id], proj = pre[g.id];
-    const side = id => `<button class="pk${p === id ? " on" : (!p && proj === id ? " proj" : "")}" data-act="pick" data-id="${esc(g.id)}" data-team="${esc(id)}">${logo(id)}<b>${esc(abbr(id))}</b><small>${esc(recStr(base[id] || { w: 0, l: 0, t: 0 }))}</small></button>`;
-    return `<div class="pickrow">${side(g.away.id)}<span class="at">${g.state === "in" ? '<i class="lv">LIVE</i>' : "at"}</span>${side(g.home.id)}</div>`;
-  }).join("")}</div>`).join("");
-  return panes(results, `<p class="pmeta" style="margin-top:12px">Tap the team you think wins. Tap again to undo.</p>${gamesHTML || '<p class="empty">No games left in the regular season.</p>'}`);
+  const R0 = buildRecords(games, teamMeta(), actualWinner);
+  const standings = `<div class="card"><h3>Standings with your picks</h3><p class="pmeta">${nPicked ? `${nPicked} game${nPicked > 1 ? "s" : ""} picked. Arrows show moves from today's standings.` : "Today's standings. Pick winners below to see how the picture changes."}</p>
+    <div class="pgrid">${["AFC", "NFC"].map(c => `<div><div class="qh">${c}<span class="hpp">Playoffs</span></div>${seedRows(c, P, { pct, base, upto: 7 })}<div class="hunt">${seedRows(c, P, { pct, base, upto: 10 }).split('<div class="seed-row').slice(8).map(x => '<div class="seed-row' + x).join("")}</div></div>`).join("")}</div></div>`;
+  const chips = `<div class="chips inview wkchips">${weeks.map(w => { const n = remaining.filter(g => g.wk === w && picks[g.id]).length, t = remaining.filter(g => g.wk === w).length; return `<button class="chip" data-act="pwk" data-id="${w}" aria-pressed="${w === S.pwk}">Wk ${w}${n ? ` <small>${n}/${t}</small>` : ""}</button>`; }).join("")}</div>`;
+  const side = (g, id) => { const p = picks[g.id]; return `<button class="pk${p === id ? " on" : ""}${p && p !== id ? " off" : ""}${isMine(id) ? " minepk" : ""}" data-act="pick" data-id="${esc(g.id)}" data-team="${esc(id)}">${logo(id)}<b>${esc(abbr(id))}</b><small>${esc(recStr(R0[id] || { w: 0, l: 0, t: 0 }))}</small></button>`; };
+  const list = wkGames.map(g => `<div class="pickrow${isMine(g.home.id) || isMine(g.away.id) ? " mine" : ""}">${side(g, g.away.id)}<span class="at">${g.state === "in" ? '<i class="lv">LIVE</i>' : `${esc(fmtShortDay(g.date))}`}</span>${side(g, g.home.id)}</div>`).join("");
+  const tools = `<div class="tools"><button class="chip" data-act="pickfav">Pick favorites this week</button><button class="chip" data-act="clearwk">Clear this week</button>${nPicked ? '<button class="chip" data-act="clearpicks">Clear all</button>' : ""}</div>`;
+  return mineSummary(P, pct) + panes(standings, `<div class="card"><h3>Pick the games</h3>${chips}<p class="pmeta">Tap the team you think wins. Tap again to undo.</p>${tools}<div class="picks">${list || '<p class="empty">No games left this week.</p>'}</div></div>`);
 }
+
+/* ---------- draft: projected order now, the real board (trades, live picks) once ESPN publishes it ---------- */
+const draftYear = () => (D.season || new Date().getFullYear()) + 1;
+const httpsRef = u => String(u || "").replace(/^http:/, "https:");
+const idIn = (u, what) => (String(u || "").match(new RegExp(what + "\\/(\\d+)")) || [])[1];
+async function loadDraft() {
+  const y = draftYear(), prev = peek("draft-" + y);
+  const ttl = prev && prev.state === "in" ? 20e3 : 30 * 60e3;
+  return cached("draft-" + y, ttl, async () => {
+    const [meta, st, rd] = await Promise.all([getJSON(`${CORE}/seasons/${y}/draft`).catch(() => ({})), getJSON(`${CORE}/seasons/${y}/draft/status`).catch(() => ({})), getJSON(`${CORE}/seasons/${y}/draft/rounds`).catch(() => ({}))]);
+    const rounds = (rd.items || []).map(r => ({ n: r.number, picks: (r.picks || []).map(p => ({ overall: p.overall, round: p.round, pick: p.pick, team: idIn((p.team || {}).$ref, "teams"), traded: !!p.traded, note: p.tradeNote || "", made: /SELECTION_MADE/.test(((p.status || {}).name) || ""), ath: httpsRef((p.athlete || {}).$ref) })) })).filter(r => r.picks.length);
+    return { year: y, start: meta.startDate, state: ((st.type || {}).state) || "pre", statusText: ((st.type || {}).description) || "", round: st.round, rounds };
+  });
+}
+const draftAth = ref => cached("dath-" + ref, 24 * 3600e3, () => getJSON(ref).then(a => ({ name: a.displayName, pos: (a.position || {}).abbreviation, ht: a.displayHeight, wt: a.displayWeight })));
+S.drRound = S.drRound || 1;
 function draftPage(games) {
-  const P = playoffPicture(actualWinner, games); if (!P) return spinner();
-  const inPO = new Set([...P.AFC.seeds.slice(0, 7), ...P.NFC.seeds.slice(0, 7)]);
-  const ids = Object.keys(P.R);
-  const sos = id => P.tb.sos(id);
-  const by = (a, b) => (P.R[a].pct - P.R[b].pct) || (sos(a) - sos(b)) || (abbr(a) < abbr(b) ? -1 : 1);
-  const order = [...ids.filter(id => !inPO.has(id)).sort(by), ...ids.filter(id => inPO.has(id)).sort(by)];
-  const row = (id, i) => `<div class="seed-row${isMine(id) ? " mine" : ""}"><span class="sn">${i + 1}</span>${tbtn(id, `${logo(id)}<b>${esc(tName(id))}</b>`)}${inPO.has(id) ? '<span class="dv">PO</span>' : ""}<span class="rec num">${recStr(P.R[id])} · SOS ${fmtPct(sos(id))}</span></div>`;
-  const half = Math.ceil(order.length / 2);
-  return panes(`<div class="card"><h3>Projected 1st round</h3><div class="seeds">${order.slice(0, half).map(row).join("")}</div></div>`,
-    `<div class="card"><h3>&nbsp;</h3><div class="seeds">${order.slice(half).map((id, k) => row(id, k + half)).join("")}</div></div>`) +
-    `<p class="note">If the season ended today. Non-playoff teams pick first, worst record first; ties go to the weaker schedule (lower SOS). Playoff teams (PO) are placed by record until the playoffs decide their order.</p>`;
+  const dr = peek("draft-" + draftYear());
+  if (!dr) { loadDraft().then(rerenderIf("playoffs", "draft")).catch(() => {}); return spinner("Loading the draft…"); }
+  let rounds, projected = !dr.rounds.length, sosOf = null, P = null;
+  if (projected) {
+    P = playoffPicture(actualWinner, games);
+    const inPO = new Set([...P.AFC.seeds.slice(0, 7), ...P.NFC.seeds.slice(0, 7)]);
+    sosOf = id => P.tb.sos(id);
+    const by = (a, b) => (P.R[a].pct - P.R[b].pct) || (sosOf(a) - sosOf(b)) || (abbr(a) < abbr(b) ? -1 : 1);
+    const ids = Object.keys(P.R), order = [...ids.filter(id => !inPO.has(id)).sort(by), ...ids.filter(id => inPO.has(id)).sort(by)];
+    rounds = Array.from({ length: 7 }, (_, r) => ({ n: r + 1, picks: order.map((id, i) => ({ overall: r * 32 + i + 1, round: r + 1, pick: i + 1, team: id, traded: false, note: inPO.has(id) ? "playoff team" : "", made: false })) }));
+  } else rounds = dr.rounds;
+  const all = rounds.flatMap(r => r.picks);
+  const clock = dr.state === "in" ? all.find(p => !p.made) : null;
+  // fetch names for picks we're about to show
+  const want = all.filter(p => p.made && p.ath && (p.round === S.drRound || isMine(p.team)) && !peek("dath-" + p.ath));
+  if (want.length) Promise.all(want.slice(0, 40).map(p => draftAth(p.ath).catch(() => null))).then(rerenderIf("playoffs", "draft"));
+  const athLine = p => { const a = p.ath && peek("dath-" + p.ath); return a ? `<b class="dpl">${esc(a.name)}</b><span class="dps">${esc([a.pos, a.ht, a.wt].filter(Boolean).join(" · "))}</span>` : p.made ? `<span class="dps">Pick made</span>` : ""; };
+  const when = dr.start ? new Date(dr.start).toLocaleDateString([], { month: "long", day: "numeric" }) : "late April";
+  const head = `<div class="card"><h3>${dr.year} NFL Draft${dr.state === "in" ? ` ${liveTag}` : ""}</h3><p class="pmeta" style="margin:0">${
+    dr.state === "in" ? `Live. ${clock ? `Round ${clock.round}, pick ${clock.pick} (No. ${clock.overall}) is on the clock: ${esc(tName(clock.team))}.` : ""} Updates every 20 seconds, including trades.` :
+    dr.state === "post" ? "The draft is complete." :
+    projected ? `Starts ${esc(when)}. This is the projected order if the season ended today: non-playoff teams by record (weaker schedule picks first), then playoff teams by record. Each team is shown with its own seven picks. Traded and compensatory picks appear once ESPN publishes the official order after the Super Bowl.` :
+    `Starts ${esc(when)}. Official order, including traded picks.`}</p></div>`;
+  const mine = PREF.my.length ? `<div class="card yt"><h3>${PREF.my.length > 1 ? "Your teams' picks" : "Your picks"}</h3>${PREF.my.map(id => { const ps = all.filter(p => p.team === id); return `<div class="dmine">${tbtn(id, `${logo(id)}<b>${esc(tName(id))}</b>`)}<span class="rec">${ps.length} pick${ps.length === 1 ? "" : "s"}</span></div><div class="dchips">${ps.map(p => `<button class="dchip${p.made ? " made" : ""}${clock && clock.overall === p.overall ? " clock" : ""}" data-act="drround" data-id="${p.round}"><b>R${p.round}</b> #${p.overall}${p.note && !projected ? ` <small>${esc(p.note)}</small>` : ""}${p.made && p.ath && peek("dath-" + p.ath) ? `<span>${esc(peek("dath-" + p.ath).name)}</span>` : ""}</button>`).join("") || '<span class="pmeta">No picks this year.</span>'}</div>`; }).join("")}</div>` : "";
+  const rchips = `<div class="chips inview">${rounds.map(r => `<button class="chip" data-act="drround" data-id="${r.n}" aria-pressed="${r.n === S.drRound}">Round ${r.n}</button>`).join("")}</div>`;
+  const cur = rounds.find(r => r.n === S.drRound) || rounds[0];
+  const row = p => `<div class="drpick${isMine(p.team) ? " mine" : ""}${clock && clock.overall === p.overall ? " clock" : ""}"><span class="sn">${p.overall}</span>${tbtn(p.team, `${logo(p.team)}<b>${esc(tName(p.team))}</b>`)}<div class="dinfo">${athLine(p)}${clock && clock.overall === p.overall ? '<span class="otc">On the clock</span>' : ""}${p.traded || (p.note && !projected) ? `<span class="trade">${esc(p.note || "Traded")}</span>` : ""}${projected && P ? `<span class="dps">${esc(recStr(P.R[p.team]))} · SOS ${fmtPct(sosOf(p.team))}${p.note ? " · " + esc(p.note) : ""}</span>` : ""}</div></div>`;
+  const half = Math.ceil(cur.picks.length / 2);
+  return head + mine + rchips + panes(`<div class="card">${cur.picks.slice(0, half).map(row).join("")}</div>`, `<div class="card">${cur.picks.slice(half).map(row).join("")}</div>`);
 }
 
 /* =====================================================================
@@ -1506,10 +1661,12 @@ function renderPlayersStats() {
     adjTop = adj[0];
     const rows = adj.filter(r => (!S.pteam || r.team === S.pteam) && (!S.ppos || r.pos === S.ppos || (S.ppos === "S" && /^(S|FS|SS)$/.test(r.pos)) || (S.ppos === "DE" && /^(DE|EDGE)$/.test(r.pos))));
     const nLive = adj.filter(r => r.A.live).length;
-    body = (nLive ? `<p class="pmeta">${liveTag} ${nLive} player${nLive > 1 ? "s" : ""} on this list ${nLive > 1 ? "are" : "is"} playing now. Their totals include today's game so far.</p>` : "") +
+    const minePin = PREF.my.length && !S.pteam ? adj.map((r, i) => [r, i]).filter(([r]) => isMine(r.team)).slice(0, 6) : [];
+    const pinHTML = minePin.length ? `<div class="card yt"><h3>${PREF.my.length > 1 ? "Your teams" : "Your team"}</h3>${minePin.map(([r, i]) => `<button class="ytrow" data-act="player" data-id="${esc(r.id)}"><span class="sn">${i + 1}</span>${headshot(r.id, r.name, r.team)}<b>${esc(r.name)}${r.A.live ? " " + liveTag : ""}</b><span class="v num">${fmtStat(mk, r.A.vals[mk])}${dlt(mk, r.A.delta[mk])}</span></button>`).join("")}<p class="pmeta">League rank in ${esc(s.label.toLowerCase())}.</p></div>` : (PREF.my.length && !S.pteam ? `<p class="pmeta">None of your teams' players are in the top 100 here.</p>` : "");
+    body = pinHTML + (nLive ? `<p class="pmeta">${liveTag} ${nLive} player${nLive > 1 ? "s" : ""} on this list ${nLive > 1 ? "are" : "is"} playing now. Their totals include today's game so far.</p>` : "") +
       (rows.length ? `<div class="llist">${rows.slice(0, 50).map((r, i) => { const A = r.A;
         const ex = s.extra.map(([n, l]) => { const k = g0 + "." + n; return k in A.vals ? `${fmtStat(k, A.vals[k])} ${l}` : ""; }).filter(Boolean).join(" · ");
-        return `<button class="lrow" data-act="player" data-id="${esc(r.id)}"><span class="r">${i + 1}</span>${headshot(r.id, r.name, r.team)}<div class="pl"><div class="txt"><b class="nmrow"><span class="nmt">${esc(r.name)}</span>${A.live ? liveTag : ""}</b><span>${esc(abbr(r.team))}${r.pos ? " · " + esc(r.pos) : ""}${ex ? " · " + ex : ""}</span></div></div><span class="v num">${fmtStat(mk, A.vals[mk])}${dlt(mk, A.delta[mk])}</span></button>`; }).join("")}</div>` : `<p class="empty">No players match those filters.</p>`);
+        return `<button class="lrow${isMine(r.team) ? " mine" : ""}" data-act="player" data-id="${esc(r.id)}"><span class="r">${i + 1}</span>${headshot(r.id, r.name, r.team)}<div class="pl"><div class="txt"><b class="nmrow"><span class="nmt">${esc(r.name)}</span>${A.live ? liveTag : ""}</b><span>${esc(abbr(r.team))}${r.pos ? " · " + esc(r.pos) : ""}${ex ? " · " + ex : ""}</span></div></div><span class="v num">${fmtStat(mk, A.vals[mk])}${dlt(mk, A.delta[mk])}</span></button>`; }).join("")}</div>` : `<p class="empty">No players match those filters.</p>`);
   }
   if (adjTop) { const A = adjTop.A; hero = `<section class="lhero" style="background:linear-gradient(120deg, ${deep(adjTop.team)}, ${deep(adjTop.team)} 55%, rgba(0,0,0,.55)), ${deep(adjTop.team)}">
       ${pbtn(adjTop.id, headshot(adjTop.id, adjTop.name, adjTop.team))}
@@ -1528,7 +1685,8 @@ function renderTeamRankings() {
   const max = Math.max(...ids.map(id => Math.abs(tstatVal(bt, id, s).v))) || 1;
   const row = id => { const v = tstatVal(bt, id, s).v; return `<button class="trank${isMine(id) ? " mine" : ""}" data-act="team" data-id="${esc(id)}"><span class="r">${ranks[id]}</span>${logo(id)}<b>${esc(tName(id))}</b><span class="tbar"><i style="width:${Math.max(4, Math.abs(v) / max * 100).toFixed(1)}%;background:${tcolor(id)}"></i></span><span class="v num">${esc(s.fmt(v))}</span></button>`; };
   const half = Math.ceil(ids.length / 2);
-  $("#view").innerHTML = chips + `<h2 class="sect-h">${esc(s.label)} · ${s.low ? "fewest first" : "most first"}</h2>` + panes(`<div class="card tlist">${ids.slice(0, half).map(row).join("")}</div>`, `<div class="card tlist">${ids.slice(half).map(row).join("")}</div>`);
+  const ytr = PREF.my.filter(id => ranks[id]).map(id => `<div class="ytrow">${tbtn(id, `${logo(id)}<b>${esc(tName(id))}</b>`)}<span class="v num">${esc(s.fmt(tstatVal(bt, id, s).v))}</span>${rankChip(ranks[id])}</div>`).join("");
+  $("#view").innerHTML = chips + (ytr ? `<div class="card yt"><h3>${PREF.my.length > 1 ? "Your teams" : "Your team"} · ${esc(s.label)}</h3>${ytr}</div>` : "") + `<h2 class="sect-h">${esc(s.label)} · ${s.low ? "fewest first" : "most first"}</h2>` + panes(`<div class="card tlist">${ids.slice(0, half).map(row).join("")}</div>`, `<div class="card tlist">${ids.slice(half).map(row).join("")}</div>`);
   centerChipIn();
 }
 /* fantasy points from box scores */
@@ -1570,9 +1728,11 @@ function renderFantasy() {
   const key = S.fppr ? "ppr" : "std";
   all.sort((a, b) => b[key] - a[key]);
   const line = p => [p.pos === "QB" ? `${p.pass} pass yds, ${p.ptd} TD${p.int ? ", " + p.int + " INT" : ""}` : "", p.car ? `${p.rush} rush yds${p.rtd ? ", " + p.rtd + " TD" : ""}` : "", p.rec ? `${p.rec} rec, ${p.ryd} yds${p.rctd ? ", " + p.rctd + " TD" : ""}` : ""].filter(Boolean).join(" · ");
-  const rows = all.slice(0, 40).map((p, i) => `<button class="lrow" data-act="player" data-id="${esc(p.id)}"><span class="r">${i + 1}</span>${headshot(p.id, p.name, p.team)}<div class="pl"><div class="txt"><b>${esc(p.name)}</b><span>${esc(abbr(p.team))} · ${esc(p.pos)} · ${esc(line(p))}</span></div></div><span class="v num">${p[key].toFixed(1)}</span></button>`);
+  const fpin = PREF.my.length ? all.map((p, i) => [p, i]).filter(([p]) => isMine(p.team)).slice(0, 8) : [];
+  const fpinHTML = fpin.length ? `<div class="card yt"><h3>${PREF.my.length > 1 ? "Your teams" : "Your team"}</h3>${fpin.map(([p, i]) => `<button class="ytrow" data-act="player" data-id="${esc(p.id)}"><span class="sn">${i + 1}</span>${headshot(p.id, p.name, p.team)}<b>${esc(p.name)} <small>${esc(p.pos)}</small></b><span class="v num">${p[key].toFixed(1)}</span></button>`).join("")}<p class="pmeta">Rank among all players this week.</p></div>` : "";
+  const rows = all.slice(0, 40).map((p, i) => `<button class="lrow${isMine(p.team) ? " mine" : ""}" data-act="player" data-id="${esc(p.id)}"><span class="r">${i + 1}</span>${headshot(p.id, p.name, p.team)}<div class="pl"><div class="txt"><b>${esc(p.name)}</b><span>${esc(abbr(p.team))} · ${esc(p.pos)} · ${esc(line(p))}</span></div></div><span class="v num">${p[key].toFixed(1)}</span></button>`);
   const half = Math.ceil(rows.length / 2);
-  $("#view").innerHTML = head + (rows.length ? panes(`<div class="llist">${rows.slice(0, half).join("")}</div>`, `<div class="llist">${rows.slice(half).join("")}</div>`) : `<p class="empty">No games played yet this week.</p>`) +
+  $("#view").innerHTML = head + fpinHTML + (rows.length ? panes(`<div class="llist">${rows.slice(0, half).join("")}</div>`, `<div class="llist">${rows.slice(half).join("")}</div>`) : `<p class="empty">No games played yet this week.</p>`) +
     `<p class="note">Points worked out from box scores: 1 per 25 passing yards, 4 per passing TD, −2 per interception, 1 per 10 rushing or receiving yards, 6 per rushing or receiving TD, −2 per lost fumble${S.fppr ? ", 1 per catch (PPR)" : ""}. Positions are estimated from how each player was used.</p>`;
 }
 
