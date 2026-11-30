@@ -522,7 +522,7 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--t5:#3EF08F;--t4:#4CCB79;--t3:#A6DA66;--t2:#E8C547;--t1:#EE9A42;--t0:#FF6B6B}}
 :root[data-theme="dark"]{--t5:#3EF08F;--t4:#4CCB79;--t3:#A6DA66;--t2:#E8C547;--t1:#EE9A42;--t0:#FF6B6B}
 .rsub.t5,b.t5,.v.t5,.cv.t5{color:var(--t5);font-weight:800} .rsub.t4,b.t4,.v.t4,.cv.t4{color:var(--t4)} .rsub.t3,b.t3,.v.t3,.cv.t3{color:var(--t3)} .rsub.t2,b.t2,.v.t2,.cv.t2{color:var(--t2)} .rsub.t1,b.t1,.v.t1,.cv.t1{color:var(--t1)} .rsub.t0,b.t0,.v.t0,.cv.t0{color:var(--t0)}
-.ubar i.t5,.rcmp .bar i.t5{background:#2FD47A} .ubar i.t4,.rcmp .bar i.t4{background:#3FBF6E} .ubar i.t3,.rcmp .bar i.t3{background:#9BD35A} .ubar i.t2,.rcmp .bar i.t2{background:#E8C547} .ubar i.t1,.rcmp .bar i.t1{background:#EE9A42} .ubar i.t0,.rcmp .bar i.t0{background:#E5544B}
+.ubar i.t5,.rcmp .bar i.t5{background:linear-gradient(90deg,#17803F,#2FD47A)} .ubar i.t4,.rcmp .bar i.t4{background:linear-gradient(90deg,#1F7A43,#3FBF6E)} .ubar i.t3,.rcmp .bar i.t3{background:linear-gradient(90deg,#5E8F2E,#9BD35A)} .ubar i.t2,.rcmp .bar i.t2{background:linear-gradient(90deg,#9C8424,#E8C547)} .ubar i.t1,.rcmp .bar i.t1{background:linear-gradient(90deg,#A3611F,#EE9A42)} .ubar i.t0,.rcmp .bar i.t0{background:linear-gradient(90deg,#9A2F2A,#E5544B)}
 .rhdr,.rrow{display:grid;grid-template-columns:22px 24px minmax(0,1fr) 35px 21px 26px 26px 26px 42px;gap:4px;align-items:center}
 .rkc{display:flex;flex-direction:column;align-items:center;line-height:1} .rkc b{font-family:var(--display);font-weight:700;font-size:17px;color:var(--muted)} .rkc i{font-style:normal;font-size:10px;margin-top:2px}
 .rrow .rsub.mg{font-size:14.5px;letter-spacing:-.01em}
@@ -546,8 +546,11 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .rshield .o b{font-family:var(--display);font-weight:800;font-size:50px;line-height:.9} .rshield .o small{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em}
 .rshield .s,.rshield .rk2{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:6px 10px;text-align:center;min-width:58px}
 .rshield .s b,.rshield .rk2 b{display:block;font-family:var(--display);font-weight:800;font-size:26px;line-height:1} .rshield small{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted)} .rshield .o small{color:#06120A;opacity:.75} .rshield .rk2{margin-left:auto}
-.unit{display:grid;grid-template-columns:50px 1fr 30px;gap:8px;align-items:center;padding:5px 0;font-size:12.5px;font-weight:700;color:var(--muted)}
-.ubar{height:8px;border-radius:5px;background:var(--chip);overflow:hidden} .ubar i{display:block;height:100%;border-radius:5px}
+.unit{display:grid;grid-template-columns:50px 1fr 34px;gap:10px;align-items:center;padding:5px 0;font-size:12.5px;font-weight:700;color:var(--muted)}
+.ubar{position:relative;height:10px;border-radius:6px;background:var(--chip);background-image:linear-gradient(90deg,transparent calc(20.4% - 1px),color-mix(in srgb,var(--ink) 8%,transparent) 20.4%,transparent calc(20.4% + 1px),transparent calc(40.8% - 1px),color-mix(in srgb,var(--ink) 8%,transparent) 40.8%,transparent calc(40.8% + 1px),transparent calc(61.2% - 1px),color-mix(in srgb,var(--ink) 8%,transparent) 61.2%,transparent calc(61.2% + 1px),transparent calc(81.6% - 1px),color-mix(in srgb,var(--ink) 8%,transparent) 81.6%,transparent calc(81.6% + 1px))}
+.ubar i{display:block;height:100%;border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.28)} .ubar s{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed color-mix(in srgb,var(--ink) 55%,transparent)}
+.unit b.ub{font-size:15px;text-align:center;padding:2px 0 1px;border-radius:7px;color:#07110B!important}
+.ub.t5{background:#2FD47A} .ub.t4{background:#3FBF6E} .ub.t3{background:#9BD35A} .ub.t2{background:#E8C547} .ub.t1{background:#EE9A42} .ub.t0{background:#E5544B}
 .unit b{font-family:var(--display);font-size:19px;text-align:right}
 .rtrend{width:100%;height:auto} .rtrend path{fill:none;stroke-width:2.5;stroke-linejoin:round} .rtrend .avg{stroke:var(--line);stroke-dasharray:4 4} .rtrend text{font-family:var(--display);font-weight:800;font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
 .rax{display:flex;justify-content:space-between;font-size:11px;color:var(--faint)}
@@ -3333,7 +3336,8 @@ function ratingsTabHTML(id) {
   if (!R) return spinner("Building team ratings…");
   const r = R.by[id]; if (!r) return `<p class="empty">No rating yet.</p>`;
   const shield = `<div class="rshield" style="--pc:${deep(id)}"><div class="o ${tierOf(r.ovr)}"><b>${r.ovr}</b><small>OVR</small></div>${[["OFF", r.off], ["DEF", r.def], ["ST", r.st]].map(([l, v]) => `<div class="s"><b class="${tierOf(v)}">${v}</b><small>${l}</small></div>`).join("")}<div class="rk2"><b>No. ${r.rank}</b><small>of 32</small></div></div>`;
-  const units = `<div class="card"><h3>Unit ratings<small>Injury-adjusted</small></h3>${UNITS.map(u => `<div class="unit"><span>${u}</span><div class="ubar"><i class="${tierOf(r.units[u])}" style="width:${Math.max(4, (r.units[u] - 50) * 2)}%"></i></div><b class="${tierOf(r.units[u])}">${r.units[u]}</b></div>`).join("")}</div>`;
+  const upos = v => Math.max(3, Math.min(100, (v - 50) / 49 * 100));
+  const units = `<div class="card"><h3>Unit ratings<small>Injury-adjusted · dashed line = league average</small></h3><div class="units2">${UNITS.map(u => `<div class="unit"><span>${u}</span><div class="ubar"><i class="${tierOf(r.units[u])}" style="width:${upos(r.units[u])}%"></i><s style="left:${upos(77)}%"></s></div><b class="ub ${tierOf(r.units[u])}">${r.units[u]}</b></div>`).join("")}</div></div>`;
   const cmpId = (S.ratCmp || {})[id], c2 = cmpId && R.by[cmpId] ? R.by[cmpId] : null;
   const h = r.hist, W = 320, H = 96, lo = Math.min(70, ...h, ...(c2 ? c2.hist : [])) - 2, hi = Math.max(88, ...h, ...(c2 ? c2.hist : [])) + 2;
   const x = i => 10 + i * (W - 20) / Math.max(1, h.length - 1), y = v => H - 12 - (v - lo) / (hi - lo) * (H - 22);
@@ -3897,8 +3901,25 @@ async function shareRating(id) {
   x.fillStyle = tier(r.ovr, true); x.beginPath(); x.roundRect ? x.roundRect(60, 230, 230, 250, 36) : x.rect(60, 230, 230, 250); x.fill();
   x.fillStyle = "#07110B"; x.textAlign = "center"; x.font = FONT("800 150px"); x.fillText(String(r.ovr), 175, 405); x.font = FONT("700 36px"); x.fillText("OVR", 175, 455);
   [["OFF", r.off], ["DEF", r.def], ["ST", r.st]].forEach(([l, v], i) => { const cx = 380 + i * 150; x.fillStyle = "rgba(0,0,0,.35)"; x.fillRect(cx - 62, 330, 124, 150); x.fillStyle = "#fff"; x.font = FONT("800 70px"); x.fillText(String(v), cx, 420); x.font = FONT("700 26px"); x.fillText(l, cx, 460); });
-  x.textAlign = "left"; UNITS.forEach((u, i) => { const y = 560 + i * 54, v = r.units[u]; x.fillStyle = "#fff"; x.font = FONT("700 30px"); x.fillText(u, 60, y + 22);
-    x.fillStyle = "rgba(255,255,255,.15)"; x.fillRect(200, y, 700, 24); x.fillStyle = tier(v); x.fillRect(200, y, Math.max(10, (v - 50) * 14), 24); x.fillStyle = "#fff"; x.textAlign = "right"; x.fillText(String(v), W - 60, y + 22); x.textAlign = "left"; });
+  // unit ratings: rounded gradient bars on a 50–99 scale with guide lines and the league average (77)
+  const rr = (X, Y, w, h, rad) => { x.beginPath(); if (x.roundRect) x.roundRect(X, Y, w, h, rad); else x.rect(X, Y, w, h); };
+  const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v * k)))); return `rgb(${c.join(",")})`; };
+  const L = 210, R2 = W - 170, BW = R2 - L, top = 548, rowH = 56, bh = 18, px = v => L + BW * (Math.max(50, Math.min(99, v)) - 50) / 49;
+  x.textAlign = "left"; x.fillStyle = "rgba(255,255,255,.7)"; x.font = FONT("700 24px"); x.fillText("UNIT RATINGS", 60, top - 26);
+  x.fillStyle = "rgba(255,255,255,.18)"; x.fillRect(60, top - 12, W - 120, 2);
+  for (const t of [60, 70, 80, 90]) { x.fillStyle = "rgba(255,255,255,.08)"; x.fillRect(px(t) - 1, top, 2, rowH * 8 - 14); x.fillStyle = "rgba(255,255,255,.4)"; x.font = FONT("600 18px"); x.textAlign = "center"; x.fillText(String(t), px(t), top + rowH * 8 + 10); }
+  x.setLineDash([6, 6]); x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 2; x.beginPath(); x.moveTo(px(77), top - 4); x.lineTo(px(77), top + rowH * 8 - 14); x.stroke(); x.setLineDash([]);
+  x.fillStyle = "rgba(255,255,255,.75)"; x.font = FONT("700 18px"); x.textAlign = "center"; x.fillText("LEAGUE AVG 77", px(77), top - 26);
+  UNITS.forEach((u, i) => {
+    const v = r.units[u], cy = top + i * rowH + 14, col = tier(v);
+    x.textAlign = "left"; x.fillStyle = "#fff"; x.font = FONT("700 30px"); x.fillText(u, 60, cy + bh / 2 + 10);
+    rr(L, cy, BW, bh, bh / 2); x.fillStyle = "rgba(255,255,255,.10)"; x.fill();
+    const g2 = x.createLinearGradient(L, 0, px(v), 0); g2.addColorStop(0, shade(col, .55)); g2.addColorStop(1, col);
+    x.save(); x.shadowColor = col; x.shadowBlur = 16; rr(L, cy, Math.max(bh, px(v) - L), bh, bh / 2); x.fillStyle = g2; x.fill(); x.restore();
+    x.save(); rr(L, cy, Math.max(bh, px(v) - L), bh / 2, [bh / 2, bh / 2, 0, 0]); x.fillStyle = "rgba(255,255,255,.18)"; x.fill(); x.restore();
+    rr(W - 140, cy - 9, 80, 36, 10); x.fillStyle = col; x.fill();
+    x.fillStyle = "#07110B"; x.textAlign = "center"; x.font = FONT("800 28px"); x.fillText(String(v), W - 100, cy + bh / 2 + 9);
+  });
   drawBrand(x, W, H);
   await shareCanvas(cv, `${abbr(id)}-rating.png`, `${tName(id)}: ${r.ovr} OVR on Sideline`);
 }
@@ -3950,7 +3971,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "b29767ec096a";   // set by make_web.py
+const BUILD = "61a87380f2e9";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
