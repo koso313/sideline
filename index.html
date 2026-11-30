@@ -518,17 +518,22 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .ovrb{display:inline-grid;place-items:center;min-width:34px;padding:3px 5px 2px;border-radius:8px;font-family:var(--display);font-weight:800;font-size:17px;line-height:1.05;color:#07110B}
 .ovrb.big{min-width:44px;font-size:23px;padding:5px 6px 4px;border-radius:10px}
 .ovrb.t5,.o.t5,.ovrtag.t5{background:linear-gradient(160deg,#EFD983,#C9A23A)} .ovrb.t4,.o.t4,.ovrtag.t4{background:#3FBF6E} .ovrb.t3,.o.t3,.ovrtag.t3{background:#9BD35A} .ovrb.t2,.o.t2,.ovrtag.t2{background:#E8C547} .ovrb.t1,.o.t1,.ovrtag.t1{background:#EE9A42} .ovrb.t0,.o.t0,.ovrtag.t0{background:#E5544B}
-:root{--t5:#9A7616;--t4:#16834A;--t3:#4D8A1E;--t2:#8F7300;--t1:#B25F0C;--t0:#B4232B}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--t5:#E3C463;--t4:#4CCB79;--t3:#A6DA66;--t2:#E8C547;--t1:#EE9A42;--t0:#FF6B6B}}
-:root[data-theme="dark"]{--t5:#E3C463;--t4:#4CCB79;--t3:#A6DA66;--t2:#E8C547;--t1:#EE9A42;--t0:#FF6B6B}
-.rsub.t5,b.t5,.v.t5,.cv.t5{color:var(--t5)} .rsub.t4,b.t4,.v.t4,.cv.t4{color:var(--t4)} .rsub.t3,b.t3,.v.t3,.cv.t3{color:var(--t3)} .rsub.t2,b.t2,.v.t2,.cv.t2{color:var(--t2)} .rsub.t1,b.t1,.v.t1,.cv.t1{color:var(--t1)} .rsub.t0,b.t0,.v.t0,.cv.t0{color:var(--t0)}
-.ubar i.t5,.rcmp .bar i.t5{background:#D9B54E} .ubar i.t4,.rcmp .bar i.t4{background:#3FBF6E} .ubar i.t3,.rcmp .bar i.t3{background:#9BD35A} .ubar i.t2,.rcmp .bar i.t2{background:#E8C547} .ubar i.t1,.rcmp .bar i.t1{background:#EE9A42} .ubar i.t0,.rcmp .bar i.t0{background:#E5544B}
-.rhdr,.rrow{display:grid;grid-template-columns:22px 26px 28px minmax(0,1fr) 30px 30px 30px 48px;gap:6px;align-items:center}
+:root{--t5:#04703A;--t4:#16834A;--t3:#4D8A1E;--t2:#8F7300;--t1:#B25F0C;--t0:#B4232B}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--t5:#3EF08F;--t4:#4CCB79;--t3:#A6DA66;--t2:#E8C547;--t1:#EE9A42;--t0:#FF6B6B}}
+:root[data-theme="dark"]{--t5:#3EF08F;--t4:#4CCB79;--t3:#A6DA66;--t2:#E8C547;--t1:#EE9A42;--t0:#FF6B6B}
+.rsub.t5,b.t5,.v.t5,.cv.t5{color:var(--t5);font-weight:800} .rsub.t4,b.t4,.v.t4,.cv.t4{color:var(--t4)} .rsub.t3,b.t3,.v.t3,.cv.t3{color:var(--t3)} .rsub.t2,b.t2,.v.t2,.cv.t2{color:var(--t2)} .rsub.t1,b.t1,.v.t1,.cv.t1{color:var(--t1)} .rsub.t0,b.t0,.v.t0,.cv.t0{color:var(--t0)}
+.ubar i.t5,.rcmp .bar i.t5{background:#2FD47A} .ubar i.t4,.rcmp .bar i.t4{background:#3FBF6E} .ubar i.t3,.rcmp .bar i.t3{background:#9BD35A} .ubar i.t2,.rcmp .bar i.t2{background:#E8C547} .ubar i.t1,.rcmp .bar i.t1{background:#EE9A42} .ubar i.t0,.rcmp .bar i.t0{background:#E5544B}
+.rhdr,.rrow{display:grid;grid-template-columns:24px 24px minmax(0,1fr) 38px 22px 26px 26px 26px 44px;gap:4px;align-items:center}
+.rkc{display:flex;flex-direction:column;align-items:center;line-height:1} .rkc b{font-family:var(--display);font-weight:700;font-size:17px;color:var(--muted)} .rkc i{font-style:normal;font-size:10px;margin-top:2px}
+.rrow .rsub.mg{font-size:14.5px;letter-spacing:-.01em}
+.rlist{container-type:inline-size} .rrow .txt b.long{font-size:12px;letter-spacing:-.015em} .rrow .ab{display:none}
+@container (max-width:330px){.rrow .fn{display:none}.rrow .ab{display:inline;font-family:var(--display);font-size:16px;font-weight:700}.rrow .txt b.long{font-size:14px}}
+.injc{display:grid;place-items:center} .injc i{font-style:normal;display:grid;place-items:center;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:var(--live);color:#fff;font-size:11.5px;font-weight:800} .injc s{text-decoration:none;color:var(--faint);font-size:12px}
 .rhdr{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding:0 4px 6px} .rhdr span{text-align:center} .rhdr .l{text-align:left}
 .rrow{width:100%;text-align:left;padding:7px 4px;border-top:1px solid var(--line)}
 .rrow.mine{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 16%,transparent),transparent);border-radius:8px}
-.rrow .sn{font-family:var(--display);font-weight:700;font-size:17px;color:var(--muted);text-align:center} .rrow img{width:26px;height:26px;object-fit:contain}
-.rrow .txt{min-width:0} .rrow .txt b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .rrow .txt span{font-size:12px;color:var(--muted)} .injn{font-style:normal;color:var(--t1)}
+.rrow img{width:24px;height:24px;object-fit:contain}
+.rrow .txt{min-width:0} .rrow .txt b{display:block;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .rrow .txt span{font-size:12px;color:var(--muted)} .injn{font-style:normal;color:var(--t1)}
 .rsub{font-family:var(--display);font-weight:700;font-size:16px;text-align:center}
 .rrules summary{list-style:none;cursor:pointer} .rrules summary::-webkit-details-marker{display:none} .rrules summary h3::after{content:" ›";color:var(--faint)} .rrules[open] summary h3::after{content:" ⌄"}
 .rrules p{font-size:13.5px;color:var(--muted);line-height:1.5} .rrules p b{color:var(--ink)}
@@ -2849,7 +2854,8 @@ function computeOVR() {
   const zDef = nfv ? blend([[.4, zN(id => M[id].def)], [.2, fDef], [.25, ep("def", -1)], [.15, defUnits]]) : blend([[.5, zN(id => M[id].def)], [.3, fDef], [.2, defUnits]]);
   const zSt = uz["K/P"];
   const sorZ = fpi ? zN(id => fpi[id] && fpi[id].sor ? -fpi[id].sor : null) : null;
-  const cR = blend([[.5, zN(id => M[id].srs)], [.25, zN(id => M[id].pct)], [.25, sorZ]]);
+  const zSrs = zN(id => M[id].srs);
+  const cR = blend([[.5, zSrs], [.25, zN(id => M[id].pct)], [.25, sorZ]]);
   const cU = blend([[.45, zOff], [.45, zDef], [.1, zSt]]);
   const cRo = zN(id => (2 * uz.QB[id] + UNITS.slice(1).reduce((s, u) => s + uz[u][id], 0)) / 9);
   const cF = zN(id => M[id].form);
@@ -2874,7 +2880,7 @@ function computeOVR() {
     if (ovr >= 99 && !(rRank[id] === 1 && oRank[id] <= 3 && dRank[id] <= 3)) { ovr = 98; notes.push(["99 rule", "Held to 98"]); }
     ovr = Math.max(62, Math.min(99, ovr));
     const units = {}; for (const u of UNITS) units[u] = Math.max(55, Math.min(99, Math.round(RSCALE(uz[u][id]) - (injury[id].unitPen[u] || 0))));
-    by[id] = { ovr, formula, off: RSCALE(zOff[id]), def: RSCALE(zDef[id]), st: RSCALE(zSt[id]), units, inj: injury[id], notes,
+    by[id] = { mgn: M[id].srs, mgnT: RSCALE(zSrs[id]), ovr, formula, off: RSCALE(zOff[id]), def: RSCALE(zDef[id]), st: RSCALE(zSt[id]), units, inj: injury[id], notes,
       comp: { results: RSCALE(cR[id]), units: RSCALE(cU[id]), roster: RSCALE(cRo[id]), form: RSCALE(cF[id]) }, hist: [...hist[id], ovr], rec: M[id], score: comp[id] };
   }
   const order = [...ids].sort((a, b) => by[b].ovr - by[a].ovr || by[b].score - by[a].score);
@@ -2888,11 +2894,12 @@ function renderRatings() {
   if (!D.live) { $("#view").innerHTML = liveOnly("Team ratings"); return; }
   const R = ovrNow(() => { if ($("#view").dataset.tab === "standings" && S.stView === "ratings") rerender(); });
   if (!R) { $("#view").innerHTML = spinner("Building team ratings…"); return; }
-  const row = id => { const r = R.by[id], mv = r.prevRank ? r.prevRank - r.rank : 0;
-    return `<button class="rrow${isMine(id) ? " mine" : ""}" data-act="rteam" data-id="${esc(id)}"><span class="sn">${r.rank}</span><span class="mv2 ${mv > 0 ? "up" : mv < 0 ? "dn" : ""}">${mv > 0 ? "▲" + mv : mv < 0 ? "▼" + -mv : "–"}</span>${logo(id)}<div class="txt"><b>${esc(tName(id))}</b><span>${recStr(r.rec)}${r.inj.pts >= 1 ? ` · <em class="injn">${r.inj.list.length} injured</em>` : ""}</span></div><span class="rsub ${tierOf(r.off)}">${r.off}</span><span class="rsub ${tierOf(r.def)}">${r.def}</span><span class="rsub ${tierOf(r.st)}">${r.st}</span>${ovrB(r.ovr, "big")}</button>`; };
-  const head = `<div class="rhdr"><span>#</span><span></span><span></span><span class="l">Team</span><span>Off</span><span>Def</span><span>ST</span><span>OVR</span></div>`;
+  const row = id => { const r = R.by[id], mv = r.prevRank ? r.prevRank - r.rank : 0, n = r.inj.list.length;
+    const injTip = n ? r.inj.list.map(p => `${p.name} (${p.status})`).join(", ") : "No injured starters";
+    return `<button class="rrow${isMine(id) ? " mine" : ""}" data-act="rteam" data-id="${esc(id)}" aria-label="${esc(tName(id))}, overall ${r.ovr}, ${n} injured starters"><span class="rkc"><b>${r.rank}</b><i class="mv2 ${mv > 0 ? "up" : mv < 0 ? "dn" : ""}">${mv > 0 ? "▲" + mv : mv < 0 ? "▼" + -mv : "–"}</i></span>${logo(id)}<div class="txt"><b class="${tName(id).length > 9 ? "long" : ""}"><span class="fn">${esc(tName(id))}</span><span class="ab">${esc(abbr(id))}</span></b><span>${recStr(r.rec)}</span></div><span class="rsub mg ${tierOf(r.mgnT)}">${r.mgn >= 0 ? "+" : "−"}${Math.abs(r.mgn).toFixed(1)}</span><span class="injc" title="${esc(injTip)}">${n ? `<i>${n}</i>` : `<s>–</s>`}</span><span class="rsub ${tierOf(r.off)}">${r.off}</span><span class="rsub ${tierOf(r.def)}">${r.def}</span><span class="rsub ${tierOf(r.st)}">${r.st}</span>${ovrB(r.ovr, "big")}</button>`; };
+  const head = `<div class="rhdr"><span>#</span><span></span><span class="l">Team</span><span>Mgn</span><span>Inj</span><span>Off</span><span>Def</span><span>ST</span><span>OVR</span></div>`;
   const half = Math.ceil(R.order.length / 2);
-  $("#view").innerHTML = `<div class="card"><h3>Team ratings · after Week ${R.lastWk}</h3><p class="pmeta">Madden-style overall ratings from 62 to 99, rebuilt after every game from results, offense and defense efficiency, roster and injuries, and recent form. Tap a team for its breakdown.</p></div>` +
+  $("#view").innerHTML = `<div class="card"><h3>Team ratings · after Week ${R.lastWk}</h3><p class="pmeta">Madden-style overall ratings from 62 to 99, rebuilt after every game from results, offense and defense efficiency, roster and injuries, and recent form. Tap a team for its breakdown.</p><p class="pmeta"><b>Mgn</b> is point margin per game, adjusted for each opponent's strength (half of the Results score). <b>Inj</b> counts injured starters; tap a team to see who.</p></div>` +
     panes(`<div class="card rlist">${head}${R.order.slice(0, half).map(row).join("")}</div>`, `<div class="card rlist">${head}${R.order.slice(half).map(row).join("")}</div>`) + ovrRulesHTML();
 }
 function ovrRulesHTML() {
