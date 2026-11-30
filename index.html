@@ -395,6 +395,17 @@ details.drive summary span{display:block;font-size:12.5px;color:var(--muted)}
 .srow2{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
 .srow2 select{font:inherit;color:var(--ink);background:var(--chip);border:0;border-radius:8px;padding:7px 8px;max-width:55%}
 .cal.danger{color:var(--loss)}
+:root{--hg:#9ED38A;--hy:#F3D272;--hr:#EDA09C;--hink:#14201A}
+.hc.h-g,.kpi.h-g,.rk.h-g,.fpts.h-g{background:var(--hg);color:var(--hink)}
+.hc.h-y,.kpi.h-y,.rk.h-y,.fpts.h-y{background:var(--hy);color:var(--hink)}
+.hc.h-r,.kpi.h-r,.rk.h-r,.fpts.h-r{background:var(--hr);color:var(--hink)}
+.hc.h-n{background:var(--chip);color:var(--muted)}
+td.hc{border-radius:6px;font-weight:700;text-align:center}
+table.heat,.box table{border-collapse:separate;border-spacing:3px}
+table.heat td{border-bottom:0;padding:6px 4px}
+table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
+.kpi.h-g span,.kpi.h-y span,.kpi.h-r span,.kpi.h-g em,.kpi.h-y em,.kpi.h-r em{color:var(--hink)}
+.fpts{border-radius:8px;padding:2px 8px}
 .phero{position:relative;overflow:hidden}
 .hlogo{position:absolute;top:10px;right:12px;width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
 .phero>div{padding-right:58px}
@@ -902,10 +913,14 @@ function boxBlock(g, sm) {
   const p = sm.players.find(x => x.id === t.id);
   let h = `<div class="seg" style="margin-top:12px">${[g.away, g.home].map((x, i) => `<button data-boxteam="${i}" aria-pressed="${S.boxTeam === i}">${esc(x.name)}</button>`).join("")}</div><div class="card box">`;
   if (!p || !p.groups.length) return h + `<p class="empty">No player stats yet.</p></div>`;
+  // position from how each player was used: passers are QBs, ball carriers RBs, everyone catching passes WR
+  const passers = new Set(), carries = {};
+  for (const gr of p.groups) { if (gr.name === "passing") gr.rows.forEach(r => { if (numOf(String(r[3][gr.labels.indexOf("C/ATT")] || "0/0").split("/")[1]) >= 5) passers.add(r[0]); }); if (gr.name === "rushing") gr.rows.forEach(r => carries[r[0]] = numOf(r[3][gr.labels.indexOf("CAR")]) || 0); }
+  const pgFor = (grp, id) => grp === "passing" ? "QB" : grp === "rushing" ? (passers.has(id) ? "QB" : (carries[id] || 0) >= 5 ? "RB" : "WR") : grp === "receiving" ? ((carries[id] || 0) >= 5 ? "RB" : "WR") : (grp === "defensive" || grp === "interceptions") ? "DEF" : null;
   for (const gr of p.groups.filter(x => x.name !== "fumbles")) {
     const labels = gr.labels.slice(0, gr.name === "defensive" ? 6 : 7);
     h += `<h4>${GN[gr.name] || esc(gr.name)}</h4><div class="scroll-x"><table><thead><tr><th>Player</th>${labels.map(l => `<th>${esc(l)}</th>`).join("")}</tr></thead><tbody>
-      ${gr.rows.map(([id, nm, jer, st]) => `<tr><td><button class="plink" data-act="player" data-id="${esc(id)}">${esc(nm)}</button></td>${labels.map((_, i) => `<td>${esc(st[i] ?? "")}</td>`).join("")}</tr>`).join("")}
+      ${gr.rows.map(([id, nm, jer, st]) => `<tr><td><button class="plink" data-act="player" data-id="${esc(id)}">${esc(nm)}</button></td>${labels.map((l, i) => { const n = (BOXNAME[gr.name] || {})[l], c = n ? heat(pgFor(gr.name, id), n, st[i]) : ""; return `<td${c ? ` class="hc ${c}"` : ""}>${esc(st[i] ?? "")}</td>`; }).join("")}</tr>`).join("")}
       ${gr.totals && gr.rows.length > 1 && gr.name !== "defensive" ? `<tr class="tot"><td>Team</td>${labels.map((_, i) => `<td>${esc(gr.totals[i] ?? "")}</td>`).join("")}</tr>` : ""}
       </tbody></table></div>`;
   }
@@ -1060,7 +1075,7 @@ document.addEventListener("change", e => {
   else if (t.id === "fpos") { S.fpos = t.value; rerender(); }
   else if (t.id === "dualA") { S.dualA = t.value; rerender(); }
   else if (t.id === "sound") { PREF.sound = t.checked; savePref(); if (t.checked) beep(); }
-  else if (["flash", "odds", "h24", "teamBars"].includes(t.id)) { PREF[t.id] = t.checked; savePref(); rerender(); }
+  else if (["flash", "odds", "h24", "teamBars", "heat"].includes(t.id)) { PREF[t.id] = t.checked; savePref(); rerender(); }
   else if (t.id === "startTab" || t.id === "refresh") { PREF[t.id] = t.value; savePref(); if (t.id === "refresh") liveSchedule(); toast("Saved"); }
 });
 document.addEventListener("input", e => { if (e.target.id === "q") { clearTimeout(searchTimer); const v = e.target.value; searchTimer = setTimeout(() => runSearch(v), 250); } });
@@ -1352,7 +1367,7 @@ function tstatRanks(bt, s) {
   const ranks = {}; ids.forEach((id, i) => { const v = tstatVal(bt, id, s).v; ranks[id] = i && tstatVal(bt, ids[i - 1], s).v === v ? ranks[ids[i - 1]] : i + 1; });
   return { ids, ranks };
 }
-const rankChip = r => r ? `<span class="rk ${r <= 8 ? "good" : r >= 25 ? "bad" : ""}">${ordinal(r)}</span>` : "";
+const rankChip = r => r ? `<span class="rk ${typeof PREF !== "undefined" && PREF.heat === false ? (r <= 8 ? "good" : r >= 25 ? "bad" : "") : (r <= 8 ? "h-g" : r <= 20 ? "h-y" : "h-r")}">${ordinal(r)}</span>` : "";
 
 /* =====================================================================
    PLAYOFF ENGINE: records, NFL tiebreakers, seeding
@@ -1797,7 +1812,7 @@ function renderFantasy() {
   const line = p => [p.pos === "QB" ? `${p.pass} pass yds, ${p.ptd} TD${p.int ? ", " + p.int + " INT" : ""}` : "", p.car ? `${p.rush} rush yds${p.rtd ? ", " + p.rtd + " TD" : ""}` : "", p.rec ? `${p.rec} rec, ${p.ryd} yds${p.rctd ? ", " + p.rctd + " TD" : ""}` : ""].filter(Boolean).join(" · ");
   const fpin = PREF.my.length ? all.map((p, i) => [p, i]).filter(([p]) => isMine(p.team)).slice(0, 8) : [];
   const fpinHTML = fpin.length ? `<div class="card yt"><h3>${PREF.my.length > 1 ? "Your teams" : "Your team"}</h3>${fpin.map(([p, i]) => `<button class="ytrow" data-act="player" data-id="${esc(p.id)}"><span class="sn">${i + 1}</span>${headshot(p.id, p.name, p.team)}<b>${esc(p.name)} <small>${esc(p.pos)}</small></b><span class="v num">${p[key].toFixed(1)}</span></button>`).join("")}<p class="pmeta">Rank among all players this week.</p></div>` : "";
-  const rows = all.slice(0, 40).map((p, i) => `<button class="lrow${isMine(p.team) ? " mine" : ""}" data-act="player" data-id="${esc(p.id)}"><span class="r">${i + 1}</span>${headshot(p.id, p.name, p.team)}<div class="pl"><div class="txt"><b>${esc(p.name)}</b><span>${esc(abbr(p.team))} · ${esc(p.pos)} · ${esc(line(p))}</span></div></div><span class="v num">${p[key].toFixed(1)}</span></button>`);
+  const rows = all.slice(0, 40).map((p, i) => `<button class="lrow${isMine(p.team) ? " mine" : ""}" data-act="player" data-id="${esc(p.id)}"><span class="r">${i + 1}</span>${headshot(p.id, p.name, p.team)}<div class="pl"><div class="txt"><b>${esc(p.name)}</b><span>${esc(abbr(p.team))} · ${esc(p.pos)} · ${esc(line(p))}</span></div></div><span class="v num fpts ${fantHeat(p.pos, p[key], S.fppr)}">${p[key].toFixed(1)}</span></button>`);
   const half = Math.ceil(rows.length / 2);
   $("#view").innerHTML = head + fpinHTML + (rows.length ? panes(`<div class="llist">${rows.slice(0, half).join("")}</div>`, `<div class="llist">${rows.slice(half).join("")}</div>`) : `<p class="empty">No games played yet this week.</p>`) +
     `<p class="note">Points worked out from box scores: 1 per 25 passing yards, 4 per passing TD, −2 per interception, 1 per 10 rushing or receiving yards, 6 per rushing or receiving TD, −2 per lost fumble${S.fppr ? ", 1 per catch (PPR)" : ""}. Positions are estimated from how each player was used.</p>`;
@@ -1937,10 +1952,12 @@ function openPlayer(id) {
     A = liveAdjust(id, vals);
     if (split) row = split.stats.map((v, i) => { const k = groupKey(names[i], names); return k && k in A.vals && Math.abs(A.vals[k] - (vals[k] ?? A.vals[k])) > 1e-9 ? `${fmtStat(k, A.vals[k])}${dlt(k, A.delta[k])}` : esc(v); });
     const statTable = split ? `<div class="card"><h3>${esc(st.displayName || "Season")}${A.live ? " " + liveTag : ""}</h3><div class="scroll-x"><table><thead><tr>${(st.labels || []).map(l => `<th>${esc(l)}</th>`).join("")}</tr></thead><tbody><tr>${row.map(v => `<td>${v}</td>`).join("")}</tr>${(st.splits || []).slice(1, 2).map(sp => `<tr class="proj">${sp.stats.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="pmeta">${(st.splits || []).slice(0, 2).map(sp => esc(sp.displayName)).join(" · then ")}${A.live ? " · includes today's game so far" : ""}</p></div>` : "";
+    const gpLog = (() => { const lg2 = peek("athlog-" + id); return lg2 ? logTotals(lg2).n + (BOX[id] && !(lg2.events || {})[BOX[id].gid] ? 1 : 0) : null; })();
+    const tileHeat = s2 => { const k = groupKey(s2.name, names.length ? names : ss.map(x => x.name)); const tot = k && A.vals[k] != null ? A.vals[k] : numOf(s2.value ?? s2.displayValue); return heatRank(s2.rankDisplayValue, s2.name, posGroup(pos), gpLog && tot != null ? tot / gpLog : null); };
     // tiles always show the reconciled totals: ESPN's profile feed can lag its stats feed
     const kpiVal = s2 => { const k = groupKey(s2.name, names.length ? names : ss.map(x => x.name)); return k && k in A.vals ? `${fmtStat(k, A.vals[k])}${dlt(k, A.delta[k])}` : esc(s2.displayValue); };
     const news = ov.rotowire && ov.rotowire.headline ? `<div class="card"><h3>Latest</h3><p style="margin:0">${esc(ov.rotowire.headline)}</p></div>` : "";
-    el.innerHTML = (ss.length ? `<div class="card"><h3>${esc((a.statsSummary || {}).displayName || "This season")}</h3><div class="kpis">${ss.slice(0, 4).map(s => `<div class="kpi"><b class="num">${kpiVal(s)}</b><span>${esc(s.shortDisplayName || s.displayName)}</span>${s.rankDisplayValue ? `<em>${esc(s.rankDisplayValue)} in NFL</em>` : ""}</div>`).join("")}</div></div>` : "") +
+    el.innerHTML = (ss.length ? `<div class="card"><h3>${esc((a.statsSummary || {}).displayName || "This season")}</h3><div class="kpis">${ss.slice(0, 4).map(s => `<div class="kpi ${tileHeat(s)}"><b class="num">${kpiVal(s)}</b><span>${esc(s.shortDisplayName || s.displayName)}</span>${s.rankDisplayValue ? `<em>${esc(s.rankDisplayValue)} in NFL</em>` : ""}</div>`).join("")}</div></div>` : "") +
       news + statTable + `<div class="card"><h3>Bio</h3>${facts.map(([k, v]) => `<div class="srank"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>`;
   } else if (S.plTab === "log") {
     const lg = peek("athlog-" + id);
@@ -1949,7 +1966,7 @@ function openPlayer(id) {
     const evs = stype ? (stype.categories || []).flatMap(c => c.events || []) : [];
     const sched = tid && peek("sched-" + tid);
     if (tid && !sched) teamSchedule(tid).then(() => softRerender()).catch(() => {});
-    const names = lg.names || [], labels = lg.labels || [];
+    const names = lg.names || [], labels = lg.labels || [], PG = posGroup(pos);
     const byWk = {}; for (const e of evs) { const m = (lg.events || {})[e.eventId] || {}; if (m.week) byWk[m.week] = { e, m }; }
     // the latest game, from its box score, when the log hasn't caught up (or it's live)
     const bx = BOX[id], curWk = (D.weeks[D.week - 1] || {}).num;
@@ -1966,15 +1983,15 @@ function openPlayer(id) {
     const rows = [];
     for (let wk = 1; wk <= 18; wk++) {
       const r = byWk[wk];
-      if (r && r.e) { const m = r.m; rows.push(`<tr><td>${wk}</td><td>${esc((m.atVs || "") + " " + ((m.opponent || {}).abbreviation || ""))}</td><td><i class="${esc(m.gameResult || "")}">${esc(m.gameResult || "")}</i> ${esc(m.score || "")}</td>${r.e.stats.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`); }
+      if (r && r.e) { const m = r.m; rows.push(`<tr><td>${wk}</td><td>${esc((m.atVs || "") + " " + ((m.opponent || {}).abbreviation || ""))}</td><td><i class="${esc(m.gameResult || "")}">${esc(m.gameResult || "")}</i> ${esc(m.score || "")}</td>${r.e.stats.map((v, i) => { const c = heat(PG, names[i], v); return `<td${c ? ` class="hc ${c}"` : ""}>${esc(v)}</td>`; }).join("")}</tr>`); }
       else if (r && r.box) { const g = r.box.g, home = g.home.id === tid, me = home ? g.home : g.away, op = home ? g.away : g.home;
-        rows.push(`<tr class="${r.box.live ? "liverow" : ""}"><td>${wk}</td><td>${home ? "vs" : "@"} ${esc(op.abbr)}</td><td>${r.box.live ? liveTag : `<i class="${+me.score > +op.score ? "W" : +me.score < +op.score ? "L" : "T"}">${+me.score > +op.score ? "W" : +me.score < +op.score ? "L" : "T"}</i>`} ${esc(me.score)}-${esc(op.score)}</td>${names.map(n => `<td>${boxCell(r.box, n)}</td>`).join("")}</tr>`); }
+        rows.push(`<tr class="${r.box.live ? "liverow" : ""}"><td>${wk}</td><td>${home ? "vs" : "@"} ${esc(op.abbr)}</td><td>${r.box.live ? liveTag : `<i class="${+me.score > +op.score ? "W" : +me.score < +op.score ? "L" : "T"}">${+me.score > +op.score ? "W" : +me.score < +op.score ? "L" : "T"}</i>`} ${esc(me.score)}-${esc(op.score)}</td>${names.map(n => { const v = boxCell(r.box, n), c = v === "–" ? "" : heat(PG, n, v); return `<td${c ? ` class="hc ${c}"` : ""}>${v}</td>`; }).join("")}</tr>`); }
       else if (wk === bye) rows.push(`<tr class="byerow"><td>${wk}</td><td colspan="${labels.length + 2}">Bye week</td></tr>`);
       else if (fut[wk] && fut[wk].state !== "post") rows.push(`<tr class="futrow"><td>${wk}</td><td>${fut[wk].home ? "vs" : "@"} ${esc(abbr(fut[wk].opp))}</td><td>${esc(fmtShortDay(fut[wk].date))}</td>${labels.map(() => "<td>–</td>").join("")}</tr>`);
       else if (fut[wk]) rows.push(`<tr class="futrow"><td>${wk}</td><td>${fut[wk].home ? "vs" : "@"} ${esc(abbr(fut[wk].opp))}</td><td>Did not play</td>${labels.map(() => "<td>–</td>").join("")}</tr>`);
       else rows.push(`<tr class="futrow"><td>${wk}</td><td>–</td><td></td>${labels.map(() => "<td>–</td>").join("")}</tr>`);
     }
-    el.innerHTML = `<div class="card"><h3>${esc(stype ? stype.displayName : D.season + " Regular Season")}${bx && bx.live ? " " + liveTag : ""}</h3><div class="scroll-x"><table class="glog"><thead><tr><th>WK</th><th>OPP</th><th>RES</th>${labels.map(l => `<th>${esc(l)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>${bx && !(lg.events || {})[bx.gid] ? `<p class="pmeta">Week ${curWk} comes from the box score${bx.live ? " and updates live" : " until ESPN adds it to the game log"}.</p>` : ""}</div>`;
+    el.innerHTML = `<div class="card"><h3>${esc(stype ? stype.displayName : D.season + " Regular Season")}${bx && bx.live ? " " + liveTag : ""}</h3><div class="scroll-x"><table class="glog${heatOn() ? " heat" : ""}"><thead><tr><th>WK</th><th>OPP</th><th>RES</th>${labels.map(l => `<th>${esc(l)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>${bx && !(lg.events || {})[bx.gid] ? `<p class="pmeta">Week ${curWk} comes from the box score${bx.live ? " and updates live" : " until ESPN adds it to the game log"}.</p>` : ""}</div>`;
   } else {
     const cs = peek("athstats-" + id);
     if (!cs) { el.innerHTML = spinner(); cached("athstats-" + id, 60 * 60e3, () => getJSON(`${WAPI}/athletes/${id}/stats`)).then(() => openPlayer(id)).catch(() => { el.innerHTML = `<p class="empty">No career stats available.</p>`; }); return; }
@@ -2106,7 +2123,8 @@ function openSettings() {
       ${tog("sound", "Sound when a score changes", !!PREF.sound, "Plays while the app is open.")}</div>
     <div class="card"><h3>Content</h3>
       ${sel("startTab", "Open the app on", [["scores", "Scores"], ["standings", "Standings"], ["playoffs", "Playoffs"], ["stats", "Stats"], ["news", "News"], ["myteam", "My team's page"]], PREF.startTab || "scores")}
-      ${tog("odds", "Show betting lines and odds", PREF.odds !== false)}</div>
+      ${tog("odds", "Show betting lines and odds", PREF.odds !== false)}
+      ${tog("heat", "Color-code stats", PREF.heat !== false, "Green very good, yellow okay, red poor, in game logs, box scores, season stats, fantasy points and team ranks.")}</div>
     <div class="card"><h3>Data</h3><button class="cal" data-act="resetpicks">Clear predictor picks</button><button class="cal danger" data-act="resetall">Reset all settings</button>
       <p class="pmeta" style="margin-top:10px">Sideline is a personal, unofficial app. Scores, stats, logos, photos and stories load live from ESPN. Not affiliated with the NFL or ESPN.</p></div></div>`;
   sh.scrollTop = keepY;
@@ -2380,6 +2398,56 @@ function renderPower() {
     panes(`<div class="card plist">${ids.slice(0, half).map(row).join("")}</div>`, `<div class="card plist">${ids.slice(half).map(row).join("")}</div>`) +
     `<p class="note">Tap a team to see how each source ranks it. OFF and DEF are opponent-adjusted points scored and allowed.</p>`;
 }
+
+
+/* ---------- stat colors: green very good, yellow okay, red poor ----------
+   Single-game cutoffs per position, set at roughly the top and bottom quarter of
+   starters' games. [green-at, yellow-at, rule]: "inv" lower is better, "nz" zero stays
+   neutral (not expected of that player), "soft" a bonus that never turns red
+   (a quarterback's or receiver's rushing), "bad" any is bad and zero is neutral. */
+const HEAT = {
+  QB: { completions: [24, 18], passingAttempts: [36, 28], passingYards: [275, 200], completionPct: [68, 60], yardsPerPassAttempt: [8, 6.5], passingTouchdowns: [2, 1], interceptions: [0, 1, "inv"], sacks: [1, 3, "inv"], QBRating: [100, 80], adjQBR: [65, 45], longPassing: [40, 25],
+    rushingAttempts: [6, 4, "soft"], rushingYards: [30, 15, "soft"], yardsPerRushAttempt: [5, 4, "soft"], rushingTouchdowns: [1, 1, "nz"], longRushing: [15, 10, "soft"] },
+  RB: { rushingAttempts: [17, 10], rushingYards: [80, 45], yardsPerRushAttempt: [4.8, 3.8], rushingTouchdowns: [1, 1, "nz"], longRushing: [20, 10],
+    receptions: [4, 2, "nz"], receivingTargets: [5, 3, "nz"], receivingYards: [40, 15, "nz"], yardsPerReception: [10, 6, "nz"], receivingTouchdowns: [1, 1, "nz"], longReception: [20, 10, "nz"] },
+  WR: { receptions: [6, 4], receivingTargets: [8, 5], receivingYards: [80, 45], yardsPerReception: [14, 10], receivingTouchdowns: [1, 1, "nz"], longReception: [30, 15],
+    rushingAttempts: [2, 1, "soft"], rushingYards: [15, 5, "soft"], yardsPerRushAttempt: [8, 4, "soft"], longRushing: [12, 5, "soft"], rushingTouchdowns: [1, 1, "nz"] },
+  TE: { receptions: [5, 3], receivingTargets: [6, 4], receivingYards: [55, 30], yardsPerReception: [12, 8], receivingTouchdowns: [1, 1, "nz"], longReception: [25, 12] },
+  DEF: { totalTackles: [8, 4], soloTackles: [5, 3], sacks: [1, .5, "nz"], tacklesForLoss: [1, 1, "nz"], passesDefended: [1, 1, "nz"], QBHits: [1, 1, "nz"], interceptions: [1, 1, "nz"] },
+  ALL: { fumbles: [0, 0, "bad"], fumblesLost: [0, 0, "bad"] }
+};
+/* season stats where fewer is better are graded per game, not by ESPN's rank (which counts most-first) */
+const HEAT_SEASON_BAD = { QB: { interceptions: [.5, .9], sacks: [1.8, 2.8], fumblesLost: [.15, .35] }, ALL: { fumblesLost: [.1, .25], fumbles: [.15, .35] } };
+const posGroup = pos => { pos = String(pos || "").toUpperCase(); return pos === "QB" ? "QB" : /^(RB|FB|HB)$/.test(pos) ? "RB" : pos === "WR" ? "WR" : pos === "TE" ? "TE" : /^(LB|OLB|ILB|MLB|DE|DT|DL|NT|EDGE|CB|S|FS|SS|DB)$/.test(pos) ? "DEF" : null; };
+const heatOn = () => PREF.heat !== false;
+function heat(pg, name, v) {
+  if (!heatOn() || !pg) return "";
+  const spec = (HEAT[pg] || {})[name] || HEAT.ALL[name];
+  const x = typeof v === "number" ? v : numOf(String(v ?? "").split(/[-/]/)[0]);
+  if (!spec || x == null) return "";
+  const [g, y, rule] = spec;
+  if ((rule === "nz" || rule === "bad") && x === 0) return "h-n";
+  if (rule === "bad") return "h-r";
+  if (rule === "inv") return x <= g ? "h-g" : x <= y ? "h-y" : "h-r";
+  if (rule === "soft") return x >= g ? "h-g" : x >= y ? "h-y" : "h-n";      // a bonus, never a penalty
+  return x >= g ? "h-g" : x >= y ? "h-y" : "h-r";
+}
+function heatRank(rank, name, pg, perGame) {
+  if (!heatOn()) return "";
+  const bad = (HEAT_SEASON_BAD[pg] || {})[name] || HEAT_SEASON_BAD.ALL[name];
+  if (bad) { if (perGame == null) return ""; return perGame <= bad[0] ? "h-g" : perGame <= bad[1] ? "h-y" : "h-r"; }
+  const r = numOf(String(rank || "").replace(/\D+/g, " ").trim().split(" ")[0]); if (!r) return "";
+  return r <= 8 ? "h-g" : r <= 20 ? "h-y" : "h-r";
+}
+const BOXNAME = {
+  passing: { YDS: "passingYards", AVG: "yardsPerPassAttempt", TD: "passingTouchdowns", INT: "interceptions", SACKS: "sacks", QBR: "adjQBR", RTG: "QBRating" },
+  rushing: { CAR: "rushingAttempts", YDS: "rushingYards", AVG: "yardsPerRushAttempt", TD: "rushingTouchdowns", LONG: "longRushing" },
+  receiving: { REC: "receptions", YDS: "receivingYards", AVG: "yardsPerReception", TD: "receivingTouchdowns", LONG: "longReception", TGTS: "receivingTargets" },
+  defensive: { TOT: "totalTackles", SOLO: "soloTackles", SACKS: "sacks", TFL: "tacklesForLoss", PD: "passesDefended", "QB HTS": "QBHits" },
+  interceptions: { INT: "interceptions" }
+};
+const FANT = { QB: [[22, 14], [22, 14]], RB: [[18, 9], [15, 7]], "WR/TE": [[16, 8], [12, 6]] };
+const fantHeat = (pos, pts, ppr) => { if (!heatOn() || !FANT[pos]) return ""; const [g, y] = FANT[pos][ppr ? 0 : 1]; return pts >= g ? "h-g" : pts >= y ? "h-y" : "h-r"; };
 
 /* read-only hook for automated checks */
 window.__sideline = { playoffPicture: (...a) => playoffPicture(...a), actualWinner, seasonGames: () => seasonGames(), abbr: id => abbr(id), get D() { return D; } };
