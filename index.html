@@ -208,7 +208,7 @@ th:first-child,td:first-child{text-align:left}
 /* tab bar */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
-.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);height:var(--tab-h)}
+.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);height:var(--tab-h)}
 .tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:var(--faint);
   font-family:var(--display);font-weight:600;font-size:12.5px;letter-spacing:.05em;text-transform:uppercase}
 .tabs a svg{width:24px;height:24px}
@@ -839,12 +839,12 @@ body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!importa
 @media (min-width:600px){ #view.duo>:not(.pane):not(.chips){margin-left:16px;margin-right:16px} }
 
 /* ===== open Duo: nothing straddles the fold =====
-   tabs split three and three (a Pick'em tab joins on wide screens), the predictor's summary strip and
+   tabs split three and three, the predictor's summary strip and
    AI sim sit one per screen, and its view switch stays on the left screen with the picks it controls */
-.tabs a.wideonly{display:none}
+@media (max-width:440px){.tabs a{font-size:11.5px;letter-spacing:.01em;padding:0 2px}}
+@media (max-width:360px){.tabs a{font-size:10.5px;letter-spacing:0}}
 @media (min-width:600px){
   .tabs .in{max-width:none;grid-template-columns:repeat(3,calc(var(--pane-l) / 3)) var(--hinge) repeat(3,1fr)}
-  .tabs a.wideonly{display:flex}
   .tabs .in a:nth-child(n+4){grid-column:auto} .tabs .in a:nth-child(4){grid-column:5}
   #view.duo>button{width:auto}
   #view.duo>.yt:has(+.aibtn){grid-column:1}
@@ -1032,7 +1032,7 @@ body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!importa
     <a href="#playoffs" data-tab="playoffs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 4M17 6h2.5a2.5 2.5 0 0 1-2.6 4M12 14v3M8.5 20h7M10 17h4"/></svg>Playoffs</a>
     <a href="#stats" data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-3.5 3.8-5.5 7-5.5s6 2 7 5.5"/></svg>Stats</a>
     <a href="#news" data-tab="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>News</a>
-    <a href="#pickem" data-tab="pickem" class="wideonly"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 9l2 2 4-4M8 16h8"/></svg>Pick'em</a>
+    <a href="#pickem" data-tab="pickem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 9l2 2 4-4M8 16h8"/></svg>Pick'em</a>
   </div>
 </nav>
 
@@ -1133,7 +1133,7 @@ function openDetail(kind, id) {
   else if (kind === "player") openPlayer(id);
   else if (kind === "settings") openSettings();
   else if (kind === "search") openSearch();
-  else if (kind === "pickem") openPickem();
+  else if (kind === "pickem") { openPickem(); document.querySelectorAll(".tabs a").forEach(a => a.dataset.tab === "pickem" ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")); }
   else if (kind === "hub") openHub();
   else if (kind === "tcompare") { const mm = location.hash.match(/tcmp-(\d+)-(\d+)/); if (mm) openTeamCompare(mm[1], mm[2]); }
   else if (kind === "compare") { const mm = location.hash.match(/compare-(\d+)-(\d+)/); if (mm) openCompare(mm[1], mm[2]); }
@@ -4369,7 +4369,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "480a7640d1c6";   // set by make_web.py
+const BUILD = "2c6dce07e0ed";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();

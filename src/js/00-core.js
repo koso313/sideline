@@ -94,7 +94,7 @@ function openDetail(kind, id) {
   else if (kind === "player") openPlayer(id);
   else if (kind === "settings") openSettings();
   else if (kind === "search") openSearch();
-  else if (kind === "pickem") openPickem();
+  else if (kind === "pickem") { openPickem(); document.querySelectorAll(".tabs a").forEach(a => a.dataset.tab === "pickem" ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")); }
   else if (kind === "hub") openHub();
   else if (kind === "tcompare") { const mm = location.hash.match(/tcmp-(\d+)-(\d+)/); if (mm) openTeamCompare(mm[1], mm[2]); }
   else if (kind === "compare") { const mm = location.hash.match(/compare-(\d+)-(\d+)/); if (mm) openCompare(mm[1], mm[2]); }
