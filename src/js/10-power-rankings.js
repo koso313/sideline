@@ -1,8 +1,7 @@
 /* =====================================================================
-   POWER RANKINGS: a blended index, recomputed after every week
-   Sources: ESPN FPI · schedule-adjusted scoring margin · record ·
-   strength of record (ESPN) · last-4-games form. Offense/defense ranks
-   come from opponent-adjusted points scored and allowed.
+   RANKING HELPERS: ESPN FPI, an opponent-adjusted margin model (used by the
+   team ratings and the "compare with other rankings" table) and the
+   rank-by-week chart. Power rankings were merged into Team rankings.
    ===================================================================== */
 S.stView = S.stView || "div";
 async function loadFPI() {
@@ -40,32 +39,8 @@ function powerModel(games, uptoWeek) {
 }
 const zs = (ids, f) => { const v = ids.map(f), m = v.reduce((a, b) => a + b, 0) / v.length, sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length) || 1; const o = {}; ids.forEach((id, i) => o[id] = (v[i] - m) / sd); return o; };
 const rankBy = (ids, score, asc) => { const s = [...ids].sort((a, b) => asc ? score[a] - score[b] : score[b] - score[a]); const r = {}; s.forEach((id, i) => r[id] = i + 1); return r; };
-function powerRankings(games, fpi) {
-  const ids = Object.keys(D.teams);
-  const lastWk = Math.max(0, ...games.filter(g => g.state === "post").map(g => g.wk));
-  const hist = {}; ids.forEach(id => hist[id] = []);
-  let cur = null;
-  for (let w = 1; w <= lastWk; w++) {
-    const M = powerModel(games, w);
-    const zS = zs(ids, id => M[id].srs), zP = zs(ids, id => M[id].pct), zF = zs(ids, id => M[id].form);
-    const isNow = w === lastWk && fpi;
-    const zFpi = isNow ? zs(ids, id => (fpi[id] || {}).fpi || 0) : null, zSor = isNow ? zs(ids, id => -((fpi[id] || {}).sor || 16)) : null;
-    const score = {};
-    ids.forEach(id => score[id] = isNow ? .35 * zS[id] + .25 * zFpi[id] + .15 * zP[id] + .15 * zF[id] + .10 * zSor[id] : .5 * zS[id] + .25 * zP[id] + .25 * zF[id]);
-    const rk = rankBy(ids, score);
-    ids.forEach(id => hist[id].push(rk[id]));
-    if (w === lastWk) cur = { M, score, rk, src: { srs: rankBy(ids, Object.fromEntries(ids.map(i => [i, M[i].srs]))), rec: rankBy(ids, Object.fromEntries(ids.map(i => [i, M[i].pct + M[i].srs / 1000]))), form: rankBy(ids, Object.fromEntries(ids.map(i => [i, M[i].form]))), fpi: fpi ? rankBy(ids, Object.fromEntries(ids.map(i => [i, (fpi[i] || {}).fpi || -99]))) : null, sor: fpi ? Object.fromEntries(ids.map(i => [i, (fpi[i] || {}).sor])) : null, off: rankBy(ids, Object.fromEntries(ids.map(i => [i, M[i].off]))), def: rankBy(ids, Object.fromEntries(ids.map(i => [i, M[i].def]))) } };
-  }
-  return { cur, hist, lastWk };
-}
-function spark(arr) {
-  if (arr.length < 2) return "";
-  const W = 64, H = 22, x = i => (i / (arr.length - 1)) * (W - 4) + 2, y = r => 2 + (r - 1) / 31 * (H - 4);
-  const last = arr[arr.length - 1];
-  return `<svg class="spk" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M${arr.map((r, i) => x(i).toFixed(1) + "," + y(r).toFixed(1)).join("L")}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="${x(arr.length - 1)}" cy="${y(last)}" r="2.4" fill="currentColor"/></svg>`;
-}
 function bumpChart(P, focus) {
-  const W = 600, Hh = 260, pl = 30, pr = 56, pt = 12, pb = 24, n = P.lastWk;
+  const W = 600, Hh = 260, pl = 34, pr = 84, pt = 12, pb = 24, n = P.lastWk;
   if (n < 2) return "";
   const x = w => pl + (w - 1) / (n - 1) * (W - pl - pr), y = r => pt + (r - 1) / 31 * (Hh - pt - pb);
   const grid = [1, 8, 16, 24, 32].map(r => `<line x1="${pl}" x2="${W - pr}" y1="${y(r)}" y2="${y(r)}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${pl - 6}" y="${y(r) + 4}" text-anchor="end">${r}</text>`).join("");
@@ -73,33 +48,3 @@ function bumpChart(P, focus) {
   const lines = focus.map(id => { const h = P.hist[id]; return `<path d="M${h.map((r, i) => x(i + 1).toFixed(1) + "," + y(r).toFixed(1)).join("L")}" fill="none" stroke="${tcolor(id)}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x(n)}" cy="${y(h[n - 1])}" r="4.5" fill="${tcolor(id)}" stroke="var(--surface)" stroke-width="2"/><text x="${x(n) + 9}" y="${y(h[n - 1]) + 4}" font-weight="700" style="fill:var(--ink)">${esc(abbr(id))} ${h[n - 1]}</text>`; }).join("");
   return `<svg viewBox="0 0 ${W} ${Hh}" class="bump" role="img" aria-label="Power ranking by week for ${esc(focus.map(abbr).join(", "))}">${grid}${xt}${lines}</svg>`;
 }
-function renderPower() {
-  if (!D.live) { $("#view").innerHTML = liveOnly("Power rankings"); return; }
-  const loaded = D.weeks.filter(w => w.type === 2).every(w => w.games);
-  const fpi = peek("fpi");
-  if (!loaded || fpi === undefined) {
-    $("#view").innerHTML = spinner("Building power rankings…");
-    Promise.all([ensureSeason(), loadFPI().catch(() => null)]).then(() => { if ($("#view").dataset.tab === "standings" && S.stView === "power") rerender(); });
-    return;
-  }
-  const P = powerRankings(seasonGames(), fpi);
-  if (!P.cur) { $("#view").innerHTML = `<p class="empty">Power rankings start after Week 1.</p>`; return; }
-  const ids = Object.keys(D.teams).sort((a, b) => P.cur.rk[a] - P.cur.rk[b]);
-  const focus = (PREF.my.length ? PREF.my : ids.slice(0, 3)).filter(id => P.hist[id]);
-  const src = P.cur.src;
-  const row = id => {
-    const h = P.hist[id], now = h[h.length - 1], prev = h[h.length - 2], mv = prev ? prev - now : 0, M = P.cur.M[id];
-    const chips = [["ESPN FPI", src.fpi && src.fpi[id]], ["Adj. margin", src.srs[id]], ["Record", src.rec[id]], ["Last 4", src.form[id]], ["Str. of record", src.sor && src.sor[id]]].filter(c => c[1]);
-    return `<details class="prow2${isMine(id) ? " mine" : ""}"><summary><span class="sn">${now}</span><span class="mv2 ${mv > 0 ? "up" : mv < 0 ? "dn" : ""}">${mv > 0 ? "▲" + mv : mv < 0 ? "▼" + -mv : "–"}</span>${logo(id)}<div class="txt"><b>${esc(tName(id))}</b><span>${recStr(M)} · <em>OFF ${ordinal(src.off[id])}</em> · <em>DEF ${ordinal(src.def[id])}</em></span></div><span class="spkw" style="color:${tcolor(id)}">${spark(h)}</span></summary>
-      <div class="srcs"><div class="qh" style="margin-top:2px">How the sources rank them</div><div class="srcg">${chips.map(([l, r]) => `<div><b>${ordinal(r)}</b><span>${l}</span></div>`).join("")}</div>
-      <p class="pmeta">Offense ${M.off >= 0 ? "+" : ""}${M.off.toFixed(1)} and defense ${M.def >= 0 ? "+" : ""}${M.def.toFixed(1)} points per game vs. an average team, adjusted for opponents.</p>${tbtn(id, "Open team page →")}</div></details>`;
-  };
-  const half = Math.ceil(ids.length / 2);
-  $("#view").innerHTML = `<div class="card"><h3>Power rankings · after Week ${P.lastWk}</h3>
-      <p class="pmeta">A blended index from five sources: ESPN's Football Power Index (25%), each team's scoring margin adjusted for strength of schedule (35%), record (15%), form over the last four games (15%) and ESPN's strength of record (10%). Earlier weeks use the margin, record and form only. Recomputed after every game.</p>
-      ${bumpChart(P, focus)}<div class="bleg">${focus.map(id => `<span><i style="background:${tcolor(id)}"></i>${esc(tName(id))}</span>`).join("")}</div></div>` +
-    panes(`<div class="card plist">${ids.slice(0, half).map(row).join("")}</div>`, `<div class="card plist">${ids.slice(half).map(row).join("")}</div>`) +
-    `<p class="note">Tap a team to see how each source ranks it. OFF and DEF are opponent-adjusted points scored and allowed.</p>`;
-}
-
-

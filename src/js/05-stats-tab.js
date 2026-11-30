@@ -116,7 +116,10 @@ function renderPlayersStats() {
     adjTop = adj[0];
     const rows = adj.filter(r => (!S.pteam || r.team === S.pteam) && (!S.ppos || r.pos === S.ppos || (S.ppos === "S" && /^(S|FS|SS)$/.test(r.pos)) || (S.ppos === "DE" && /^(DE|EDGE)$/.test(r.pos))));
     const nLive = adj.filter(r => r.A.live).length;
-    const minePin = PREF.my.length && !S.pteam ? adj.map((r, i) => [r, i]).filter(([r]) => isMine(r.team)).slice(0, 6) : [];
+    // your team's players with real volume at this stat (no trick-play passes by a punter)
+    const POS = { passing: /^QB$/, rushing: /^(RB|FB|HB|QB|WR)$/, receiving: /^(WR|TE|RB|FB|HB)$/ }, lead = adj[0] ? adj[0].A.vals[mk] || 0 : 0;
+    const volume = r => { const v = r.A.vals[mk] || 0; if (POS[g0] && !POS[g0].test(r.pos)) return false; if (s.k === "rating") return (r.A.vals["passing.passingAttempts"] || 0) >= 50; return v > 0 && v >= lead * .12; };
+    const minePin = PREF.my.length && !S.pteam ? adj.map((r, i) => [r, i]).filter(([r]) => isMine(r.team) && volume(r)).slice(0, 6) : [];
     const pinHTML = minePin.length ? `<div class="card yt"><h3>${PREF.my.length > 1 ? "Your teams" : "Your team"}</h3>${minePin.map(([r, i]) => `<button class="ytrow" data-act="player" data-id="${esc(r.id)}"><span class="sn">${i + 1}</span>${headshot(r.id, r.name, r.team)}<b>${esc(r.name)}${r.A.live ? " " + liveTag : ""}</b><span class="v num">${fmtStat(mk, r.A.vals[mk])}${dlt(mk, r.A.delta[mk])}</span></button>`).join("")}<p class="pmeta">League rank in ${esc(s.label.toLowerCase())}.</p></div>` : (PREF.my.length && !S.pteam ? `<p class="pmeta">None of your teams' players are in the top 100 here.</p>` : "");
     body = pinHTML + (nLive ? `<p class="pmeta">${liveTag} ${nLive} player${nLive > 1 ? "s" : ""} on this list ${nLive > 1 ? "are" : "is"} playing now. Their totals include today's game so far.</p>` : "") +
       (rows.length ? `<div class="llist">${rows.slice(0, 50).map((r, i) => { const A = r.A;
@@ -130,11 +133,42 @@ function renderPlayersStats() {
   centerChipIn();
 }
 function centerChipIn() { const r = document.querySelector("#view .chips.inview"); if (r) centerChip(r); }
+/* advanced team stats from the weekly nflverse file (optional: the chips only show when it's there) */
+const e3 = v => (v > 0 ? "+" : "") + v.toFixed(3), pc1 = v => (v * 100).toFixed(1) + "%";
+const ADV = [
+  { k: "epaO", label: "EPA per play", side: "off", key: "epa", fmt: e3, help: "Expected points added per play: how much each snap moves the offense toward scoring, compared with an average play." },
+  { k: "epaD", label: "EPA per play allowed", side: "def", key: "epa", fmt: e3, low: true, help: "The same for the defense: lower is better." },
+  { k: "srO", label: "Success rate", side: "off", key: "sr", fmt: pc1, help: "Share of plays that gain positive expected points." },
+  { k: "srD", label: "Success rate allowed", side: "def", key: "sr", fmt: pc1, low: true, help: "Share of opponents' plays that succeed: lower is better." },
+  { k: "passO", label: "Pass EPA per play", side: "off", key: "pass", fmt: e3, help: "EPA per dropback." },
+  { k: "rushO", label: "Rush EPA per play", side: "off", key: "rush", fmt: e3, help: "EPA per designed run." },
+  { k: "pressD", label: "Pressure rate (defense)", side: "def", key: "press", fmt: pc1, help: "Share of opponents' dropbacks that end in a sack or a hit on the quarterback." },
+  { k: "pressO", label: "Pressure rate allowed", side: "off", key: "press", fmt: pc1, low: true, help: "Share of the offense's dropbacks with a sack or quarterback hit: lower is better." }
+];
+function renderAdvRankings(s, chips) {
+  const d = nflverseFor(0);
+  if (!d) { $("#view").innerHTML = chips + `<p class="empty">Advanced stats aren't available right now.</p>`; return; }
+  const val = id => { const t = d.teams[id]; return t && t[s.side] && isFinite(+t[s.side][s.key]) ? +t[s.side][s.key] : null; };
+  const ids = Object.keys(D.teams).filter(id => val(id) != null).sort((a, b) => s.low ? val(a) - val(b) : val(b) - val(a));
+  const ranks = {}; ids.forEach((id, i) => ranks[id] = i + 1);
+  const vals = ids.map(val), lo = Math.min(...vals), hi = Math.max(...vals);
+  const w = id => Math.max(4, (s.low ? hi - val(id) : val(id) - lo) / ((hi - lo) || 1) * 100).toFixed(1);
+  const row = id => `<button class="trank${isMine(id) ? " mine" : ""}" data-act="team" data-id="${esc(id)}"><span class="r">${ranks[id]}</span>${logo(id)}<b class="nmrow"><span class="nmt">${esc(tName(id))}</span></b><span class="tbar"><i style="width:${w(id)}%;background:${tcolor(id)}"></i></span><span class="v num">${esc(s.fmt(val(id)))}</span></button>`;
+  const half = Math.ceil(ids.length / 2);
+  const ytr = PREF.my.filter(id => ranks[id]).map(id => `<div class="ytrow">${tbtn(id, `${logo(id)}<b>${esc(tName(id))}</b>`)}<span class="v num">${esc(s.fmt(val(id)))}</span>${rankChip(ranks[id])}</div>`).join("");
+  $("#view").innerHTML = chips + (ytr ? `<div class="card yt"><h3>${PREF.my.length > 1 ? "Your teams" : "Your team"} · ${esc(s.label)}</h3>${ytr}</div>` : "") + `<h2 class="sect-h">${esc(s.label)} · ${s.low ? "lowest first" : "highest first"}</h2><p class="pmeta">${esc(s.help)} Through Week ${esc(d.week)}, from nflverse play-by-play (CC BY 4.0).</p>` + panes(`<div class="card tlist">${ids.slice(0, half).map(row).join("")}</div>`, `<div class="card tlist">${ids.slice(half).map(row).join("")}</div>`);
+  centerChipIn();
+}
 function renderTeamRankings() {
   const bt = peek("byteam");
   S.tstat = S.tstat || "pts";
-  const s = TSTAT.find(x => x.k === S.tstat) || TSTAT[0];
-  const chips = `<div class="chips inview">${TSTAT.map(x => `<button class="chip" data-act="tstat" data-id="${x.k}" aria-pressed="${x.k === s.k}">${esc(x.label)}</button>`).join("")}</div>`;
+  if (peek("nfv") === undefined && D.live) loadNflverse().then(() => { if (S.stSeg === "teams") rerender(); }).catch(() => {});
+  const hasAdv = D.live && !!nflverseFor(0);
+  const all = hasAdv ? [...TSTAT, ...ADV] : TSTAT;
+  const s = all.find(x => x.k === S.tstat) || TSTAT[0];
+  const chip = x => `<button class="chip" data-act="tstat" data-id="${x.k}" aria-pressed="${x.k === s.k}">${esc(x.label)}</button>`;
+  const chips = `<div class="chips inview">${TSTAT.map(chip).join("")}${hasAdv ? `<span class="chipsep">Advanced</span>${ADV.map(chip).join("")}` : ""}</div>`;
+  if (ADV.includes(s)) return renderAdvRankings(s, chips);
   if (!bt) { $("#view").innerHTML = chips + spinner(); ensureByTeam().then(() => { if (S.stSeg === "teams") rerender(); }).catch(() => { $("#view").innerHTML = `<p class="empty">Couldn't load team stats.</p>`; }); return; }
   needTeamBoxes(); BOX = boxLines();
   const TL = teamLiveAdjust(bt), B = TL.bt;

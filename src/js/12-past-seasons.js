@@ -98,20 +98,20 @@ function openCompare(a, b) {
 }
 
 /* read-only hook for automated checks */
-window.__sideline = { ovr: () => computeOVR(), pages: () => PAGESTATE, playoffPicture: (...a) => playoffPicture(...a), actualWinner, seasonGames: () => seasonGames(), abbr: id => abbr(id), get D() { return D; } };
+window.__sideline = { ovr: () => computeOVR(), clinch: () => { CLINCH.key = ""; return clinchScenarios(); }, pages: () => PAGESTATE, playoffPicture: (...a) => playoffPicture(...a), actualWinner, seasonGames: () => seasonGames(), abbr: id => abbr(id), get D() { return D; } };
 let searchTimer = null;
 function openSearch() {
   const sh = showSheet("search");
   const mode = S.cmpFor ? "cmp" : "all";
   if (!sh.querySelector("#q") || sh.dataset.mode !== mode) {
     sh.dataset.mode = mode;
-    sh.innerHTML = sheetBar(S.cmpFor ? "Compare with…" : "Search") + `<div class="wrap"><div class="card">${S.cmpFor ? `<p class="pmeta">Pick the player to compare.</p>` : ""}<input id="q" class="q" type="search" placeholder="${S.cmpFor ? "Search players" : "Search players and teams"}" autocomplete="off" enterkeyhint="search"><div id="sres"></div></div></div>`;
+    sh.innerHTML = sheetBar(S.cmpFor ? "Compare with…" : "Search") + `<div class="wrap"><div class="card">${S.cmpFor ? `<p class="pmeta">Pick the player to compare.</p>` : ""}<input id="q" class="q" type="search" placeholder="${S.cmpFor ? "Search players" : "Search players and teams"}" autocomplete="off" enterkeyhint="search"><div id="sres">${S.cmpFor ? "" : searchHome()}</div></div></div>`;
     setTimeout(() => { const q = $("#q"); if (q) q.focus(); }, 60);
   }
 }
 async function runSearch(q) {
   const el = $("#sres"); if (!el) return;
-  q = q.trim(); if (!q) { el.innerHTML = ""; return; }
+  q = q.trim(); if (!q) { el.innerHTML = S.cmpFor ? "" : searchHome(); return; }
   const ql = q.toLowerCase();
   const teams = S.cmpFor ? [] : Object.keys(D.teams).filter(id => { const t = D.teams[id]; return [t.full, t.name, t.abbr, t.loc].some(x => String(x || "").toLowerCase().includes(ql)); });
   const tHTML = teams.map(id => `<button class="prow" data-act="team" data-id="${esc(id)}">${logo(id)}<div class="txt"><b>${esc(D.teams[id].full || tName(id))}</b><span>Team</span></div></button>`).join("");

@@ -61,21 +61,23 @@ function openSettings() {
       <p class="pmeta" style="margin-top:8px">Auto follows your iPhone's Light/Dark setting.</p>
       ${tog("teamBars", "Team colors in title bars", PREF.teamBars !== false, "Team, player and game screens use the team's primary and secondary colors.")}
       ${tog("h24", "24-hour clock", !!PREF.h24)}</div>
-    <div class="card"><h3>Favorite teams</h3><p class="pmeta">Your teams' games show first, and they're pinned and highlighted in Stats, Playoffs and the Draft.</p>${teams}</div>
+    <div class="card"><h3>Favorite teams${PREF.my.length && !S.favEdit ? `<button class="linkbtn" data-act="favedit" style="float:right">Edit</button>` : ""}</h3><p class="pmeta">Your teams' games show first, and they're pinned and highlighted in Stats, Playoffs and the Draft. The first one is your My Team page.</p>
+      ${PREF.my.length && !S.favEdit ? `<div class="favs">${PREF.my.filter(id => D.teams[id]).map(id => `<button class="tpick on" data-act="hub" data-id="${esc(id)}">${logo(id)}<span>${esc(tName(id))}</span></button>`).join("")}</div>` : `${teams}${PREF.my.length ? `<button class="cal" data-act="favedit">Done</button>` : ""}`}</div>
     <div class="card"><h3>Live games</h3>
       ${sel("refresh", "Refresh during games", [[10, "Every 10 seconds"], [15, "Every 15 seconds"], [30, "Every 30 seconds"], [60, "Every minute (saves data)"]], PREF.refresh || 15)}
       ${tog("flash", "Flash a game when someone scores", PREF.flash !== false)}
       ${tog("sound", "Sound when a score changes", !!PREF.sound, "Plays while the app is open.")}</div>
     ${pushCard(tog)}
     <div class="card"><h3>Content</h3>
-      ${sel("startTab", "Open the app on", [["scores", "Scores"], ["standings", "Standings"], ["playoffs", "Playoffs"], ["stats", "Stats"], ["news", "News"], ["myteam", "My team's page"]], PREF.startTab || "scores")}
+      ${sel("startTab", "Open the app on", [["scores", "Scores"], ["standings", "Standings"], ["playoffs", "Playoffs"], ["stats", "Stats"], ["news", "News"], ["myteam", "My team"]], PREF.startTab || "scores")}
       ${tog("odds", "Show betting lines and odds", PREF.odds !== false)}
       ${sel("spoil", "Spoiler mode", [["off", "Off"], ["mine", "Hide my teams' scores"], ["all", "Hide all scores"]], PREF.spoil || "off")}
       <p class="pmeta" style="margin:-4px 0 8px">Hides this week's scores, stats and plays on the scoreboard, game screens and team schedules until you tap to reveal. Standings and news can still give results away.</p>
       ${tog("ovrCards", "Show team ratings on the scoreboard", PREF.ovrCards !== false, "Each team's overall rating (62–99) next to its name.")}
-      ${tog("slpick", "Show Sideline's picks on the scoreboard", PREF.slpick !== false, "Each upcoming game shows the team Sideline's ratings favor and its chance to win.")}
+      ${sel("cardInfo", "Upcoming games show", [["pick", "Sideline's pick"], ["line", "Betting line"], ["both", "Both"], ["none", "Neither"]], cardInfo())}
+      <p class="pmeta" style="margin:-4px 0 8px">Sideline's pick is the team its ratings favor and its chance to win. Lines need betting odds turned on.</p>
       ${tog("heat", "Color-code stats", PREF.heat !== false, "Green very good, yellow okay, red poor, in game logs, box scores, season stats, fantasy points and team ranks.")}</div>
-    <div class="card"><h3>Past seasons</h3><p class="pmeta">Browse any season back to 2004: scores, standings, stats, power rankings, team pages and that year's draft.</p>
+    <div class="card"><h3>Past seasons</h3><p class="pmeta">Browse any season back to 2004: scores, standings, stats, team pages and that year's draft.</p>
       <label class="srow2"><span>Season</span><select id="seasonPick">${seasonChoices().map(y => `<option value="${y}" ${y === D.season ? "selected" : ""}>${y}${y === (LIVE_D || D).season ? " (current)" : ""}</option>`).join("")}</select></label></div>
     <div class="card"><h3>Data</h3><button class="cal" data-act="resetpicks">Clear predictor picks</button><button class="cal danger" data-act="resetall">Reset all settings</button>
       <p class="pmeta" style="margin-top:10px">Sideline is a personal, unofficial app. Scores, stats, logos, photos and stories load live from ESPN. Not affiliated with the NFL or ESPN.</p></div></div>`;

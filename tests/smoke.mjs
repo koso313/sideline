@@ -38,7 +38,7 @@ const tap = sel => async () => { await page.waitForSelector(sel, { timeout: 3000
 await screen("Scores", "#scores", "#view [data-game]");
 await screen("Game screen", "#scores", "#gbody .card", tap("#view [data-game]"));
 await screen("Standings", "#standings", "#view table, #view .card");
-await screen("Power rankings", "#standings", ".prow2", tap('[data-act="stview"][data-id="power"]'));
+await screen("Rankings: compare table", "#standings", ".srcs2 summary", tap('[data-act="stview"][data-id="ratings"]'));
 await screen("Team ratings", "#standings", ".rrow", tap('[data-act="stview"][data-id="ratings"]'));
 await screen("Playoff picture", "#playoffs", ".seed-row");
 await screen("Bracket", "#playoffs", ".rbg, .rbconf", tap('[data-act="poseg"][data-id="bracket"]'));
@@ -49,6 +49,9 @@ await screen("News", "#news", ".news");
 await screen("Team page", "#team-26", "#tbody .card");
 await screen("Player page", "#player-3139477", "#sheet .card");
 await screen("Settings", "#settings", "#seasonPick");
+await screen("My team hub", "#hub", "#sheet .hubhead");
+await screen("Search start page", "#search", "#sres .qh, #sres .pmeta");
+await screen("Team rankings: advanced", "#stats", ".trank", tap('[data-act="stseg"][data-id="teams"]'));
 
 // --- the math ---
 try {

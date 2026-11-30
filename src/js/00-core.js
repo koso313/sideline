@@ -59,7 +59,7 @@ function route() {
   if (h === "myteams") h = "settings";
   if (h !== "search") S.cmpFor = null;
   const cm = h.match(/^compare-(\d+)-(\d+)$/);
-  const m = h.match(/^(game|team|player)-(\d+)$/), special = (h === "settings" || h === "search" || h === "pickem") ? h : cm ? "compare" : null;
+  const m = h.match(/^(game|team|player)-(\d+)$/), special = (h === "settings" || h === "search" || h === "pickem" || h === "hub") ? h : cm ? "compare" : null;
   const isDetail = !!(m || special);
   const tab = isDetail ? (S.tab || "scores") : (TABS.includes(h) ? h : "scores");
   const at = S.stack.indexOf("#" + h);
@@ -84,6 +84,7 @@ function route() {
     if (S.sel) openGame(S.sel); else closeSheet();
     markSel();
   } else closeSheet();
+  updateLiveStrip();
 }
 function openDetail(kind, id) {
   if (kind === "game") { openGame(id); markSel(); }
@@ -92,6 +93,7 @@ function openDetail(kind, id) {
   else if (kind === "settings") openSettings();
   else if (kind === "search") openSearch();
   else if (kind === "pickem") openPickem();
+  else if (kind === "hub") openHub();
   else if (kind === "compare") { const mm = location.hash.match(/compare-(\d+)-(\d+)/); if (mm) openCompare(mm[1], mm[2]); }
   S.restoreKey = null;
   if (S.pendingTop != null) { const sh = $("#sheet"), t = S.pendingTop; S.pendingTop = null; sh.scrollTop = t; requestAnimationFrame(() => { sh.scrollTop = t; }); }
@@ -136,7 +138,7 @@ function barStyle(ids) {
   return { cls: " teambar", style: `--barbg:${p1};--barimg:${bg};--barstripe:${stripe}` };
 }
 const sheetBar = (title, ids) => { const b = barStyle(ids); const sh = $("#sheet"); if (sh) { sh.classList.toggle("teambar", !!b.cls); sh.style.cssText = b.style; }
-  return `<div class="sheet-bar${b.cls}"><div class="wrap"><button class="back" data-close><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>${S.stack.length > 1 ? "Back" : "Close"}</button>${b.cls ? `<span class="blogos">${ids.map(id => logo(id)).join("")}</span>` : ""}<span class="t">${esc(title)}</span></div></div>`; };
+  return `<div class="sheet-bar${b.cls}"><div class="wrap"><button class="back" data-close><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>${S.stack.length > 1 ? "Back" : "Close"}</button>${b.cls ? `<span class="blogos">${ids.map(id => logo(id)).join("")}</span>` : ""}<span class="t">${esc(title)}</span></div>${wide() ? "" : liveStripHTML(sh && sh.dataset.game)}</div>`; };
 function renderTab(tab) {
   const v = $("#view"), det = wide() && tab !== "scores" && document.body.classList.contains("duo-detail");
   v.dataset.tab = tab; v.dataset.wide = String(wide()); v.dataset.det = String(det);
@@ -165,6 +167,8 @@ function spoilOn(g, teams) {
   return m === "all" || ids.some(isMine);
 }
 function reveal(id) { const rv = lsJSON(REVKEY, {}), now = Date.now(); for (const k in rv) if (now - rv[k] > 8 * 864e5) delete rv[k]; rv[id] = now; lsPut(REVKEY, rv); }
+/* what an upcoming game's card shows besides time and TV: Sideline's pick, the betting line, both or neither */
+const cardInfo = () => PREF.cardInfo || (PREF.slpick === false ? "line" : "pick");
 function gameCard(g) {
   const live = g.state === "in", post = g.state === "post", pre = g.state === "pre", hide = spoilOn(g);
   const OVC = PREF.ovrCards !== false && D.live && !D.past && !hide ? ovrPeek() : null;
@@ -177,8 +181,8 @@ function gameCard(g) {
   if (hide) meta = `<span class="pill hid">🙈 Score hidden</span><span>${live ? "In progress" : "Played"} · tap the game to reveal</span>`;
   else if (live) meta = `<span class="pill live">${esc(g.detail)}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.down ? `<span class="down${g.redzone ? " rz" : ""}">${esc(g.down)}${g.redzone ? " · Red zone" : ""}</span>` : ""}`;
   else if (post) meta = `<span class="pill">${esc(g.detail)}</span>${g.leaders[0] ? `<span>${esc(g.leaders[0].short || g.leaders[0].name)} ${esc(g.leaders[0].val)}</span>` : ""}`;
-  else { const sp = PREF.slpick !== false && D.live ? slPick(g) : null, my = D.live ? lsJSON(PEKEY(), {})[g.id] : null;
-    meta = `<span class="pill">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.odds && PREF.odds !== false ? `<span class="sep">|</span><span>${esc(g.odds)}${g.ou ? " · O/U " + esc(g.ou) : ""}</span>` : ""}${sp ? `<span class="slp">Sideline: ${esc(abbr(sp.id))} ${Math.round(sp.p * 100)}%</span>` : ""}${my ? `<span class="slp me">You: ${esc(abbr(my))}</span>` : ""}`; }
+  else { const ci = cardInfo(), sp = (ci === "pick" || ci === "both") && D.live ? slPick(g) : null, my = D.live ? lsJSON(PEKEY(), {})[g.id] : null;
+    meta = `<span class="pill">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.odds && PREF.odds !== false && (ci === "line" || ci === "both" || (ci === "pick" && !sp)) ? `<span class="sep">|</span><span>${esc(g.odds)}${g.ou ? " · O/U " + esc(g.ou) : ""}</span>` : ""}${sp ? `<span class="slp">Sideline: ${esc(abbr(sp.id))} ${Math.round(sp.p * 100)}%</span>` : ""}${my ? `<span class="slp me">You: ${esc(abbr(my))}</span>` : ""}`; }
   const fl = !hide && PREF.flash !== false && FLASH.get(g.id) && Date.now() - FLASH.get(g.id) < 9000;
   return `<button class="game${fl ? " flash" : ""}" data-game="${esc(g.id)}" aria-label="${esc(g.away.full)} at ${esc(g.home.full)}">${row(g.away, g.home)}${row(g.home, g.away)}<div class="gmeta">${meta}</div></button>`;
 }
@@ -199,7 +203,7 @@ function renderScores() {
   const live = others.filter(g => g.state === "in");
   const groups = new Map();
   others.filter(g => g.state !== "in").forEach(g => { const k = fmtDay(g.date); groups.set(k, [...(groups.get(k) || []), g]); });
-  let h = pickemCard();
+  let h = `<div class="hubtop">${hubStrip()}${pickemLine()}</div>`;
   if (mineG.length) h += `<h2 class="sect-h">Your teams</h2><div class="grid">${mineG.map(gameCard).join("")}</div>`;
   if (live.length) h += `<h2 class="sect-h" style="color:var(--live)">Live now</h2><div class="grid">${live.map(gameCard).join("")}</div>`;
   for (const [day, gs] of groups) h += `<h2 class="sect-h">${esc(day)}</h2><div class="grid">${gs.map(gameCard).join("")}</div>`;
@@ -277,25 +281,16 @@ function renderGameBody(g, sm) {
     }
     if (g.state === "in" && g.lastPlay && !driveCard(g, sm)) h += `<div class="card"><h3>Last play</h3><div>${esc(g.lastPlay)}</div></div>`;
     if (sm && sm.wp && sm.wp.length > 3) h += `<div class="card wp"><h3>Win probability</h3><div class="wpwrap" id="wpwrap"></div></div>`;
-    if (sm && sm.predictor && g.state === "pre") {
-      const pa = parseFloat(sm.predictor.away) || 0, ph = parseFloat(sm.predictor.home) || 0;
-      h += `<div class="card"><h3>Matchup predictor</h3><div class="split-l num"><span>${esc(A.abbr)} ${pa.toFixed(1)}%</span><span>${esc(H.abbr)} ${ph.toFixed(1)}%</span></div>
-        <div class="split" role="img" aria-label="${esc(A.abbr)} ${pa.toFixed(1)} percent, ${esc(H.abbr)} ${ph.toFixed(1)} percent"><i style="flex:${pa};background:${tcolor(A.id)}"></i><i style="flex:${ph};background:${tcolor(H.id)}"></i></div>
-        <div style="font-size:12.5px;color:var(--muted)">ESPN Football Power Index projection</div></div>`;
-    }
-    h += pickCardGame(g);
+    h += predictionCard(g, sm);
     h += stakesCard(g);
-    if (g.state === "pre") h += bettingCard(g, sm);
     h += leadersBlock(g, sm);
     if (sm && sm.teamStats && sm.teamStats.length === 2 && g.state !== "pre") h += teamStatsBlock(g, sm);
-    h += gameRatingsCard(g);
-    h += matchupCard(g);
+    h += matchupCombined(g);
     h += h2hCard(g);
     if (g.state !== "post") h += injuryCard(g, sm);
     if (sm && sm.last5 && sm.last5.length) {
       h += `<div class="card"><h3>Last five games</h3>${sm.last5.map(t => `<div class="tcell" style="margin:8px 0">${logo(t.id)}<b style="width:3em">${esc(abbr(t.id))}</b><div class="f5">${t.games.map(x => `<span class="${esc(x.res)}" title="${esc(x.at)} ${esc(x.opp)} ${esc(x.score)}">${esc(x.res || "–")}</span>`).join("")}</div></div>`).join("")}</div>`;
     }
-    if (g.state === "post") h += bettingCard(g, sm);
     h += infoCard(g, sm);
     if (!sm) h += D.live ? `<p class="loading">Loading box score…</p>` : `<p class="note">Full box scores are included for this week's games. Earlier weeks show the final score and top performers.</p>`;
   } else if (S.gtab === "box") h += boxBlock(g, sm);
@@ -420,8 +415,9 @@ function lazyTab(tab) {
 /* ---------- standings ---------- */
 function renderStandings() {
   if (lazyTab("standings")) { $("#subnav").innerHTML = ""; return; }
-  const pw = `<button class="chip" data-act="stview" data-id="power" aria-pressed="${S.stView === "power"}">Power rankings</button><button class="chip" data-act="stview" data-id="ratings" aria-pressed="${S.stView === "ratings"}">Ratings</button>`;
-  if (S.stView === "power" || S.stView === "ratings") { $("#subnav").innerHTML = `<button class="chip" data-act="stview" data-id="div">Divisions</button>` + pw; return S.stView === "power" ? renderPower() : renderRatings(); }
+  if (S.stView === "power") S.stView = "ratings";
+  const pw = `<button class="chip" data-act="stview" data-id="ratings" aria-pressed="${S.stView === "ratings"}">Rankings</button>`;
+  if (S.stView === "ratings") { $("#subnav").innerHTML = `<button class="chip" data-act="stview" data-id="div">Divisions</button>` + pw; return renderRatings(); }
   $("#subnav").innerHTML = (wide() ? `<button class="chip" data-act="stview" data-id="div" aria-pressed="true">AFC · NFC</button>` : D.standings.map(c => `<button class="chip" data-conf="${esc(c.name)}" aria-pressed="${c.name === S.conf}">${esc(c.name)}</button>`).join("")) + pw;
   if (wide()) { $("#view").innerHTML = panes(...D.standings.map(confHTML)) ; return; }
   $("#view").innerHTML = confHTML(D.standings.find(c => c.name === S.conf) || D.standings[0]);
@@ -506,6 +502,13 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]"); if (!t || !D) return;
   const a = t.dataset.act, id = t.dataset.id;
   if (a === "team") location.hash = "#team-" + id;
+  else if (a === "favedit") { S.favEdit = !S.favEdit; openSettings(); }
+  else if (a === "hub") { S.hubTeam = id || null; if (location.hash === "#hub") openHub(); else location.hash = "#hub"; }
+  else if (a === "goteamtab") { S.teamTabNext = { id, tab: t.dataset.tab, at: Date.now(), inj: t.dataset.tab === "roster" }; location.hash = "#team-" + id; }
+  else if (a === "newsfor") { S.newsTeam = id; location.hash = "#news"; }
+  else if (a === "gopo") { S.poSeg = id; S.poSegChosen = true; location.hash = "#playoffs"; }
+  else if (a === "recclear") { lsPut(RECKEY, []); const el = $("#sres"); if (el) el.innerHTML = searchHome(); }
+  else if (a === "ovrhow") { const d = $("#ovrhow"); if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); } }
   else if (a === "rteam") { S.teamTabNext = { id, tab: "ratings", at: Date.now() }; location.hash = "#team-" + id; }
   else if (a === "player") location.hash = "#player-" + id;
   else if (a === "pickcmp") { const other = S.cmpFor; S.cmpFor = null; const pair = S.cmpSlot === "a" ? [id, other] : [other, id]; location.replace("#compare-" + pair.join("-")); }
@@ -521,6 +524,8 @@ document.addEventListener("click", e => {
   else if (a === "tstat") { S.tstat = id; rerender(); }
   else if (a === "fppr") { S.fppr = +id; rerender(); }
   else if (a === "teamtab") { S.teamTab = id; rerender(); }
+  else if (a === "mtab") { S.mtab = id; const gid = $("#sheet").dataset.game; const [g] = findGame(gid); if (g) renderGameBody(g, D.summaries[gid]); }
+  else if (a === "rosinj") { S.rosterInj = id === "inj"; rerender(); }
   else if (a === "pltab") { S.plTab = id; rerender(); }
   else if (a === "pick") { const p = getPicks(); if (p[id] === t.dataset.team) delete p[id]; else p[id] = t.dataset.team; savePicks(); rerender(); }
   else if (a === "pwk") { S.pwk = +id; rerender(); }
@@ -550,7 +555,7 @@ document.addEventListener("click", e => {
   else if (a === "newsteam") { S.newsTeam = id; renderNews(); SCR().scrollTop = 0; }
   else if (a === "poseg") { S.poSegChosen = true; }
   if (a === "pmview") { S.pmView = id; try { localStorage.setItem("sideline-pmview", id); } catch (e) {} rerender(); SCR().scrollTop = 0; }
-  else if (a === "pickfavall" || a === "pmsim") { const p = getPicks(), gs = seasonGames(), R0 = buildRecords(gs, teamMeta(), actualWinner), R = teamRatings(gs); for (const g of gs) if (g.state !== "post" && (a === "pmsim" ? !p[g.id] : true)) p[g.id] = a === "pmsim" ? (Math.random() < homeWinProb(g, R) ? g.home.id : g.away.id) : favoriteOf(g, R0); savePicks(); toast(a === "pmsim" ? "Simulated every unpicked game" : "Picked the favorite in every game"); rerender(); }
+  else if (a === "pmsim") { const p = getPicks(), gs = seasonGames(), R = teamRatings(gs); for (const g of gs) if (g.state !== "post" && !p[g.id]) p[g.id] = Math.random() < homeWinProb(g, R) ? g.home.id : g.away.id; savePicks(); toast("Random sim: filled every unpicked game"); rerender(); }
   else if (a === "bpick") { const B = getBracket(); if (B[id] === t.dataset.team) delete B[id]; else B[id] = t.dataset.team; saveBracket(); rerender(); }
   else if (a === "bfill" || a === "bsim") { const gs = seasonGames(), picks = getPicks(); const P = playoffPicture(g => g.state === "post" ? actualWinner(g) : (picks[g.id] || null), gs); BRACKET = {}; bracketAuto(P, a === "bfill" ? "seed" : "sim"); rerender(); }
   else if (a === "bclear") { BRACKET = {}; saveBracket(); rerender(); }
@@ -573,6 +578,7 @@ document.addEventListener("change", e => {
   else if (t.id === "pushOn") { (t.checked ? pushOn() : pushOff()).finally(() => { if (!$("#sheet").hidden && $("#sheet").dataset.key === "settings") openSettings(); }); }
   else if (/^pp-/.test(t.id)) { PREF.pushPrefs = Object.assign(pushPrefs(), { [t.id.slice(3)]: t.checked }); savePref(); pushSync().then(() => toast("Saved")).catch(() => toast("Couldn't reach the notification service")); }
   else if (t.id === "spoil") { PREF.spoil = t.value; savePref(); toast(t.value === "off" ? "Spoiler mode off" : "Spoiler mode on"); rerender(); }
+  else if (t.id === "cardInfo") { PREF.cardInfo = t.value; savePref(); rerender(); }
   else if (t.id === "startTab" || t.id === "refresh") { PREF[t.id] = t.value; savePref(); if (t.id === "refresh") liveSchedule(); toast("Saved"); }
 });
 document.addEventListener("input", e => { if (e.target.id === "q") { clearTimeout(searchTimer); const v = e.target.value; searchTimer = setTimeout(() => runSearch(v), 250); } });

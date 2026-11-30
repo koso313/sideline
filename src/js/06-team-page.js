@@ -4,14 +4,16 @@
 S.teamTab = S.teamTab || "schedule";
 function openTeam(id) {
   const t = D.teams[id]; if (!t) { goBack(); return; }
-  const sh = showSheet("team-" + id, () => { const n = S.teamTabNext; S.teamTab = n && n.id === id && Date.now() - n.at < 3000 ? n.tab : "schedule"; });
+  const sh = showSheet("team-" + id, () => { const n = S.teamTabNext; const fresh = n && n.id === id && Date.now() - n.at < 3000; S.teamTab = fresh ? n.tab : "schedule"; S.rosterInj = !!(fresh && n.inj); });
+  if (S.teamTab === "injuries") { S.teamTab = "roster"; S.rosterInj = true; }
   const sched = peek("sched-" + id);
   const tm = sched && sched.team || {};
   const head = `<section class="thero" style="background:linear-gradient(120deg, ${deep(id)}, ${deep(id)} 60%, rgba(0,0,0,.6)), ${deep(id)}">
       ${logo(id)}<div class="ti"><div class="tn2">${esc(t.full || tName(id))}</div><div class="ts">${esc(tm.recordSummary || "")}${tm.standingSummary ? " · " + esc(tm.standingSummary) : ""}</div>${(() => { const R = ovrNow(() => { const s2 = $("#sheet"); if (!s2.hidden && s2.dataset.key === "team-" + id && !s2.querySelector(".tovr")) { const tp = s2.scrollTop; openTeam(id); s2.scrollTop = tp; } }), r = R && R.by[id]; return r ? `<button class="tovr" data-act="teamtab" data-id="ratings">${ovrB(r.ovr)}<span>OVR</span><i>OFF <b>${r.off}</b></i><i>DEF <b>${r.def}</b></i><i>ST <b>${r.st}</b></i></button>` : ""; })()}</div>
       <button class="star${isMine(id) ? " on" : ""}" data-act="mine" data-id="${esc(id)}" aria-pressed="${isMine(id)}" aria-label="${isMine(id) ? "Remove from" : "Add to"} My Teams">${STAR}</button></section>`;
-  const tabs = [["schedule", "Schedule"], ["ratings", "Ratings"], ...(D.past ? [] : [["outlook", "Playoff path"]]), ["roster", "Roster"], ["injuries", "Injuries"], ["depth", "Depth chart"], ["tstats", "Stats"]];
+  const tabs = [["schedule", "Schedule"], ["ratings", "Ratings"], ...(D.past ? [] : [["outlook", "Playoff path"]]), ["roster", "Roster"], ["depth", "Depth chart"], ["tstats", "Stats"]];
   sh.innerHTML = sheetBar(t.name || abbr(id), [id]) + `<div class="wrap">${head}<div class="seg scroll">${tabs.map(([k, l]) => `<button data-act="teamtab" data-id="${k}" aria-pressed="${S.teamTab === k}">${l}</button>`).join("")}</div><div id="tbody"></div></div>`;
+  { const sg = sh.querySelector(".seg.scroll"), on = sg && sg.querySelector('[aria-pressed="true"]'); if (on && on.offsetLeft + on.offsetWidth > sg.clientWidth) sg.scrollLeft = on.offsetLeft - (sg.clientWidth - on.offsetWidth) / 2; }
   renderTeamBody(id);
 }
 function renderTeamBody(id) {
@@ -22,8 +24,8 @@ function renderTeamBody(id) {
   if (need("sched-" + id, () => teamSchedule(id))) return;
   const sched = peek("sched-" + id);
   if (S.teamTab === "schedule") el.innerHTML = teamScheduleHTML(id, sched);
-  else if (S.teamTab === "roster") { if (need("roster-" + id, () => teamRoster(id))) return; el.innerHTML = rosterHTML(peek("roster-" + id)); }
-  else if (S.teamTab === "injuries") { if (need("roster-" + id, () => teamRoster(id))) return; el.innerHTML = injuriesHTML(peek("roster-" + id)); }
+  else if (S.teamTab === "roster") { if (need("roster-" + id, () => teamRoster(id))) return; const ro = peek("roster-" + id), nInj = injuredList(ro).length;
+    el.innerHTML = `<div class="seg rosseg"><button data-act="rosinj" data-id="all" aria-pressed="${!S.rosterInj}">All players</button><button data-act="rosinj" data-id="inj" aria-pressed="${!!S.rosterInj}">Injured only <small>${nInj}</small></button></div>` + (S.rosterInj ? injuriesHTML(ro) : rosterHTML(ro)); }
   else if (S.teamTab === "depth") { if (need("roster-" + id, () => teamRoster(id))) return; if (need("depth-" + id, () => teamDepth(id))) return; el.innerHTML = depthHTML(peek("depth-" + id), peek("roster-" + id)); }
   else if (S.teamTab === "outlook") el.innerHTML = outlookHTML(id);
   else if (S.teamTab === "ratings") el.innerHTML = ratingsTabHTML(id);
@@ -72,8 +74,9 @@ function rosterHTML(r) {
     }).join("")}</div>`;
   }).join("") || `<p class="empty">No roster listed.</p>`;
 }
+const injuredList = r => ((r && r.athletes) || []).flatMap(g => (g.items || []).map(a => ({ a, inj: (a.injuries || [])[0], ir: g.position === "injuredReserveOrOut" }))).filter(x => x.inj || x.ir);
 function injuriesHTML(r) {
-  const list = (r.athletes || []).flatMap(g => g.items.map(a => ({ a, inj: (a.injuries || [])[0], ir: g.position === "injuredReserveOrOut" }))).filter(x => x.inj || x.ir);
+  const list = injuredList(r);
   if (!list.length) return `<div class="card"><h3>Injury report</h3><p style="margin:0;color:var(--muted)">No players listed as injured.</p></div>`;
   const order = s => /out|reserve/i.test(s) ? 0 : /doubt/i.test(s) ? 1 : /quest/i.test(s) ? 2 : 3;
   list.sort((x, y) => order((x.inj || {}).status || "Out") - order((y.inj || {}).status || "Out"));

@@ -212,12 +212,29 @@ function renderRatings() {
   const up = moves.filter(m => m[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3), dn = moves.filter(m => m[1] < 0).sort((a, b) => a[1] - b[1]).slice(0, 3);
   const mv = (list, cls) => list.map(([id, d]) => `<button class="mvr" data-act="rteam" data-id="${esc(id)}">${logo(id)}<b>${esc(tName(id))}</b><span class="${cls}">${d > 0 ? "▲" : "▼"}${Math.abs(d)}</span><em>${R.by[id].ovr}</em></button>`).join("") || `<p class="pmeta">None this week.</p>`;
   const movers = R.lastWk > 1 ? `<div class="card"><h3>This week's movers<small>OVR change since Week ${R.lastWk - 1}</small></h3><div class="pgrid"><div><div class="qh">Risers</div>${mv(up, "up")}</div><div><div class="qh">Fallers</div>${mv(dn, "dn")}</div></div></div>` : "";
-  $("#view").innerHTML = movers + `<div class="card"><h3>Team ratings · after Week ${R.lastWk}</h3><p class="pmeta">Madden-style overall ratings from 62 to 99, rebuilt after every game from results, offense and defense efficiency, roster and injuries, and recent form. Tap a team for its breakdown.</p><p class="pmeta"><b>Mgn</b> is point margin per game, adjusted for each opponent's strength (half of the Results score). <b>Inj</b> counts injured starters only (players who normally play most snaps or lead their position in usage); backups on the injury report don't lower the rating. Tap a team to see who.</p></div>` +
-    panes(`<div class="card rlist">${head}${R.order.slice(0, half).map(row).join("")}</div>`, `<div class="card rlist">${head}${R.order.slice(half).map(row).join("")}</div>`) + ovrRulesHTML();
+  // rank by week, from each team's weekly OVR
+  const ids = R.order, n = R.by[ids[0]].hist.length, rh = {}; ids.forEach(id => rh[id] = []);
+  for (let i = 0; i < n; i++) [...ids].sort((a, b) => R.by[b].hist[i] - R.by[a].hist[i] || R.by[b].score - R.by[a].score).forEach((id, k) => rh[id].push(k + 1));
+  const focus = (PREF.my.length ? PREF.my : ids.slice(0, 3)).filter(id => rh[id]);
+  const bump = n > 1 ? `<div class="card"><h3>Rank by week</h3>${bumpChart({ hist: rh, lastWk: n }, focus)}<div class="bleg">${focus.map(id => `<span><i style="background:${tcolor(id)}"></i>${esc(tName(id))}</span>`).join("")}</div></div>` : "";
+  $("#view").innerHTML = `<div class="card rintro"><h3>Team rankings · after Week ${R.lastWk}</h3><p class="pmeta">Overall ratings from 62 to 99, rebuilt after every game. Tap a team for its breakdown. <button class="linkbtn" data-act="ovrhow">How ratings work</button></p></div>` +
+    panes(`<div class="card rlist">${head}${R.order.slice(0, half).map(row).join("")}</div>`, `<div class="card rlist">${head}${R.order.slice(half).map(row).join("")}</div>`) + movers + bump + sourcesHTML(R) + ovrRulesHTML();
+}
+/* how Sideline's order compares with other ways of ranking teams (what used to be the separate power rankings) */
+function sourcesHTML(R) {
+  const fpi = peek("fpi"), M = powerModel(seasonGames(), R.lastWk), ids = R.order;
+  const rk = f => rankBy(ids, Object.fromEntries(ids.map(i => [i, f(i)])));
+  const cols = [["Sideline", Object.fromEntries(ids.map(i => [i, R.by[i].rank]))], fpi ? ["ESPN FPI", rk(i => (fpi[i] || {}).fpi ?? -99)] : null, ["Margin", rk(i => M[i].srs)], ["Record", rk(i => M[i].pct + M[i].srs / 1000)], ["Last 4", rk(i => M[i].form)], fpi ? ["SOR", Object.fromEntries(ids.map(i => [i, (fpi[i] || {}).sor || "–"]))] : null].filter(Boolean);
+  const cell = (v, base) => { const d = typeof v === "number" ? base - v : 0; return `<td class="${d >= 6 ? "hi" : d <= -6 ? "lo" : ""}">${esc(v)}</td>`; };
+  return `<details class="card srcs2"><summary><h3>Compare with other rankings</h3></summary>
+    <div class="scroll-x" tabindex="0" role="region" aria-label="Rankings table, scrolls sideways"><table class="srct"><thead><tr><th class="l">Team</th>${cols.map(c => `<th>${c[0]}</th>`).join("")}</tr></thead>
+    <tbody>${ids.map(id => `<tr class="${isMine(id) ? "mine" : ""}"><td class="l"><button class="tcell" data-act="rteam" data-id="${esc(id)}">${logo(id)}<b>${esc(abbr(id))}</b></button></td>${cols.map((c, i) => i ? cell(c[1][id], R.by[id].rank) : `<td><b>${c[1][id]}</b></td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    <p class="pmeta">ESPN FPI is ESPN's Football Power Index. Margin is scoring margin adjusted for opponents, Last 4 is the same over the last four games, and SOR is ESPN's strength of record. Green means that source ranks the team at least six spots higher than Sideline, red six lower.</p></details>`;
 }
 function ovrRulesHTML() {
-  return `<details class="card rrules"><summary><h3>How ratings work</h3></summary>
+  return `<details class="card rrules" id="ovrhow"><summary><h3>How ratings work</h3></summary>
     <div class="wt2"><div><b>35%</b><span>Results</span><small>Opponent-adjusted point margin, record and ESPN's strength of record.</small></div><div><b>30%</b><span>Units</span><small>Offense and defense (opponent-adjusted points and ESPN's EPA per play) plus special teams.</small></div><div><b>20%</b><span>Roster</span><small>Position-unit grades from team stats, with the quarterback counted double.</small></div><div><b>15%</b><span>Form</span><small>Opponent-adjusted margin over the last four games.</small></div></div>
+    <p><b>Mgn</b> is point margin per game, adjusted for each opponent's strength (half of the Results score). <b>Inj</b> counts injured starters only (players who normally play most snaps or lead their position in usage); backups on the injury report don't lower the rating.</p>
     <p><b>One scale.</b> Every rating is league-relative: 77 is exactly average and each standard deviation is worth 7.5 points, from a floor of 62 to 99.</p>
     <p><b>Injuries.</b> Starters (found from season usage) who are out, doubtful or on IR cost points, weighted by role: starting QB 4, top target 1.5, lead back 1, sack leader 0.75, other targets 0.75, defensive starters and kicker 0.5. Questionable counts a quarter. A player who has missed much of the season counts less, because his absence is already in the stats. When nflverse snap counts are available, every player who plays 60% or more of his side's snaps counts as a starter, linemen included (tackle 1, cornerback, edge and receiver 0.9, guard, center and other starters 0.6).</p>
     <p><b>nflverse supplement.</b> When available, EPA per play and success rate join offense and defense, and pressure rates and pass and run EPA join the units. It's optional: if it's missing or out of date, ratings use ESPN data alone.</p>
@@ -245,15 +262,6 @@ function ratingsTabHTML(id) {
     <div class="total"><b>Formula score</b>${ovrB(r.formula)}</div><div class="qh" style="margin-top:10px">Injured starters · −${r.inj.pts.toFixed(1)}</div>${inj}<div class="qh" style="margin-top:10px">Data</div><div class="adj"><span>nflverse snap counts and EPA</span><em>${R.nfv ? "Through Week " + R.nfv : "Unavailable, using ESPN only"}</em></div><div class="qh" style="margin-top:10px">Caps and limits</div>${notes.map(([a, b]) => `<div class="adj"><span>${esc(a)}</span><em>${esc(b)}</em></div>`).join("")}</div>`;
   return `<div class="card">${shield}<button class="sharebtn" data-act="sharerating" data-id="${esc(id)}">${SHAREICON} Share rating card</button></div>` + panes(units + chart, built) + ovrRulesHTML();
 }
-function pickCardGame(g) {
-  if (!D.live || D.past || !weekOf(g)) return "";
-  const R = ovrNow(), sp = slPick(g, R); if (!sp) return "";
-  const PE = lsJSON(PEKEY(), {}), my = PE[g.id], fav = g.state === "pre" ? favFromOdds(g) : lsJSON(LINEKEY(), {})[g.id], win = g.state === "post" ? actualWinner(g) : null;
-  const btn = t => `<button class="pkb${my === t.id ? " on" : ""}" ${g.state !== "pre" ? "disabled" : `data-act="pkset1" data-id="${esc(g.id)}" data-team="${esc(t.id)}"`}>${logo(t.id)}<span><b>${esc(t.abbr)}</b></span></button>`;
-  const res = ok => win ? (ok ? ' <i class="ok">✓</i>' : ' <i class="no">✗</i>') : "";
-  return `<div class="card pkgame"><h3>Picks</h3><div class="pkline"><b>Sideline picks ${esc(tName(sp.id))}</b> to win, ${Math.round(sp.p * 100)}%${res(sp.id === win)}</div>${fav ? `<div class="pkline">Betting favorite: ${esc(tName(fav))}${res(fav === win)}</div>` : ""}
-    <div class="qh" style="margin-top:8px">${g.state === "pre" ? "Your pick (locks at kickoff)" : "Your pick"}${my ? res(my === win) : ""}</div><div class="pkrow2">${btn(g.away)}${btn(g.home)}</div><button class="cal" data-act="pickem" data-id="${weekOf(g)}">All of this week's picks ›</button></div>`;
-}
 /* what's at stake: each team's playoff and division odds if it wins vs. loses this game */
 function stakesCard(g) {
   if (!D.live || D.past || g.state === "post") return "";
@@ -276,14 +284,14 @@ function stakesCard(g) {
   return `<div class="card stakes"><h3>What's at stake<small>Playoff chances</small></h3>${team(A)}${team(H)}
     <p class="pmeta">${big[1] >= 15 ? `A big one for the ${esc(tName(big[0]))}: their playoff chances swing ${big[1]} points on this result.` : big[1] >= 5 ? `This game moves the ${esc(tName(big[0]))}'s playoff chances by ${big[1]} points.` : "Neither team's playoff chances move much on this result."} Based on simulating the rest of the season with NFL tiebreakers.</p></div>`;
 }
-function gameRatingsCard(g) {
+function gameRatingsCard(g, inner) {
   const A = g.away.id, H = g.home.id;
   const R = ovrNow();
-  if (!R) return D.live ? `<div class="card"><h3>Team ratings</h3><p class="loading">Building ratings…</p></div>` : "";
+  if (!R) return D.live ? (inner ? `<p class="loading">Building ratings…</p>` : `<div class="card"><h3>Team ratings</h3><p class="loading">Building ratings…</p></div>`) : "";
   const a = R.by[A], h = R.by[H]; if (!a || !h) return "";
   const row = (label, va, vh) => `<div class="rcmp"><span class="v ${tierOf(va)}${va > vh ? " best" : ""}">${va}</span><div class="bar l"><i class="${tierOf(va)}" style="width:${Math.max(4, (va - 50) * 2)}%"></i></div><span class="lab">${label}</span><div class="bar"><i class="${tierOf(vh)}" style="width:${Math.max(4, (vh - 50) * 2)}%"></i></div><span class="v ${tierOf(vh)}${vh > va ? " best" : ""}">${vh}</span></div>`;
   const edge = (o, d) => { const diff = R.by[o].off - R.by[d].def; return `<div class="redge">${logo(o)}<span><b>${esc(abbr(o))} offense ${R.by[o].off}</b> vs <b>${esc(abbr(d))} defense ${R.by[d].def}</b><small>${Math.abs(diff) < 3 ? "Even matchup" : "Edge: " + esc(abbr(diff > 0 ? o : d)) + (diff > 0 ? " offense" : " defense") + " by " + Math.abs(diff)}</small></span></div>`; };
-  return `<div class="card rgame"><h3>Team ratings<small>No. ${a.rank} vs No. ${h.rank}</small></h3>
+  return `${inner ? `<div class="rgame">` : `<div class="card rgame"><h3>Team ratings<small>No. ${a.rank} vs No. ${h.rank}</small></h3>`}
     <div class="rgh"><button data-act="rteam" data-id="${esc(A)}">${logo(A)}<b>${esc(abbr(A))}</b>${ovrB(a.ovr, "big")}</button><span>OVR</span><button data-act="rteam" data-id="${esc(H)}">${ovrB(h.ovr, "big")}<b>${esc(abbr(H))}</b>${logo(H)}</button></div>
     ${row("OFF", a.off, h.off)}${row("DEF", a.def, h.def)}${row("ST", a.st, h.st)}<div class="qh" style="margin-top:8px">Units</div>${UNITS.map(u => row(u, a.units[u], h.units[u])).join("")}
     <div class="qh" style="margin-top:8px">Key matchups</div>${edge(A, H)}${edge(H, A)}${[[A, a], [H, h]].filter(([, r]) => r.inj.pts >= 1).map(([id, r]) => `<p class="pmeta">${esc(abbr(id))} rating includes −${r.inj.pts.toFixed(1)} for injured starters (${r.inj.list.slice(0, 3).map(p => esc(p.name)).join(", ")}).</p>`).join("")}</div>`;

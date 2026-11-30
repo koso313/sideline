@@ -50,13 +50,13 @@ function infoCard(g, sm) {
   if (!sm) return "";
   const v = sm.venueInfo || {};
   const rows = [["Stadium", [g.venue, v.city && v.state ? v.city + ", " + v.state : g.city].filter(Boolean).join(" · ")], ["Surface", v.grass == null ? "" : v.grass ? "Grass" : "Turf"], ["Weather", sm.weather], ["Attendance", sm.att ? Number(sm.att).toLocaleString() : ""], ["TV", g.tv]].filter(r => r[1]);
-  const off = (sm.officials || []).slice(0, 7);
-  return `<div class="card"><h3>Game info</h3>${rows.map(([k, val]) => `<div class="srank"><span>${esc(k)}</span><b>${esc(val)}</b></div>`).join("")}${off.length ? `<div class="qh">Officials</div>${off.map(([p, n]) => `<div class="srank"><span>${esc(p)}</span><b>${esc(n)}</b></div>`).join("")}` : ""}</div>`;
+  const off = (sm.officials || []).slice(0, 7), ref = off.find(([p]) => /^referee$/i.test(p)) || off[0], rest = off.filter(o => o !== ref);
+  return `<div class="card"><h3>Game info</h3>${rows.map(([k, val]) => `<div class="srank"><span>${esc(k)}</span><b>${esc(val)}</b></div>`).join("")}${ref ? `<div class="srank"><span>${esc(ref[0])}</span><b>${esc(ref[1])}</b></div>` : ""}${rest.length ? `<details class="offs"><summary>${rest.length} more officials</summary>${rest.map(([p, n]) => `<div class="srank"><span>${esc(p)}</span><b>${esc(n)}</b></div>`).join("")}</details>` : ""}</div>`;
 }
-function matchupCard(g) {
+function matchupCard(g, inner) {
   if (!D.live) return "";
   const bt = peek("byteam");
-  if (!bt) { ensureByTeam().then(() => { const sh = $("#sheet"); if (!sh.hidden && sh.dataset.game === g.id && S.gtab === "overview") { const t = sh.scrollTop; openGame(g.id); sh.scrollTop = t; } }).catch(() => {}); return `<div class="card"><h3>Season matchup</h3>${spinner()}</div>`; }
+  if (!bt) { ensureByTeam().then(() => { const sh = $("#sheet"); if (!sh.hidden && sh.dataset.game === g.id && S.gtab === "overview") { const t = sh.scrollTop; openGame(g.id); sh.scrollTop = t; } }).catch(() => {}); return inner ? spinner() : `<div class="card"><h3>Season matchup</h3>${spinner()}</div>`; }
   const A = g.away.id, H = g.home.id;
   needTeamBoxes(); BOX = boxLines();
   const TL = teamLiveAdjust(bt), B = TL.bt;
@@ -69,7 +69,8 @@ function matchupCard(g) {
     const met = schedEvents(sched).filter(e => e.opp === H && e.state === "post" && e.id !== g.id);
     if (met.length) h2h = `<div class="qh">Earlier this season</div>${met.map(e => `<button class="srow" data-act="game" data-id="${esc(e.id)}"><span class="wk">W${esc(e.week)}</span>${logo(e.win ? A : H)}<b>${esc(abbr(e.win ? A : H))} won ${esc(Math.max(+e.my, +e.their))}-${esc(Math.min(+e.my, +e.their))}</b></button>`).join("")}`;
   } else teamSchedule(A).catch(() => {});
-  return `<div class="card"><h3>Season matchup</h3><div class="mhead"><span>${logo(A)}${esc(g.away.abbr)}</span><span>${esc(g.home.abbr)}${logo(H)}</span></div>${rows}${h2h}</div>`;
+  const body = `<div class="mhead"><span>${logo(A)}${esc(g.away.abbr)}</span><span>${esc(g.home.abbr)}${logo(H)}</span></div>${rows}${h2h}<p class="pmeta">Season averages with each team's league rank.</p>`;
+  return inner ? body : `<div class="card"><h3>Season matchup</h3>${body}</div>`;
 }
 /* ---------- head-to-head: every meeting over the last six seasons ---------- */
 function h2hCard(g) {
@@ -94,12 +95,43 @@ function h2hCard(g) {
     return `<button class="srow" data-act="game" data-id="${esc(e.id)}"><span class="wk">${e.season}${e.po ? " PO" : ""}</span>${w ? logo(w) : ""}<b>${w ? esc(abbr(w)) + " won " + hi + "-" + lo : "Tie " + hi + "-" + lo}</b><span class="res">${esc(fmtShortDay(e.date))} · ${e.home ? "at " + esc(abbr(A)) : "at " + esc(abbr(H))}</span></button>`; };
   return `<div class="card h2h"><h3>Head to head<small>Since ${D.season - 5}</small></h3><div class="h2hs"><span>${logo(A)}<b>${aw}</b></span><em>${lead}</em><span><b>${hw}</b>${logo(H)}</span></div>${met.slice(0, 8).map(row).join("")}${met.length > 8 ? `<p class="pmeta">${met.length - 8} earlier meetings not shown.</p>` : ""}</div>`;
 }
-function bettingCard(g, sm) {
+function bettingCard(g, sm, inner) {
   const L = sm && sm.lines; if (!L || PREF.odds === false) return "";
   const r = (lbl, o, c) => (o || c) ? `<div class="srank"><span>${esc(lbl)}</span><b class="num">${o ? esc(o) + " → " : ""}${esc(c || "–")}</b></div>` : "";
   const ats = (sm.ats || []).filter(t => t.recs.length);
-  return `<div class="card"><h3>Betting</h3><p class="pmeta">Opening line → latest${sm.odds && sm.odds.book ? " (" + esc(sm.odds.book) + ")" : ""}</p>
+  return `${inner ? `<details class="betd"><summary>Betting lines, opening → latest</summary>` : `<div class="card"><h3>Betting</h3>`}<p class="pmeta">Opening line → latest${sm.odds && sm.odds.book ? " (" + esc(sm.odds.book) + ")" : ""}</p>
     ${r(g.away.abbr + " spread", L.sAo, L.sAc)}${r(g.home.abbr + " spread", L.sHo, L.sHc)}${r("Total (over/under)", L.to, L.tc)}${r(g.away.abbr + " moneyline", L.mAo, L.mAc)}${r(g.home.abbr + " moneyline", L.mHo, L.mHc)}
-    ${ats.length ? `<div class="qh">Against the spread</div>${ats.map(t => `<div class="srank"><span>${esc(abbr(t.id))}</span><b>${t.recs.map(([k, v]) => esc(k) + " " + esc(v)).join(" · ")}</b></div>`).join("")}` : ""}</div>`;
+    ${ats.length ? `<div class="qh">Against the spread</div>${ats.map(t => `<div class="srank"><span>${esc(abbr(t.id))}</span><b>${t.recs.map(([k, v]) => esc(k) + " " + esc(v)).join(" · ")}</b></div>`).join("")}` : ""}${inner ? "</details>" : "</div>"}`;
 }
 
+
+/* ---------- one Prediction card: Sideline's pick, ESPN's FPI, the betting favorite, and your pick ---------- */
+function predictionCard(g, sm) {
+  const pre = g.state === "pre", win = g.state === "post" ? actualWinner(g) : null, A = g.away, H = g.home;
+  const res = id => win && id ? (id === win ? ' <i class="ok">✓</i>' : ' <i class="no">✗</i>') : "";
+  const rows = [];
+  const bar = (pa, ph) => `<div class="split pbar" role="img" aria-label="${esc(A.abbr)} ${Math.round(pa)} percent, ${esc(H.abbr)} ${Math.round(ph)} percent"><i style="flex:${pa};background:${tcolor(A.id)}"></i><i style="flex:${ph};background:${tcolor(H.id)}"></i></div>`;
+  const R = D.live && !D.past ? ovrNow() : null, sp = R ? slPick(g, R) : null;
+  if (sp) { const pa = (sp.id === A.id ? sp.p : 1 - sp.p) * 100; rows.push(`<div class="prow3"><span class="src">Sideline</span><b>${esc(abbr(sp.id))} ${Math.round(sp.p * 100)}%${res(sp.id)}</b>${bar(pa, 100 - pa)}</div>`); }
+  if (sm && sm.predictor && pre) { const pa = parseFloat(sm.predictor.away) || 0, ph = parseFloat(sm.predictor.home) || 0; if (pa + ph) rows.push(`<div class="prow3"><span class="src">ESPN FPI</span><b>${esc(pa >= ph ? A.abbr : H.abbr)} ${Math.max(pa, ph).toFixed(0)}%</b>${bar(pa, ph)}</div>`); }
+  const line = PREF.odds === false ? "" : (sm && sm.odds && sm.odds.line) || g.odds || "", ou = (sm && sm.odds && sm.odds.ou) || g.ou;
+  const fav = favFromOdds(Object.assign({}, g, { odds: line })) || (pre ? null : lsJSON(LINEKEY(), {})[g.id]);
+  if (PREF.odds !== false && (fav || line)) rows.push(`<div class="prow3 nob"><span class="src">Betting</span><b>${line ? esc(line) : esc(abbr(fav)) + " favored"}${ou ? ` <small>O/U ${esc(ou)}</small>` : ""}${res(fav)}</b></div>`);
+  let mine = "";
+  if (D.live && !D.past && weekOf(g)) {
+    const my = lsJSON(PEKEY(), {})[g.id];
+    const btn = t => `<button class="pkb${my === t.id ? " on" : ""}" ${pre ? `data-act="pkset1" data-id="${esc(g.id)}" data-team="${esc(t.id)}"` : "disabled"}>${logo(t.id)}<span><b>${esc(t.abbr)}</b></span></button>`;
+    if (pre || my) mine = `<div class="qh" style="margin-top:10px">${pre ? "Your pick (locks at kickoff)" : "Your pick"}${my ? res(my) : ""}</div><div class="pkrow2">${btn(A)}${btn(H)}</div><button class="cal" data-act="pickem" data-id="${weekOf(g)}">All of this week's picks ›</button>`;
+  }
+  const bet = bettingCard(g, sm, true);
+  if (!rows.length && !mine && !bet) return "";
+  return `<div class="card pred"><h3>Prediction${win ? "<small>How the picks did</small>" : ""}</h3>${rows.join("")}${pre ? `<p class="pmeta">Sideline uses its team ratings; ESPN's Football Power Index is ESPN's own model.</p>` : ""}${mine}${bet}</div>`;
+}
+/* ---------- one Matchup card: team ratings and season stats, side by side ---------- */
+function matchupCombined(g) {
+  const hasR = D.live && !D.past;
+  if (!D.live) return "";
+  const tab = hasR && S.mtab !== "stats" ? "ratings" : "stats";
+  const R = hasR ? ovrNow() : null, a = R && R.by[g.away.id], h = R && R.by[g.home.id];
+  return `<div class="card mcomb"><h3>Matchup${tab === "ratings" && a && h ? `<small>No. ${a.rank} vs No. ${h.rank}</small>` : ""}</h3>${hasR ? `<div class="seg"><button data-act="mtab" data-id="ratings" aria-pressed="${tab === "ratings"}">Ratings</button><button data-act="mtab" data-id="stats" aria-pressed="${tab === "stats"}">Season stats</button></div>` : ""}${tab === "ratings" ? gameRatingsCard(g, true) : matchupCard(g, true)}</div>`;
+}

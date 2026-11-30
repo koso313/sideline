@@ -43,17 +43,16 @@ function seedRows(conf, P, opts) {
 }
 function confCard(conf, P, opts) {
   const S7 = P[conf].seeds.slice(0, 7);
-  const wc = [[2, 7], [3, 6], [4, 5]].map(([a, b]) => `<div class="wc">${logo(S7[b - 1])}<span>${esc(abbr(S7[b - 1]))}</span><em>at</em>${logo(S7[a - 1])}<span>${esc(abbr(S7[a - 1]))}</span><small>(${b}) at (${a})</small></div>`).join("");
   return `<div class="card"><h3>${conf}${opts.pct !== undefined ? '<span class="hpp">Playoffs</span>' : ""}</h3><div class="seeds">${seedRows(conf, P, Object.assign({}, opts, { upto: 7 }))}</div>
     <div class="bye">${logo(S7[0])} <b>${esc(tName(S7[0]))}</b> earns the first-round bye</div>
-    <div class="wcs"><div class="qh" style="margin-top:4px">Wild Card round</div>${wc}</div>
+    <button class="cal" data-act="poseg" data-id="bracket">Wild Card matchups ›</button>
     <div class="qh">In the hunt</div><div class="seeds">${seedRows(conf, P, Object.assign({}, opts, { upto: opts.all ? 16 : 12 })).split('<div class="seed-row').slice(8).map(x => '<div class="seed-row' + x).join("")}</div></div>`;
 }
 function picturePage(games) {
   const P = playoffPicture(actualWinner, games); if (!P) return spinner();
   const marks = clinchMarks(P, games);
   const pct = simPlayoffs(games, null, rerenderIf("playoffs", "picture"));
-  return mineSummary(P, pct, marks) + panes(confCard("AFC", P, { pct, marks, all: true }), confCard("NFC", P, { pct, marks, all: true })) +
+  return mineSummary(P, pct, marks) + scenariosCard() + panes(confCard("AFC", P, { pct, marks, all: true }), confCard("NFC", P, { pct, marks, all: true })) +
     `<p class="note">If the season ended today, using NFL tiebreakers (head-to-head, division, common games, conference, strength of victory and schedule). Playoff chances come from simulating the rest of the season, using betting lines where posted and each team's scoring margin otherwise.<br>x clinched playoffs · z clinched division · out eliminated</p>`;
 }
 /* ---------- the real bracket: live playoff games, projected before the playoffs start, Super Bowl odds ---------- */
@@ -155,7 +154,7 @@ function predictorPage(games) {
   const decided = games.map(g => g.state !== "post" && picks[g.id] ? Object.assign({}, g, { state: "post" }) : g);
   const marks = clinchMarks(P, decided);
   const nPicked = remaining.filter(g => picks[g.id]).length;
-  const views = [["games", `Games${nPicked ? ` <small>${nPicked}/${remaining.length}</small>` : ""}`], ["standings", "Standings"], ["bracket", "Bracket"]];
+  const views = [["games", `Games${nPicked ? ` <small>${nPicked}/${remaining.length}</small>` : ""}`], ["standings", "Standings"], ["bracket", "My bracket"]];
   const seg = `<div class="seg pmseg">${views.map(([k, l]) => `<button data-act="pmview" data-id="${k}" aria-pressed="${S.pmView === k}">${l}</button>`).join("")}</div>`;
   let body;
   if (S.pmView === "standings") body = pmStandings(P, base, pct, marks);
@@ -171,7 +170,7 @@ function pmGames(games, remaining, picks, P, base, pct) {
   const R = teamRatings(games), R0 = buildRecords(games, teamMeta(), actualWinner);
   const wkGames = remaining.filter(g => g.wk === S.pwk).sort((a, b) => ((isMine(b.home.id) || isMine(b.away.id)) - (isMine(a.home.id) || isMine(a.away.id))) || (a.date < b.date ? -1 : 1));
   const chips = `<div class="chips inview wkchips">${weeks.map(w => { const n = remaining.filter(g => g.wk === w && picks[g.id]).length, t = remaining.filter(g => g.wk === w).length; return `<button class="chip${n === t ? " done" : ""}" data-act="pwk" data-id="${w}" aria-pressed="${w === S.pwk}">Wk ${w} <small>${n}/${t}</small></button>`; }).join("")}</div>`;
-  const tools = `<div class="tools"><button class="chip" data-act="pmsim">🎲 Simulate the rest</button><button class="chip" data-act="pickfav">Favorites this week</button><button class="chip" data-act="pickfavall">Favorites all weeks</button><button class="chip" data-act="clearwk">Clear week</button>${Object.keys(picks).length ? '<button class="chip" data-act="clearpicks">Clear all</button>' : ""}</div>`;
+  const tools = `<div class="tools"><button class="chip" data-act="pmsim" title="Fills every game you haven't picked, at random, weighted by each team's chance">🎲 Random sim</button><button class="chip" data-act="pickfav">Favorites this week</button><button class="chip" data-act="clearwk">Clear week</button>${Object.keys(picks).length ? '<button class="chip" data-act="clearpicks">Clear all</button>' : ""}</div>`;
   const side = (g, id, ph) => { const pk = picks[g.id], p = id === g.home.id ? ph : 1 - ph;
     return `<button class="pk${pk === id ? " on" : ""}${pk && pk !== id ? " off" : ""}${isMine(id) ? " minepk" : ""}" data-act="pick" data-id="${esc(g.id)}" data-team="${esc(id)}">${logo(id)}<span class="pkt"><b>${esc(abbr(id))}</b><small>${esc(recStr(R0[id] || { w: 0, l: 0, t: 0 }))} · ${Math.round(p * 100)}%</small></span></button>`; };
   const list = wkGames.map(g => { const ph = homeWinProb(g, R), pk = picks[g.id];

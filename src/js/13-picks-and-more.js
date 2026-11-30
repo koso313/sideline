@@ -38,14 +38,6 @@ function pickRecords(R) {
 }
 const recTxt = r => r[0] + r[1] ? `${r[0]}-${r[1]}` : "–";
 const pctTxt = r => r[0] + r[1] ? Math.round(100 * r[0] / (r[0] + r[1])) + "%" : "";
-function pickemCard() {
-  if (!D.live || D.past) return "";
-  const w = D.weeks.find(x => x.week === S.week); if (!w || w.type !== 2 || !w.games || !w.games.length) return "";
-  const PE = lsJSON(PEKEY(), {}), open = w.games.filter(g => g.state === "pre"), mine = w.games.filter(g => PE[g.id]).length;
-  const rec = pickRecords();
-  return `<button class="card pkcard" data-act="pickem" data-id="${w.num}"><div><b>Pick'em · ${esc(w.label)}</b><span>${open.length ? `You've picked ${mine} of ${w.games.length} games · ${open.length} still open` : `You picked ${mine} of ${w.games.length} games`}</span>
-    <span class="pkrec">Season: You <b>${recTxt(rec.me)}</b> · Sideline <b>${recTxt(rec.sl)}</b> · Favorites <b>${recTxt(rec.fav)}</b></span></div><i>›</i></button>`;
-}
 S.pkWeek = S.pkWeek || null;
 function openPickem(wkNum) {
   const sh = showSheet("pickem");
@@ -217,8 +209,6 @@ if (PUBLIC && "serviceWorker" in navigator) addEventListener("load", () => navig
 applyTheme();
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 if (!location.hash && PREF.startTab && PREF.startTab !== "scores") {
-  if (PREF.startTab === "myteam") { if (PREF.my[0]) history.replaceState(null, "", "#team-" + PREF.my[0]); }
+  if (PREF.startTab === "myteam") { if (PREF.my[0]) history.replaceState(null, "", "#hub"); }
   else history.replaceState(null, "", "#" + PREF.startTab);
 }
-boot();
-})();
