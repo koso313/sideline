@@ -445,6 +445,12 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .dnm{font-size:12px;font-weight:700;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dsub{font-size:10.5px;color:var(--muted)}
 .dcard .inj{position:absolute;top:4px;right:4px;font-size:9.5px;padding:0 4px;background:var(--surface)}
+.tsrow{display:grid;grid-template-columns:minmax(0,1fr) 5.2em 3.6em;align-items:center;column-gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.tsrow:last-child{border-bottom:0}
+.tsrow span{color:var(--muted);min-width:0}
+.tsrow b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tsrow .rk{justify-self:stretch;text-align:center}
+.rk{display:inline-block;min-width:3.2em;text-align:center}
 .lvchip{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink)}
 .prow2{border-bottom:1px solid var(--line)}
 .prow2:last-child{border-bottom:0}
@@ -687,15 +693,24 @@ function defaultSel(week) {
   return g ? g.id : null;
 }
 function markSel() { document.querySelectorAll(".game").forEach(b => b.setAttribute("aria-current", String(wide() && b.dataset.game === S.sel))); }
+/* each screen remembers its tabs and scroll so Back returns to exactly where you were */
+const PAGESTATE = {};
+function savePage() {
+  const sh = $("#sheet"); if (sh.hidden || !sh.dataset.key) return;
+  PAGESTATE[sh.dataset.key] = { teamTab: S.teamTab, plTab: S.plTab, gtab: S.gtab, boxTeam: S.boxTeam, top: sh.scrollTop };
+}
 function route() {
+  savePage();
   let h = (location.hash || "#" + (S.tab || "scores")).slice(1);
   if (h === "leaders") h = "stats";
   if (h === "myteams") h = "settings";
   const m = h.match(/^(game|team|player)-(\d+)$/), special = (h === "settings" || h === "search") ? h : null;
   const isDetail = !!(m || special);
   const tab = isDetail ? (S.tab || "scores") : (TABS.includes(h) ? h : "scores");
+  const at = S.stack.indexOf("#" + h);
+  S.restoreKey = isDetail && at >= 0 && $("#sheet").dataset.key !== h && PAGESTATE[h] ? h : null;   // returning to a screen we've been on
   if (!isDetail) S.stack = [];
-  else { const i = S.stack.indexOf("#" + h); if (i >= 0) S.stack = S.stack.slice(0, i + 1); else S.stack.push("#" + h); }
+  else { if (at >= 0) S.stack = S.stack.slice(0, at + 1); else S.stack.push("#" + h); }
   S.tab = tab;
   const W = wide();
   if (m && m[1] === "game") {
@@ -721,6 +736,8 @@ function openDetail(kind, id) {
   else if (kind === "player") openPlayer(id);
   else if (kind === "settings") openSettings();
   else if (kind === "search") openSearch();
+  S.restoreKey = null;
+  if (S.pendingTop != null) { const sh = $("#sheet"), t = S.pendingTop; S.pendingTop = null; sh.scrollTop = t; requestAnimationFrame(() => { sh.scrollTop = t; }); }
 }
 function resolveGame(id) {
   if (!D.live) { location.hash = "#" + S.tab; return; }
@@ -730,9 +747,12 @@ function resolveGame(id) {
     .catch(() => { S.stack.pop(); location.hash = "#" + S.tab; });
 }
 function goBack() {
+  // step back through the real history when we got here by navigating, so the Back button
+  // and the phone's back gesture always agree; otherwise (opened straight to this screen) go up
+  if (S.hadNav && history.length > 1) { history.back(); return; }
   S.stack.pop();
   const target = S.stack[S.stack.length - 1] || "#" + S.tab;
-  if (location.hash === target) route(); else location.hash = target;
+  if (location.hash === target) route(); else location.replace(target);
 }
 function sheetMode(sh) {
   if (!wide()) { if (!S.overlay) lastScroll = window.scrollY; S.overlay = true; document.body.style.overflow = "hidden"; }
@@ -741,7 +761,12 @@ function sheetMode(sh) {
 function showSheet(key, onNew) {
   const sh = $("#sheet");
   const same = !sh.hidden && sh.dataset.key === key;
-  if (!same) { if (onNew) onNew(); sh.scrollTop = 0; }
+  if (!same) {
+    const st = S.restoreKey === key && PAGESTATE[key];
+    if (st) { S.teamTab = st.teamTab || S.teamTab; S.plTab = st.plTab || S.plTab; S.pendingTop = st.top; }
+    else if (onNew) onNew();
+    sh.scrollTop = 0;
+  }
   sheetMode(sh); sh.hidden = false; sh.dataset.key = key; delete sh.dataset.game; sh.classList.remove("root");
   return sh;
 }
@@ -826,7 +851,7 @@ function openGame(id) {
   const [g, w] = findGame(id); if (!g) { goBack(); return; }
   const sh = $("#sheet");
   const same = !sh.hidden && sh.dataset.key === "game-" + id, keepTop = same ? sh.scrollTop : 0;
-  if (!same) { S.gtab = "overview"; S.boxTeam = 1; }
+  if (!same) { const st = S.restoreKey === "game-" + id && PAGESTATE["game-" + id]; if (st) { S.gtab = st.gtab || "overview"; S.boxTeam = st.boxTeam ?? 1; S.pendingTop = st.top; } else { S.gtab = "overview"; S.boxTeam = 1; } }
   sheetMode(sh); sh.hidden = false; sh.dataset.game = id; sh.dataset.key = "game-" + id;
   sh.classList.toggle("root", wide() && S.tab === "scores" && S.stack.length === 0);
   const sm = D.summaries[id];
@@ -1118,7 +1143,7 @@ new ResizeObserver(topH).observe($(".top"));
 addEventListener("resize", topH);
 mqWide.addEventListener("change", () => { if (!D) return; if (wide()) closeSheet(); route(); });
 try { if (window.viewport && "onsegmentschange" in window.viewport) window.viewport.addEventListener("segmentschange", () => D && route()); } catch (e) {}
-window.addEventListener("hashchange", route);
+window.addEventListener("hashchange", () => { S.hadNav = true; route(); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => D && route());
 
 /* ---------- live mode: straight from ESPN when the page is allowed to reach it (on the phone, in Scriptable) ---------- */
@@ -1951,7 +1976,7 @@ function depthHTML(d, r) {
 function teamStatsHTML(id, bt) {
   needTeamBoxes(); BOX = boxLines();
   const TL = teamLiveAdjust(bt), B = TL.bt, L = TL.live[id];
-  const rows = TSTAT.map(s => { const v = tstatVal(B, id, s); if (!v) return ""; const { ranks } = tstatRanks(B, s); return `<div class="srank"><span>${esc(s.label)}</span><b class="num">${esc(s.fmt(v.v))}${tdl(s, teamDelta(TL, id, s))}</b>${rankChip(ranks[id])}</div>`; }).join("");
+  const rows = TSTAT.map(s => { const v = tstatVal(B, id, s); if (!v) return ""; const { ranks } = tstatRanks(B, s); return `<div class="tsrow"><span>${esc(s.label)}</span><b class="num">${esc(s.fmt(v.v))}${tdl(s, teamDelta(TL, id, s))}</b>${rankChip(ranks[id])}</div>`; }).join("");
   return `<div class="card"><h3>Season stats · NFL rank${L && L.live ? " " + liveTag : ""}</h3>${L && L.live ? `<p class="pmeta">Includes today's game so far.</p>` : ""}${rows}</div><p class="note">Ranks run 1–32, where 1st is best (most points, fewest allowed, and so on).</p>`;
 }
 function downloadICS(id) {
@@ -2509,7 +2534,7 @@ const FANT = { QB: [[22, 14], [22, 14]], RB: [[18, 9], [15, 7]], "WR/TE": [[16, 
 const fantHeat = (pos, pts, ppr) => { if (!heatOn() || !FANT[pos]) return ""; const [g, y] = FANT[pos][ppr ? 0 : 1]; return pts >= g ? "h-g" : pts >= y ? "h-y" : "h-r"; };
 
 /* read-only hook for automated checks */
-window.__sideline = { playoffPicture: (...a) => playoffPicture(...a), actualWinner, seasonGames: () => seasonGames(), abbr: id => abbr(id), get D() { return D; } };
+window.__sideline = { pages: () => PAGESTATE, playoffPicture: (...a) => playoffPicture(...a), actualWinner, seasonGames: () => seasonGames(), abbr: id => abbr(id), get D() { return D; } };
 let searchTimer = null;
 function openSearch() {
   const sh = showSheet("search");
