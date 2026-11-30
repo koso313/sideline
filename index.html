@@ -619,6 +619,9 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .ubars{display:flex;align-items:flex-end;gap:3px;height:70px;margin-top:10px;padding:0 2px;border-bottom:1px solid var(--line)}
 .ubars i{flex:1;border-radius:3px 3px 0 0;min-width:4px} .ubars i.hi{background:var(--win)} .ubars i.md{background:#E8C547} .ubars i.lo{background:var(--loss)} .ubars i.none{height:2px!important;background:var(--chip)}
 .dsub .snp{font-weight:700;color:var(--accent)}
+.aibtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin-top:12px;padding:12px 14px;border-radius:14px;text-align:left;color:#fff;background:linear-gradient(120deg,#5B3FD1,#2E7BE6);box-shadow:0 6px 18px rgba(46,123,230,.3)}
+.aibtn b{font-family:var(--display);font-size:19px;letter-spacing:.04em;text-transform:uppercase} .aibtn span{font-size:13px;opacity:.9} .aibtn:disabled{opacity:.7}
+.aicard{border-color:color-mix(in srgb,#5B3FD1 55%,var(--line))}
 .lvchip{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink)}
 .prow2{border-bottom:1px solid var(--line)}
 .prow2:last-child{border-bottom:0}
@@ -1339,6 +1342,9 @@ document.addEventListener("click", e => {
   else if (a === "drround") { S.drRound = +id; if (S.poSeg !== "draft") S.poSeg = "draft"; rerender(); }
   else if (a === "pkset1") { const [g] = findGame(id); if (!g || g.state !== "pre") return; const PE = lsJSON(PEKEY(), {}); if (PE[id] === t.dataset.team) delete PE[id]; else PE[id] = t.dataset.team; lsPut(PEKEY(), PE); renderGameBody(g, D.summaries[id]); }
   else if (a === "reveal") { reveal(id); $("#view").dataset.tab = ""; const [g] = findGame(id); if (g && !$("#sheet").hidden && $("#sheet").dataset.game === id) { openGame(id); if (wide()) rerender(); } else rerender(); }
+  else if (a === "aisim") runAISim();
+  else if (a === "aiundo") { if (S.aiUndo) { const p = getPicks(); for (const k of Object.keys(p)) delete p[k]; Object.assign(p, S.aiUndo); savePicks(); S.aiUndo = null; S.aiRes = null; toast("Your picks are back"); rerender(); } }
+  else if (a === "aiclose") { S.aiRes = null; rerender(); }
   else if (a === "pickem") { S.pkWeek = +id || null; location.hash = "#pickem"; }
   else if (a === "pkwk") { S.pkWeek = +id; openPickem(); $("#sheet").scrollTop = 0; }
   else if (a === "pkset") { const [g] = findGame(id); if (!g || g.state !== "pre") { toast("That game has started; picks are locked"); openPickem(); return; } const PE = lsJSON(PEKEY(), {}); if (PE[id] === t.dataset.team) delete PE[id]; else PE[id] = t.dataset.team; lsPut(PEKEY(), PE); const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; }
@@ -1871,15 +1877,15 @@ function runBracket(P, pick) {
 }
 const postGames = () => D.weeks.filter(w => w.type === 3).flatMap(w => (w.games || []).map(g => Object.assign({ rnd: w.label }, g)));
 const findPost = (a, b) => postGames().find(g => (g.home.id === a && g.away.id === b) || (g.home.id === b && g.away.id === a));
-function simPlayoffs(games, fixed, onDone) {
+function simPlayoffs(games, fixed, onDone, probFn, tag) {
   fixed = fixed || {};
   const PG = postGames();
-  const key = games.filter(g => g.state === "post").length + "|" + games.filter(g => g.state === "in").map(g => g.id + ":" + g.home.score + "-" + g.away.score).join(",") + "|" + Object.keys(fixed).sort().map(k => k + "=" + fixed[k]).join(",") + "|" + PG.filter(g => g.state !== "pre").map(g => g.id + ":" + g.state + g.home.score + "-" + g.away.score).join(",");
+  const key = games.filter(g => g.state === "post").length + "|" + games.filter(g => g.state === "in").map(g => g.id + ":" + g.home.score + "-" + g.away.score).join(",") + "|" + Object.keys(fixed).sort().map(k => k + "=" + fixed[k]).join(",") + "|" + PG.filter(g => g.state !== "pre").map(g => g.id + ":" + g.state + g.home.score + "-" + g.away.score).join(",") + (tag ? "|" + tag : "");
   if (SIMC.has(key)) return SIMC.get(key);
   if (SIMRUN.has(key)) return null;
   SIMRUN.add(key);
   const R = teamRatings(games), open = games.filter(g => g.state !== "post" && !fixed[g.id]);
-  const prob = new Map(open.map(g => [g.id, homeWinProb(g, R)]));
+  const prob = new Map(open.map(g => [g.id, probFn ? probFn(g) : homeWinProb(g, R)]));
   const made = {}, div = {}, seedN = {}, N = 1000; let done = 0;
   // playoff rounds: strength from team ratings when available (1 OVR point ≈ 0.8 points of margin), else adjusted margin
   const OV = ovrNow(), str = id => OV && OV.by[id] ? OV.by[id].ovr * .8 : (R[id] || 0);
@@ -2040,6 +2046,50 @@ const BRKEY = () => "sideline-bracket-" + (D && D.season);
 let BRACKET = null;
 const getBracket = () => { if (!BRACKET) { try { BRACKET = JSON.parse(localStorage.getItem(BRKEY()) || "{}"); } catch (e) { BRACKET = {}; } } return BRACKET; };
 const saveBracket = () => { try { localStorage.setItem(BRKEY(), JSON.stringify(BRACKET)); } catch (e) {} };
+/* ---------- AI sim: 1,000 seasons with a fuller game model ----------
+   Per game: team ratings (results, efficiency, roster and injured starters) → points (1 OVR ≈ 0.8),
+   home field 1.5, +1 for a team coming off a bye, division games 20% closer (familiar opponents),
+   then blended 50/50 with the betting line when there is one (the market moves fastest on team news). */
+function aiModel(games) {
+  const OV = ovrNow(), R = teamRatings(games), meta = teamMeta();
+  const str = id => OV && OV.by[id] ? OV.by[id].ovr * .8 : (R[id] || 0);
+  const playedWeek = {}; for (const g of games) { (playedWeek[g.home.id] = playedWeek[g.home.id] || new Set()).add(g.wk); (playedWeek[g.away.id] = playedWeek[g.away.id] || new Set()).add(g.wk); }
+  const offBye = (id, wk) => wk > 1 && playedWeek[id] && !playedWeek[id].has(wk - 1);
+  return g => {
+    let m = str(g.home.id) - str(g.away.id) + 1.5 + (offBye(g.home.id, g.wk) ? 1 : 0) - (offBye(g.away.id, g.wk) ? 1 : 0);
+    const dh = meta[g.home.id], da = meta[g.away.id]; if (dh && da && dh.div === da.div) m *= .8;
+    const mm = String(g.odds || "").match(/^([A-Z]{2,4})\s*-([\d.]+)/);
+    if (mm && g.state === "pre") { const fav = [g.home.id, g.away.id].find(x => abbr(x) === mm[1]); if (fav) m = .5 * m + .5 * (fav === g.home.id ? +mm[2] : -mm[2]); }
+    if (g.state === "in") { const d = (+g.home.score || 0) - (+g.away.score || 0); return ncdf((d + m * .4) / 9); }
+    return ncdf(m / 13.5);
+  };
+}
+function runAISim() {
+  if (S.aiBusy) return;
+  const games = seasonGames(), model = aiModel(games), tag = "ai" + Date.now();
+  S.aiBusy = true; toast("Simulating 1,000 seasons…"); softRerender();
+  const done = () => {
+    const res = SIMC.get([...SIMC.keys()].find(k => k.endsWith("|" + tag)));
+    S.aiBusy = false; if (!res) return;
+    const p = getPicks(); S.aiUndo = Object.assign({}, p);
+    for (const g of games) if (g.state !== "post") p[g.id] = (res.prob[g.id] ?? model(g)) >= .5 ? g.home.id : g.away.id;
+    savePicks(); BRACKET = {}; saveBracket();
+    S.aiRes = res; toast("AI sim done: picks set to the most likely result of every game"); rerender();
+  };
+  const r = simPlayoffs(games, {}, done, model, tag);
+  if (r) done();
+}
+function aiCard() {
+  if (S.aiBusy) return `<div class="card aicard"><h3>AI sim</h3><p class="loading">Simulating 1,000 seasons…</p></div>`;
+  const res = S.aiRes; if (!res) return "";
+  const ids = Object.keys(res.rounds.champ).filter(id => res.rounds.champ[id] > 0).sort((a, b) => res.rounds.champ[b] - res.rounds.champ[a]).slice(0, 8);
+  const mine = PREF.my.filter(id => res.po[id] != null);
+  const row = id => `<div class="rodds${isMine(id) ? " mine" : ""}">${tbtn(id, `${logo(id)}<b>${esc(tName(id))}</b>`)}<span class="num">${fmtP(res.po[id])}</span><span class="num">${fmtP(res.div[id])}</span><span class="num win">${fmtP(res.rounds.champ[id])}</span></div>`;
+  return `<div class="card aicard"><h3>AI sim · 1,000 seasons<small>Your picks were replaced</small></h3>
+    <div class="rodds rh"><span></span><span>Playoffs</span><span>Division</span><span>Super Bowl</span></div>${mine.map(row).join("")}${ids.filter(id => !mine.includes(id)).map(row).join("")}
+    <p class="pmeta">Every remaining game is now picked with its most likely winner. The odds above come from all 1,000 simulated seasons, so they still show the uncertainty. The model uses team ratings with injured starters, the betting line where there is one, tighter division games, home field and rest after a bye.</p>
+    <div class="tools"><button class="chip" data-act="aiundo">Undo: restore my picks</button><button class="chip" data-act="aisim">Run again</button><button class="chip" data-act="aiclose">Hide</button></div></div>`;
+}
 function predictorPage(games) {
   const picks = getPicks();
   const remaining = games.filter(g => g.state !== "post");
@@ -2056,7 +2106,8 @@ function predictorPage(games) {
   if (S.pmView === "standings") body = pmStandings(P, base, pct, marks);
   else if (S.pmView === "bracket") body = pmBracket(P);
   else body = pmGames(games, remaining, picks, P, base, pct);
-  return mineSummary(P, pct, marks, { picks, games, base }) + seg + body;
+  const aiBar = `<button class="aibtn" data-act="aisim" ${S.aiBusy ? "disabled" : ""}><b>🤖 AI sim</b><span>${S.aiBusy ? "Simulating 1,000 seasons…" : "Simulate 1,000 seasons and pick every game for me"}</span></button>`;
+  return mineSummary(P, pct, marks, { picks, games, base }) + aiBar + aiCard() + seg + body;
 }
 function pmGames(games, remaining, picks, P, base, pct) {
   const weeks = [...new Set(remaining.map(g => g.wk))].sort((a, b) => a - b);
@@ -3755,7 +3806,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "326b2e313b47";   // set by make_web.py
+const BUILD = "0ff644429d61";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
