@@ -562,6 +562,9 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .rcmp .bar{height:7px;border-radius:4px;background:var(--chip);overflow:hidden;display:flex} .rcmp .bar.l{justify-content:flex-end} .rcmp .bar i{display:block;height:100%;border-radius:4px}
 .redge{display:flex;gap:10px;align-items:center;padding:6px 0;font-size:13.5px} .redge img{width:26px;height:26px;object-fit:contain} .redge small{display:block;color:var(--accent);font-weight:600;font-size:12px}
 .card h3 small{float:right;font-family:var(--body);font-weight:500;font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);margin-top:3px}
+.newver{position:fixed;left:12px;right:12px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 10px);z-index:60;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:520px;margin:0 auto}
+.newver span{flex:1} .newver button{background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:8px 12px;font-weight:700} .newver .x{background:none;color:inherit;opacity:.7;padding:8px}
+.dot.wait{background:var(--faint);animation:dotpulse 1.2s infinite} @keyframes dotpulse{50%{opacity:.35}}
 .nsel{position:relative;display:inline-flex;align-items:center;cursor:pointer} .nsel select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 .nchip{display:inline-flex;align-items:center;gap:6px} .nchip img{width:20px;height:20px;object-fit:contain}
 .lvchip{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink)}
@@ -1262,6 +1265,8 @@ document.addEventListener("click", e => {
   else if (a === "season") viewSeason(id).catch(() => toast("Couldn't load that season"));
   else if (a === "compare") { S.cmpFor = id; S.cmpSlot = t.dataset.slot || "b"; location.hash = "#search"; }
   else if (a === "drround") { S.drRound = +id; if (S.poSeg !== "draft") S.poSeg = "draft"; rerender(); }
+  else if (a === "reloadapp") { saveSnap(); setTimeout(() => location.reload(), 300); }
+  else if (a === "dismissver") { const b = $("#newver"); if (b) b.remove(); }
   else if (a === "newsteam") { S.newsTeam = id; renderNews(); window.scrollTo(0, 0); }
   else if (a === "pmview") { S.pmView = id; try { localStorage.setItem("sideline-pmview", id); } catch (e) {} rerender(); window.scrollTo(0, 0); }
   else if (a === "pickfavall" || a === "pmsim") { const p = getPicks(), gs = seasonGames(), R0 = buildRecords(gs, teamMeta(), actualWinner), R = teamRatings(gs); for (const g of gs) if (g.state !== "post" && (a === "pmsim" ? !p[g.id] : true)) p[g.id] = a === "pmsim" ? (Math.random() < homeWinProb(g, R) ? g.home.id : g.away.id) : favoriteOf(g, R0); savePicks(); toast(a === "pmsim" ? "Simulated every unpicked game" : "Picked the favorite in every game"); rerender(); }
@@ -1477,10 +1482,30 @@ async function liveTick() {
     if (["stats", "standings"].includes($("#view").dataset.tab || "scores") || /^(player|team|game)-/.test(sh.dataset.key || "")) jobs.push(ensureLiveBoxes());
     const tab = $("#view").dataset.tab || "scores"; if (tab in TTL) jobs.push(ensureTab(tab));
     await Promise.allSettled(jobs);
-    D.updated = new Date().toISOString(); LV.fail = false;
-    rerender();
+    D.updated = new Date().toISOString(); LV.fail = false; D.fromSave = false;
+    rerender(); saveSnap();
   } catch (e) { LV.fail = true; console.warn("refresh failed", e && e.message); }
   stamp(); liveSchedule();
+}
+let snapT = 0;
+function saveSnap() {
+  if (!D || !D.live || D.past || D.fromSave) return;
+  clearTimeout(snapT);
+  snapT = setTimeout(() => {
+    const cw = curWeek(), sums = {};
+    for (const g of (cw && cw.games) || []) if (D.summaries[g.id]) sums[g.id] = D.summaries[g.id];
+    IDB.set("snap", { v: 1, at: Object.assign({}, LV.at), D: Object.assign({}, D, { summaries: sums }) }).catch(() => {});
+  }, 1200);
+}
+function mergeSnap(fresh, old) {
+  if (!old || old.season !== fresh.season) return fresh;
+  for (const w of fresh.weeks) {
+    const o = old.weeks.find(x => x.type === w.type && x.num === w.num);
+    if (o && o.games && !w.games && o.games.every(g => g.state === "post")) { w.games = o.games; w.at = o.at; }   // finished weeks don't change
+  }
+  for (const k of ["standings", "leaders", "news"]) if (!fresh[k] && old[k]) fresh[k] = old[k];
+  fresh.summaries = Object.assign({}, old.summaries, fresh.summaries);
+  return fresh;
 }
 function liveResume() { if (D && D.live && Date.now() - Date.parse(D.updated) > 10e3) liveTick(); else liveSchedule(); }
 
@@ -1494,11 +1519,25 @@ const CORE = "https://sports.core.api.espn.com/v2/sports/football/leagues/nfl";
 const CACHE = new Map();
 const SEASONED = /^(byteam|sched-|plist-|fpi)/;
 const ckey = key => SEASONED.test(key) && D && D.season ? D.season + ":" + key : key;
+/* ---------- saved data (IndexedDB): instant launch and offline viewing ---------- */
+const IDB = (() => {
+  let dbp;
+  const open = () => dbp || (dbp = new Promise((res, rej) => { try { const r = indexedDB.open("sideline", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }));
+  const run = (mode, fn) => open().then(db => new Promise((res, rej) => { const t = db.transaction("kv", mode), q = fn(t.objectStore("kv")); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }));
+  return {
+    set: (k, v) => run("readwrite", st => st.put(v, k)),
+    del: k => run("readwrite", st => st.delete(k)),
+    all: () => open().then(db => new Promise((res, rej) => { const out = {}, t = db.transaction("kv"), c = t.objectStore("kv").openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } }; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }))
+  };
+})();
+const PERSIST = /(^|:)(byteam|fpi|pfeed|inj|nfv|sched-|tnews-|roster-|plist-)/;
 async function cached(key, ttl, fn) {
   key = ckey(key);
   const c = CACHE.get(key);
   if (c && Date.now() - c.at < ttl) return c.data;
-  const data = await fn(); CACHE.set(key, { at: Date.now(), data }); return data;
+  const data = await fn(); const entry = { at: Date.now(), data }; CACHE.set(key, entry);
+  if (PERSIST.test(key) && !(D && D.past)) IDB.set("c:" + key, entry).catch(() => {});
+  return data;
 }
 const peek = key => (CACHE.get(ckey(key)) || {}).data;
 const liveOnly = what => `<div class="card"><h3>${esc(what)}</h3><p style="margin:0;color:var(--muted)">This needs live data. Open the app at koso313.github.io/sideline to use it.</p></div>`;
@@ -1529,6 +1568,7 @@ async function ensureSeason() {
   const reg = D.weeks.filter(w => w.type === 2);
   const todo = reg.filter(w => !w.games || (w.games.some(g => g.state === "in") && Date.now() - w.at > 30e3) || (w.games.some(g => g.state === "pre") && Date.now() - w.at > 10 * 60e3));
   for (let i = 0; i < todo.length; i += 6) await Promise.all(todo.slice(i, i + 6).map(w => ensureWeek(w, true).catch(() => {})));
+  if (todo.length) saveSnap();   // keep the whole season for offline ratings and standings
   return reg;
 }
 const seasonGames = () => D.weeks.filter(w => w.type === 2).flatMap(w => (w.games || []).map(g => Object.assign({ wk: w.num }, g)));
@@ -2811,7 +2851,11 @@ function ovrNow(onReady) {
     RLOAD.p = Promise.all([ensureSeason(), loadFPI().catch(() => null), ensureByTeam().catch(() => null), loadPlayerFeed().catch(() => null), D.past ? null : loadInjuries().catch(() => null), D.past ? null : loadNflverse().catch(() => null)]).then(() => { RLOAD.done = true; RMEMO = {}; });
     if (was && onReady) RLOAD.p.then(onReady).catch(() => {});
   }
-  if (!RLOAD.done) { if (onReady) RLOAD.p.then(onReady).catch(() => {}); return null; }
+  if (!RLOAD.done) {
+    if (onReady) RLOAD.p.then(onReady).catch(() => {});
+    const have = D.weeks.filter(w => w.type === 2).every(w => w.games) && peek("byteam") && peek("fpi");   // saved from the last launch
+    return have ? computeOVR() : null;
+  }
   return computeOVR();
 }
 function computeOVR() {
@@ -3200,11 +3244,12 @@ function stamp() {
   const w = D.weeks[D.week - 1] || {}; const lbl = w.label || "Week " + D.week;
   if (D.past) { $("#stamp").innerHTML = `<b>${esc(D.season)} season</b><br><button class="rf" data-act="season" data-id="live">Back to ${esc(LIVE_D.season)} ›</button>`; return; }
   if (D.live) {
-    $("#stamp").innerHTML = `<b>${esc(D.season)} · ${esc(lbl)}</b><br><span class="dot${LV.fail ? " off" : ""}"></span><span id="agetxt">${LV.fail ? "Offline · " : "Live · "}${esc(liveAgo())}</span>`;
+    $("#stamp").innerHTML = `<b>${esc(D.season)} · ${esc(lbl)}</b><br><span class="dot${LV.fail ? " off" : LV.loading ? " wait" : ""}"></span><span id="agetxt">${liveStatus()}</span>`;
     return;
   }
   $("#stamp").innerHTML = `<b>${esc(D.season)} · ${esc(lbl)}</b><br><span id="agetxt">Updated ${esc(agoTxt(dataAge()))}</span><button class="rf" id="rf" ${U.busy ? "disabled" : ""}>${U.busy ? "Updating" : "Update"}</button>`;
 }
+const liveStatus = () => LV.loading ? "Updating… · saved " + esc(liveAgo()) : (LV.fail ? (D && D.fromSave ? "Offline · saved " : "Offline · ") : "Live · ") + esc(liveAgo());
 const liveAgo = () => { const s = Math.max(0, Math.round(dataAge() / 1000)); return s < 60 ? s + "s ago" : agoTxt(dataAge()); };
 function showUpd(kind, msg) {
   const el = $("#upd"); el.hidden = !kind; el.className = "upd" + (kind === "err" ? " err" : kind === "ok" ? " ok" : "");
@@ -3297,22 +3342,41 @@ function maybeUpdate(why) {
 }
 setInterval(() => {
   if (!D) return;
-  if (D.live) { const a = $("#agetxt"); if (a) a.textContent = (LV.fail ? "Offline · " : "Live · ") + liveAgo(); return; }
+  if (D.live) { const a = $("#agetxt"); if (a) a.innerHTML = liveStatus(); return; }
   const a = $("#agetxt"); if (a) a.textContent = D.live ? (LV.fail ? "Offline · " : "Live · ") + "updated " + liveAgo() : "Updated " + agoTxt(dataAge());
   progress();
 }, 5000);
 setInterval(() => maybeUpdate("auto"), 60e3);
-document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (D && D.live) liveResume(); else maybeUpdate("resume"); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { saveSnap(); return; } if (D && D.live) { liveResume(); checkVersion(); } else maybeUpdate("resume"); });
 addEventListener("pageshow", () => D && D.live && liveResume());
 addEventListener("online", () => D && D.live && liveTick());
 document.addEventListener("click", e => { if (e.target.closest("#rf")) requestUpdate("manual"); });
 
+async function loadSaved() {
+  const all = await IDB.all();
+  for (const [k, v] of Object.entries(all)) if (k.startsWith("c:") && v && v.data !== undefined && !CACHE.has(k.slice(2))) CACHE.set(k.slice(2), v);
+  return all.snap || null;
+}
 async function boot() {
+  let saved = null;
+  if (D == null) {
+    try { saved = await Promise.race([loadSaved(), new Promise(r => setTimeout(() => r(null), 1200))]); } catch (e) {}
+    if (saved && saved.D && saved.D.live && saved.D.weeks) {
+      D = saved.D; D.fromSave = true; Object.assign(LV.at, saved.at || {}); LV.loading = true;
+      S.week = D.week; stamp(); route();     // last known data right away
+    }
+  }
   try {
-    D = await bootLive();
-    S.week = D.week; stamp(); route(); liveSchedule();
+    const fresh = await bootLive();
+    const wasSaved = D && D.fromSave ? D : null, keepWeek = wasSaved && S.week !== wasSaved.week ? S.week : null;
+    D = mergeSnap(fresh, wasSaved); LV.loading = false; LV.fail = false;
+    S.week = keepWeek && D.weeks[keepWeek - 1] ? keepWeek : D.week;
+    stamp(); wasSaved ? rerender() : route(); liveSchedule(); saveSnap();
     return;
-  } catch (e) { D = null; }
+  } catch (e) {
+    if (D && D.fromSave) { LV.loading = false; LV.fail = true; stamp(); setTimeout(boot, 10e3); return; }   // offline: keep showing the saved data and keep trying
+    D = null;
+  }
   try {
     const r = await fetch("data.json"); if (!r.ok) throw new Error(r.status);
     const d = await r.json();
@@ -3322,6 +3386,23 @@ async function boot() {
     setTimeout(boot, 8000);
   }
 }
+/* ---------- new version available ---------- */
+const BUILD = "768f999ec015";   // set by make_web.py
+let verAt = 0;
+async function checkVersion() {
+  if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
+  try {
+    const v = await getJSON("version.json?t=" + Date.now(), 6000);
+    if (v && v.build && v.build !== BUILD && !$("#newver")) {
+      const b = document.createElement("div"); b.id = "newver"; b.className = "newver"; b.setAttribute("role", "status");
+      b.innerHTML = `<span>A new version of Sideline is ready.</span><button data-act="reloadapp">Refresh</button><button class="x" data-act="dismissver" aria-label="Not now">✕</button>`;
+      document.body.appendChild(b);
+      try { const reg = await navigator.serviceWorker?.getRegistration(); reg && reg.update(); } catch (e) {}
+    }
+  } catch (e) {}
+}
+setInterval(checkVersion, 15 * 60e3);
+if (PUBLIC && "serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 applyTheme();
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 if (!location.hash && PREF.startTab && PREF.startTab !== "scores") {
