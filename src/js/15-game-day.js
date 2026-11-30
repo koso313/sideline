@@ -4,6 +4,7 @@
    follows the most exciting game until you tap one to follow yourself.
    ===================================================================== */
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+const gdChip = w => `<button class="chip gdchip" data-act="gameday" aria-pressed="${!!S.gameday}">${w.games.some(g => g.state === "in") ? '<i class="dot"></i>' : ""}Game Day</button>`;
 function gameDayAvail(w) { return !!(w && w.games && D.live && !D.past && w.games.some(g => g.state === "in" || (sameDay(g.date, Date.now()) && g.state !== "post"))); }
 function gameClock(g) {
   const d = String(g.detail || ""), m = d.match(/(\d+):(\d+)/), secs = m ? +m[1] * 60 + +m[2] : 900;

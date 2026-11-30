@@ -24,72 +24,31 @@ function resultTxt(g, id) {
   return `${a > b ? "W" : a < b ? "L" : "T"} ${Math.max(a, b)}-${Math.min(a, b)} ${atVs(g, id)} ${op.abbr}`;
 }
 
-/* ---------- top of Scores: a compact row per favorite team, and a one-line Pick'em banner ---------- */
+/* ---------- top of the scoreboard with no favorite team: a prompt to pick one (Home takes over once you do) ---------- */
 function hubStrip() {
-  if (!D.live || D.past) return "";
-  const favs = PREF.my.filter(id => D.teams[id]).slice(0, 3);
-  if (!favs.length) return `<button class="hubrow empty" data-act="settings"><span>★</span><div class="txt"><b>Pick a favorite team</b><span>Get a My Team page with its next game, rating, playoff odds, injuries and news.</span></div><i>›</i></button>`;
-  const R = ovrPeek();
-  return favs.map(id => {
-    const n = teamNow(id), g = n.live || n.next, hide = n.live && spoilOn(n.live);
-    const ref = n.live || n.next || n.last, rec = ref ? ((ref.home.id === id ? ref.home : ref.away).record || "") : "";
-    const line = n.live ? (hide ? `Playing ${atVs(n.live, id)} ${esc(oppOf(n.live, id).abbr)} now` : `<b class="lv">LIVE</b> ${esc(n.live.away.abbr)} ${esc(n.live.away.score)}, ${esc(n.live.home.abbr)} ${esc(n.live.home.score)} · ${esc(n.live.detail)}`)
-      : g ? `Next: ${esc(fmtShortDay(g.date))} ${atVs(g, id)} ${esc(oppOf(g, id).abbr)} · ${esc(fmtTime(g.date))}` : n.last ? `Last: ${esc(resultTxt(n.last, id))}` : "";
-    return `<button class="hubrow" data-act="hub" data-id="${esc(id)}">${logo(id)}<div class="txt"><b>${esc(tName(id))}${rec ? ` <small>${esc(rec)}</small>` : ""}${R && R.by[id] ? ovrB(R.by[id].ovr) : ""}</b><span>${line}</span></div><em>My team</em><i>›</i></button>`;
-  }).join("");
-}
-function pickemLine() {
-  if (!D.live || D.past) return "";
-  const w = D.weeks.find(x => x.week === S.week); if (!w || w.type !== 2 || !w.games || !w.games.length) return "";
-  const PE = lsJSON(PEKEY(), {}), open = w.games.filter(g => g.state === "pre").length, mine = w.games.filter(g => PE[g.id]).length;
-  return `<button class="pkline1" data-act="pickem" data-id="${w.num}"><b>Pick'em</b><span>${mine} of ${w.games.length} picked${open ? ` · ${open} still open` : " · all locked"}</span><i>›</i></button>`;
+  if (!D.live || D.past || PREF.my.some(id => D.teams[id])) return "";
+  return `<button class="hubrow empty" data-act="settings"><span>★</span><div class="txt"><b>Pick your team</b><span>Home turns into your team's page: its season week by week, next game, playoff chances, injuries and news.</span></div><i>›</i></button>`;
 }
 
-/* ---------- My Team hub ---------- */
-S.hubTeam = S.hubTeam || null;
-function openHub(tid) {
-  const favs = PREF.my.filter(id => D.teams[id]);
-  if (tid) S.hubTeam = String(tid);
-  if (!S.hubTeam || !D.teams[S.hubTeam]) S.hubTeam = favs[0] || null;
-  const id = S.hubTeam;
-  const sh = showSheet("hub");
-  if (!id) { sh.innerHTML = sheetBar("My team") + `<div class="wrap"><div class="card"><h3>No favorite team yet</h3><p class="pmeta">Pick one in Settings and this page fills in with its next game, rating, playoff chances, injured starters and news.</p><button class="cal" data-act="settings">Choose a team</button></div></div>`; return; }
-  const reopen = () => { if (!sh.hidden && sh.dataset.key === "hub" && S.hubTeam === id) { const t = sh.scrollTop; openHub(); sh.scrollTop = t; } };
-  const loaded = D.weeks.filter(w => w.type === 2).every(w => w.games) && D.standings;
-  if (!loaded && D.live) Promise.all([ensureStandings(), ensureSeason()]).then(reopen).catch(() => {});
-  const R = D.live ? ovrNow(reopen) : null, r = R && R.by[id];
-  const n = teamNow(id);
-  // standing in the division
-  let place = "", rec = "";
-  for (const c of D.standings || []) for (const d of c.divs) { const i = d.rows.findIndex(x => x.id === id); if (i >= 0) { const x = d.rows[i]; rec = `${x.w}-${x.l}${+x.t ? "-" + x.t : ""}`; place = `${ordinal(i + 1)} in the ${d.name}${+x.seed && +x.seed <= 7 ? ` · No. ${x.seed} seed` : ""}`; } }
-  const chips = favs.length > 1 ? `<div class="chips inview">${favs.map(f => `<button class="chip nchip" data-act="hub" data-id="${esc(f)}" aria-pressed="${f === id}">${logo(f)}${esc(tName(f))}</button>`).join("")}</div>` : "";
-  const head = `<div class="card hubhead" style="--pc:${deep(id)}">${logo(id)}<div><b>${esc((D.teams[id] || {}).full || tName(id))}</b><span>${esc(rec)}${place ? " · " + esc(place) : ""}</span></div>${r ? `<button class="hubovr" data-act="rteam" data-id="${esc(id)}">${ovrB(r.ovr, "big")}<small>No. ${r.rank}</small></button>` : ""}</div>`;
-  // the game that matters right now
-  const gameCardFor = (g, title) => g ? `<h2 class="sect-h">${title}</h2><div class="grid">${gameCard(g)}</div>` : "";
-  let games = n.live ? gameCardFor(n.live, "Playing now") : gameCardFor(n.next, "Next game");
-  if (n.next && !n.live) {
-    // only what the game card above doesn't already show
-    const sm = D.summaries[n.next.id], ci = cardInfo(), sp = R ? slPick(n.next, R) : null;
-    const bits = [sp && ci !== "pick" && ci !== "both" ? `<div class="srank"><span>Sideline's pick</span><b>${esc(tName(sp.id))} ${Math.round(sp.p * 100)}%</b></div>` : "", n.next.odds && PREF.odds !== false && ci !== "line" && ci !== "both" ? `<div class="srank"><span>Betting line</span><b>${esc(n.next.odds)}${n.next.ou ? " · O/U " + esc(n.next.ou) : ""}</b></div>` : "", sm && sm.weather ? `<div class="srank"><span>Weather</span><b>${esc(sm.weather)}</b></div>` : ""].join("");
-    if (bits) games += `<div class="card">${bits}</div>`;
-  }
-  if (n.last) games += `<button class="card hublast" data-game="${esc(n.last.id)}"><span>Last game · ${esc(n.last.wkLabel)}</span><b>${spoilOn(n.last) ? "Result hidden (spoiler mode)" : esc(resultTxt(n.last, id))}</b><i>›</i></button>`;
+/* ---------- the My Team sections, shown on Home under the next game ---------- */
+function teamSections(id, R, loaded, again) {
+  const r = R && R.by[id];
   // playoff chances and this week's scenarios
   let odds = "";
   if (loaded && D.live) {
-    const sim = simPlayoffs(seasonGames(), null, reopen);
+    const sim = simPlayoffs(seasonGames(), null, again);
     const sc = clinchScenarios()[id];
     const cell = (l, p, k) => `<div><b>${p == null ? "…" : fmtP(p)}${k ? oddsTrend(id, p, k) : ""}</b><span>${l}</span></div>`;
-    odds = `<div class="card"><h3>Playoff chances</h3><div class="hubodds">${cell("Make playoffs", sim && sim.po[id], "po")}${cell("Win division", sim && sim.div[id], "dv")}${cell("Win Super Bowl", sim && sim.rounds.champ[id])}</div>${sc ? scenarioHTML(id, sc) : ""}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook">Odds by week and the full path ›</button></div>`;
+    odds = `<div class="card"><h3>Playoff chances</h3><div class="hubodds">${cell("Win division", sim && sim.div[id], "dv")}${cell("Win Super Bowl", sim && sim.rounds.champ[id])}</div>${sc ? scenarioHTML(id, sc) : ""}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook">Odds by week and the full path ›</button></div>`;
   }
   // injured starters
   const inj = r ? `<div class="card"><h3>Injured starters<small>${r.inj.list.length ? "−" + r.inj.pts.toFixed(1) + " OVR" : "None"}</small></h3>${r.inj.list.length ? r.inj.list.map(p => `<div class="adj">${pbtn(p.id, `<span>${esc(p.name)} <em>${esc(p.pos)} · ${esc(p.role)}</em></span>`)}<em class="inj">${esc(shortInj(p.status))}</em></div>`).join("") : `<p class="pmeta">Every regular starter is available.</p>`}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="roster">Full injury report ›</button></div>` : "";
   // news
   const nk = "tnews-" + id, nc = CACHE.get(ckey(nk));
-  if (D.live && (!nc || Date.now() - nc.at > 5 * 60e3)) cached(nk, 5 * 60e3, async () => { const l = X.news(await getJSON(`${API}/news?team=${encodeURIComponent(id)}&limit=24`)); return [...l.filter(x => x.nteams <= 3), ...l.filter(x => x.nteams > 3)]; }).then(reopen).catch(() => {});
+  if (D.live && (!nc || Date.now() - nc.at > 5 * 60e3)) cached(nk, 5 * 60e3, async () => { const l = X.news(await getJSON(`${API}/news?team=${encodeURIComponent(id)}&limit=24`)); return [...l.filter(x => x.nteams <= 3), ...l.filter(x => x.nteams > 3)]; }).then(again).catch(() => {});
   const stories = ((nc && nc.data) || []).slice(0, 4);
   const news = `<div class="card"><h3>Latest news</h3>${stories.length ? stories.map(s => { const u = safeUrl(s.link); return `<a class="hubnews" ${u ? `href="${esc(u)}" target="_blank" rel="noopener"` : ""}>${s.img ? `<img src="${esc(safeUrl(s.imgUrl) || "")}" alt="" loading="lazy" onerror="this.remove()">` : ""}<span>${esc(s.headline)}</span></a>`; }).join("") : spinner("Loading news…")}<button class="cal" data-act="newsfor" data-id="${esc(id)}">More ${esc(tName(id))} news ›</button></div>`;
-  sh.innerHTML = sheetBar("My team", [id]) + `<div class="wrap">${chips}${head}${agendaHTML(id)}${panes(games + odds, inj + milestonesCard(id) + news)}<button class="cal" data-act="team" data-id="${esc(id)}">Full team page ›</button></div>`;
+  return { odds, inj, news };
 }
 
 /* ---------- live strip: your teams' live games, on every screen but Scores ---------- */

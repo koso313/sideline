@@ -886,17 +886,11 @@ body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!importa
 .hubrow .txt b{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px} .hubrow .txt b small{font-weight:500;color:var(--muted);font-size:13px}
 .hubrow .txt>span{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .hubrow .lv{color:var(--live);font-size:12px}
 .hubrow em{font-style:normal;font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
-.hubrow>i,.pkline1>i{font-style:normal;font-size:20px;color:var(--faint)}
+.hubrow>i{font-style:normal;font-size:20px;color:var(--faint)}
 .hubrow.empty>span{font-size:22px;color:var(--accent);width:36px;text-align:center}
-.pkline1{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:9px 12px;font-size:14px}
-.pkline1 b{font-family:var(--display);font-size:15px;letter-spacing:.04em;text-transform:uppercase} .pkline1 span{flex:1;color:var(--muted)}
 /* my team hub */
-.hubhead{display:flex;align-items:center;gap:12px;background:linear-gradient(120deg,var(--pc),color-mix(in srgb,var(--pc) 60%,#000));border:0;color:#fff}
-.hubhead>img{width:56px;height:56px;object-fit:contain;flex:none}
-.hubhead>div{flex:1;min-width:0;display:grid;gap:3px} .hubhead>div b{font-family:var(--display);font-size:22px;letter-spacing:.02em;text-transform:uppercase;line-height:1.05} .hubhead>div span{font-size:13px;opacity:.85}
-.hubovr{display:grid;justify-items:center;gap:2px;color:#fff} .hubovr small{font-size:11px;opacity:.85}
 .hublast{display:flex;align-items:center;gap:10px;width:100%;text-align:left} .hublast span{color:var(--muted);font-size:13px;flex:none} .hublast b{flex:1;text-align:right} .hublast i{font-style:normal;color:var(--faint);font-size:20px}
-.hubodds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.hubodds{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;text-align:center}
 .hubodds>div{background:var(--raised);border-radius:12px;padding:10px 4px;display:grid;gap:2px} .hubodds b{font-family:var(--display);font-size:24px} .hubodds span{font-size:12px;color:var(--muted)}
 .hubnews{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;line-height:1.3}
 .hubnews img{width:72px;height:48px;object-fit:cover;border-radius:8px;flex:none}
@@ -1004,6 +998,46 @@ body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!importa
 .fchips .chip{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:6px 10px;font-size:14px}
 .fchips .pd{width:7px;height:7px;border-radius:50%;background:var(--pc)}
 .yt .ytrow .sn{width:30px;flex:none;text-align:center}
+
+/* ===== Home: score ribbon, team header, season grid, next game with your pick ===== */
+.ribh{display:flex;align-items:baseline;gap:12px;margin-top:6px} .ribh .sect-h{flex:1;margin-block:10px 8px}
+.ribh .linkbtn{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);white-space:nowrap}
+.rib{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px 2px;scroll-padding-inline:16px}
+.rib::-webkit-scrollbar{display:none}
+.rbn{flex:none;width:122px;display:grid;gap:2px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:7px 9px;color:var(--ink)}
+.rbn div{display:flex;align-items:center;gap:6px;font-family:var(--display);font-size:15px} .rbn div img{width:18px;height:18px;object-fit:contain}
+.rbn div b{font-weight:700} .rbn div .num{margin-left:auto;font-weight:700;font-size:16px} .rbn div.lose{color:var(--faint)}
+.rbn small{font-family:var(--display);font-weight:700;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbn.mine{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))} .rbn.live{border-color:color-mix(in srgb,var(--live) 60%,var(--line))} .rbn.live small{color:var(--live)}
+.hhero{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border:0;color:#fff;background:linear-gradient(130deg,var(--pc),color-mix(in srgb,var(--pc) 55%,#000))}
+.hhero>img{width:60px;height:60px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+.hht{min-width:0;display:grid;gap:3px} .hht b{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--display);font-weight:800;font-size:24px;line-height:1.05;letter-spacing:.02em;text-transform:uppercase}
+.hht span{font-size:14px;opacity:.9} .hht .lv{font-size:11px;vertical-align:1px;margin-right:2px}
+.hodds{display:grid;justify-items:center;gap:1px;background:rgba(0,0,0,.25);border-radius:12px;padding:6px 10px;color:#fff;min-width:74px}
+.hodds b{font-family:var(--display);font-size:24px;font-weight:800} .hodds b i{font-style:normal;font-size:12px;margin-left:3px;vertical-align:4px}
+.hodds span{font-family:var(--display);font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.cardh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 10px} .cardh h3{margin:0} .cardh small{color:var(--muted);font-size:13px;white-space:nowrap}
+.cardh .linkbtn{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+.hgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.hwk{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 5px;border-radius:9px;background:var(--raised);border:1.5px solid transparent;font-family:var(--display);min-width:0;color:var(--ink)}
+.hwk em{font-style:normal;font-size:11px;color:var(--faint);font-weight:700;letter-spacing:.04em}
+.hwk img,.hwk .hwi{width:24px;height:24px;object-fit:contain} .hwk .hwi{display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;color:var(--faint)}
+.hwk b{font-size:12.5px;font-weight:800;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:clip}
+.hwk.w{background:color-mix(in srgb,var(--win) 18%,var(--raised))} .hwk.w b{color:var(--win)}
+.hwk.l{background:color-mix(in srgb,var(--loss) 16%,var(--raised))} .hwk.l b{color:var(--loss)}
+.hwk.t b{color:var(--muted)} .hwk.bye{opacity:.7}
+.hwk.nx{border-color:color-mix(in srgb,var(--accent) 55%,transparent);border-style:dashed}
+.hwk[aria-pressed="true"]{border-color:var(--accent);border-style:solid}
+.hwk.live{border-color:var(--live);border-style:solid;animation:hpulse 1.6s ease-in-out infinite} .hwk.live em{color:var(--live)}
+@keyframes hpulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--live) 30%,transparent)}}
+@media (prefers-reduced-motion:reduce){.hwk.live{animation:none}}
+.hsel{margin-top:12px} p.hsel{margin-bottom:0}
+.hpkrow{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:10px}
+.hpkrow>span{color:var(--faint);font-weight:700}
+.hpk{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;background:var(--raised);border:1.5px solid var(--line);color:var(--ink);min-width:0}
+.hpk img{width:30px;height:30px;object-fit:contain} .hpk b{font-family:var(--display);font-size:18px} .hpk small{color:var(--muted);font-size:12px;margin-left:auto}
+.hpk.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--raised))}
+.hnm{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:13.5px;margin-top:9px} .hnm b{color:var(--ink)}
 </style>
 
 <header class="top">
@@ -1025,7 +1059,7 @@ body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!importa
 
 <nav class="tabs" aria-label="Sections">
   <div class="in">
-    <a href="#scores" data-tab="scores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M12 5v14M7 10v4M17 10v4"/></svg>Scores</a>
+    <a href="#scores" data-tab="scores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>Home</a>
     <a href="#standings" data-tab="standings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Standings</a>
     <a href="#playoffs" data-tab="playoffs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 4M17 6h2.5a2.5 2.5 0 0 1-2.6 4M12 14v3M8.5 20h7M10 17h4"/></svg>Playoffs</a>
     <a href="#stats" data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-3.5 3.8-5.5 7-5.5s6 2 7 5.5"/></svg>Stats</a>
@@ -1080,6 +1114,7 @@ const football = `<svg class="poss" viewBox="0 0 28 18" aria-label="has the ball
 /* ---------- routing ---------- */
 function defaultSel(week) {
   const gs = (D.weeks.find(w => w.week === week) || {}).games || [];
+  if (typeof homeOn === "function" && homeOn()) { const mine = gs.find(g => g.home.id === homeTeam() || g.away.id === homeTeam()); if (mine) return mine.id; }   // Home: your team's game on the right screen
   const g = gs.find(x => x.state === "in") || gs.find(x => x.state === "pre") || gs[gs.length - 1];
   return g ? g.id : null;
 }
@@ -1095,9 +1130,10 @@ function route() {
   let h = (location.hash || "#" + (S.tab || "scores")).slice(1);
   if (h === "leaders") h = "stats";
   if (h === "myteams") h = "settings";
+  if (h === "hub") { h = "scores"; S.allScores = false; history.replaceState(null, "", "#scores"); }   // the old My Team page is Home now
   if (h !== "search") S.cmpFor = null;
   const cm = h.match(/^compare-(\d+)-(\d+)$/);
-  const m = h.match(/^(game|team|player)-(\d+)$/), tc = h.match(/^tcmp-(\d+)-(\d+)$/), special = (h === "settings" || h === "search" || h === "pickem" || h === "hub") ? h : cm ? "compare" : tc ? "tcompare" : null;
+  const m = h.match(/^(game|team|player)-(\d+)$/), tc = h.match(/^tcmp-(\d+)-(\d+)$/), special = (h === "settings" || h === "search" || h === "pickem") ? h : cm ? "compare" : tc ? "tcompare" : null;
   const isDetail = !!(m || special);
   const tab = isDetail ? (S.tab || "scores") : (TABS.includes(h) ? h : "scores");
   const at = S.stack.indexOf("#" + h);
@@ -1131,7 +1167,6 @@ function openDetail(kind, id) {
   else if (kind === "settings") openSettings();
   else if (kind === "search") openSearch();
   else if (kind === "pickem") openPickem();
-  else if (kind === "hub") openHub();
   else if (kind === "tcompare") { const mm = location.hash.match(/tcmp-(\d+)-(\d+)/); if (mm) openTeamCompare(mm[1], mm[2]); }
   else if (kind === "compare") { const mm = location.hash.match(/compare-(\d+)-(\d+)/); if (mm) openCompare(mm[1], mm[2]); }
   S.restoreKey = null;
@@ -1227,10 +1262,11 @@ function gameCard(g) {
   return `<button class="game${fl ? " flash" : ""}" data-game="${esc(g.id)}" aria-label="${esc(g.away.full)} at ${esc(g.home.full)}">${row(g.away, g.home)}${row(g.home, g.away)}<div class="gmeta">${meta}</div></button>`;
 }
 function renderScores() {
+  if (homeOn()) return renderHome();
   const sub = $("#subnav"); const keepX = sub.scrollLeft, same = sub.dataset.kind === "weeks" + S.week;
   const wk0 = D.weeks.find(x => x.week === S.week), gdOn = gameDayAvail(wk0);
   if (!gdOn) S.gameday = false;
-  sub.innerHTML = (gdOn ? `<button class="chip gdchip" data-act="gameday" aria-pressed="${!!S.gameday}">${wk0.games.some(g => g.state === "in") ? '<i class="dot"></i>' : ""}Game Day</button>` : "") + weekChips();
+  sub.innerHTML = (D.live && !D.past && homeFavs().length ? `<button class="chip" data-act="homeview">‹ Home</button>` : "") + (gdOn ? gdChip(wk0) : "") + weekChips();
   sub.dataset.kind = "weeks" + S.week;
   if (same) sub.scrollLeft = keepX; else centerChip(sub);
   const w = D.weeks.find(x => x.week === S.week);
@@ -1245,7 +1281,7 @@ function renderScores() {
   const live = others.filter(g => g.state === "in");
   const groups = new Map();
   others.filter(g => g.state !== "in").forEach(g => { const k = fmtDay(g.date); groups.set(k, [...(groups.get(k) || []), g]); });
-  let h = `<div class="hubtop">${hubStrip()}${pickemLine()}</div>`;
+  let h = `<div class="hubtop">${hubStrip()}</div>`;
   if (mineG.length) h += `<h2 class="sect-h">Your teams</h2><div class="grid">${mineG.map(gameCard).join("")}</div>`;
   if (live.length) h += `<h2 class="sect-h" style="color:var(--live)">Live now</h2><div class="grid">${live.map(gameCard).join("")}</div>`;
   for (const [day, gs] of groups) h += `<h2 class="sect-h">${esc(day)}</h2><div class="grid">${gs.map(gameCard).join("")}</div>`;
@@ -1549,7 +1585,9 @@ document.addEventListener("click", e => {
   if (a === "team") location.hash = "#team-" + id;
   else if (a === "tcmpgo") { const nx = teamNow(id).next, R0 = ovrPeek(), near = R0 && R0.by[id] ? R0.order[Math.max(0, R0.by[id].rank - (R0.by[id].rank === 1 ? 0 : 2))] : null; const B = nx ? oppOf(nx, id).id : (near && near !== id ? near : Object.keys(D.teams).find(t => t !== id)); location.hash = `#tcmp-${id}-${B}`; }
   else if (a === "favedit") { S.favEdit = !S.favEdit; openSettings(); }
-  else if (a === "hub") { S.hubTeam = id || null; if (location.hash === "#hub") openHub(); else location.hash = "#hub"; }
+  else if (a === "hub") { if (id) S.hubTeam = id; S.allScores = false; S.gameday = false; if (location.hash === "#scores" || !location.hash) { rerender(); SCR().scrollTop = 0; if (wide()) { S.sel = defaultSel(S.week); if (S.sel) openGame(S.sel); markSel(); } } else location.hash = "#scores"; }
+  else if (a === "allscores" || a === "homeview") { S.allScores = a === "allscores"; S.gameday = false; $("#subnav").dataset.kind = ""; rerender(); SCR().scrollTop = 0; requestAnimationFrame(() => centerChip($("#subnav"))); }
+  else if (a === "homewk") { S.week = +id; rerender(); const g = teamGameIn(D.weeks.find(w => w.week === S.week), homeTeam()); if (wide() && g) { S.sel = g.id; openGame(g.id); markSel(); } }
   else if (a === "goteamtab") { S.teamTabNext = { id, tab: t.dataset.tab, at: Date.now(), inj: t.dataset.tab === "roster" }; location.hash = "#team-" + id; }
   else if (a === "newsfor") { S.newsTeam = id; location.hash = "#news"; }
   else if (a === "gopo") { S.poSeg = id; S.poSegChosen = true; location.hash = "#playoffs"; }
@@ -1595,7 +1633,7 @@ document.addEventListener("click", e => {
   else if (a === "pcardtoggle") { S.pcardOpen = !S.pcardOpen; rerender(); }
   else if (a === "pickem") { S.pkWeek = +id || null; location.hash = "#pickem"; }
   else if (a === "pkwk") { S.pkWeek = +id; openPickem(); $("#sheet").scrollTop = 0; }
-  else if (a === "pkset") { const [g] = findGame(id); if (!g || g.state !== "pre") { toast("That game has started; picks are locked"); openPickem(); return; } const PE = lsJSON(PEKEY(), {}); if (PE[id] === t.dataset.team) delete PE[id]; else PE[id] = t.dataset.team; lsPut(PEKEY(), PE); const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; }
+  else if (a === "pkset") { const [g] = findGame(id); if (!g || g.state !== "pre") { toast("That game has started; picks are locked"); openPickem(); return; } const PE = lsJSON(PEKEY(), {}); if (PE[id] === t.dataset.team) delete PE[id]; else PE[id] = t.dataset.team; lsPut(PEKEY(), PE); if ($("#sheet").dataset.key === "pickem" && !$("#sheet").hidden) { const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; } else rerender(); }
   else if (a === "pkcopy" || a === "pkfav" || a === "pkclear") { const w = D.weeks.find(x => x.type === 2 && x.num === +id); const PE = lsJSON(PEKEY(), {}), R = ovrPeek(); for (const g of (w && w.games) || []) { if (g.state !== "pre") continue; if (a === "pkclear") delete PE[g.id]; else { const pick = a === "pkcopy" ? (slPick(g, R) || {}).id : favFromOdds(g); if (pick) PE[g.id] = pick; } } lsPut(PEKEY(), PE); const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; }
   else if (a === "reloadapp") { saveSnap(); setTimeout(() => location.reload(), 300); }
   else if (a === "dismissver") { const b = $("#newver"); if (b) b.remove(); }
@@ -1799,9 +1837,11 @@ async function ensureTab(tab, force) {
 function rerender() {
   const y = SCR().scrollTop, row = $("#subnav"), sx = row.scrollLeft, sh = $("#sheet"), st = sh.scrollTop;
   const pane = () => [...document.querySelectorAll("#view>.pane")], py = pane().map(p => p.scrollTop);   // the open Duo's sides scroll separately
+  const kx = () => [...document.querySelectorAll("#view [data-keepx]")], px = kx().map(e => e.scrollLeft);   // sideways rows (Home's score ribbon) keep their place
   $("#view").dataset.tab = ""; route();
   row.scrollLeft = sx; SCR().scrollTop = y; sh.scrollTop = st;
   const now = pane(); if (now.length === py.length) now.forEach((p, i) => p.scrollTop = py[i]);
+  const nx = kx(); if (nx.length === px.length) nx.forEach((e, i) => e.scrollLeft = px[i]);
 }
 // how tall each side of the open Duo can be: the visible height between the header and the tab bar
 (() => { const set = () => { const el = document.getElementById("scroller"); if (el) document.documentElement.style.setProperty("--scr-h", el.clientHeight + "px"); };
@@ -3256,7 +3296,7 @@ function openSettings() {
       <p class="pmeta" style="margin-top:8px">Auto follows your iPhone's Light/Dark setting.</p>
       ${tog("teamBars", "Team colors in title bars", PREF.teamBars !== false, "Team, player and game screens use the team's primary and secondary colors.")}
       ${tog("h24", "24-hour clock", !!PREF.h24)}</div>
-    <div class="card"><h3>Favorite teams${PREF.my.length && !S.favEdit ? `<button class="linkbtn" data-act="favedit" style="float:right">Edit</button>` : ""}</h3><p class="pmeta">Your teams' games show first, and they're pinned and highlighted in Stats, Playoffs and the Draft. The first one is your My Team page.</p>
+    <div class="card"><h3>Favorite teams${PREF.my.length && !S.favEdit ? `<button class="linkbtn" data-act="favedit" style="float:right">Edit</button>` : ""}</h3><p class="pmeta">Your teams' games show first, and they're pinned and highlighted in Stats, Playoffs and the Draft. The first one is your Home page.</p>
       ${PREF.my.length && !S.favEdit ? `<div class="favs">${PREF.my.filter(id => D.teams[id]).map(id => `<button class="tpick on" data-act="hub" data-id="${esc(id)}">${logo(id)}<span>${esc(tName(id))}</span></button>`).join("")}</div>` : `${teams}${PREF.my.length ? `<button class="cal" data-act="favedit">Done</button>` : ""}`}</div>
     <div class="card"><h3>Live games</h3>
       ${sel("refresh", "Refresh during games", [[10, "Every 10 seconds"], [15, "Every 15 seconds"], [30, "Every 30 seconds"], [60, "Every minute (saves data)"]], PREF.refresh || 15)}
@@ -4366,7 +4406,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "3aee98d78986";   // set by make_web.py
+const BUILD = "3d7714e2d502";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
@@ -4414,72 +4454,31 @@ function resultTxt(g, id) {
   return `${a > b ? "W" : a < b ? "L" : "T"} ${Math.max(a, b)}-${Math.min(a, b)} ${atVs(g, id)} ${op.abbr}`;
 }
 
-/* ---------- top of Scores: a compact row per favorite team, and a one-line Pick'em banner ---------- */
+/* ---------- top of the scoreboard with no favorite team: a prompt to pick one (Home takes over once you do) ---------- */
 function hubStrip() {
-  if (!D.live || D.past) return "";
-  const favs = PREF.my.filter(id => D.teams[id]).slice(0, 3);
-  if (!favs.length) return `<button class="hubrow empty" data-act="settings"><span>★</span><div class="txt"><b>Pick a favorite team</b><span>Get a My Team page with its next game, rating, playoff odds, injuries and news.</span></div><i>›</i></button>`;
-  const R = ovrPeek();
-  return favs.map(id => {
-    const n = teamNow(id), g = n.live || n.next, hide = n.live && spoilOn(n.live);
-    const ref = n.live || n.next || n.last, rec = ref ? ((ref.home.id === id ? ref.home : ref.away).record || "") : "";
-    const line = n.live ? (hide ? `Playing ${atVs(n.live, id)} ${esc(oppOf(n.live, id).abbr)} now` : `<b class="lv">LIVE</b> ${esc(n.live.away.abbr)} ${esc(n.live.away.score)}, ${esc(n.live.home.abbr)} ${esc(n.live.home.score)} · ${esc(n.live.detail)}`)
-      : g ? `Next: ${esc(fmtShortDay(g.date))} ${atVs(g, id)} ${esc(oppOf(g, id).abbr)} · ${esc(fmtTime(g.date))}` : n.last ? `Last: ${esc(resultTxt(n.last, id))}` : "";
-    return `<button class="hubrow" data-act="hub" data-id="${esc(id)}">${logo(id)}<div class="txt"><b>${esc(tName(id))}${rec ? ` <small>${esc(rec)}</small>` : ""}${R && R.by[id] ? ovrB(R.by[id].ovr) : ""}</b><span>${line}</span></div><em>My team</em><i>›</i></button>`;
-  }).join("");
-}
-function pickemLine() {
-  if (!D.live || D.past) return "";
-  const w = D.weeks.find(x => x.week === S.week); if (!w || w.type !== 2 || !w.games || !w.games.length) return "";
-  const PE = lsJSON(PEKEY(), {}), open = w.games.filter(g => g.state === "pre").length, mine = w.games.filter(g => PE[g.id]).length;
-  return `<button class="pkline1" data-act="pickem" data-id="${w.num}"><b>Pick'em</b><span>${mine} of ${w.games.length} picked${open ? ` · ${open} still open` : " · all locked"}</span><i>›</i></button>`;
+  if (!D.live || D.past || PREF.my.some(id => D.teams[id])) return "";
+  return `<button class="hubrow empty" data-act="settings"><span>★</span><div class="txt"><b>Pick your team</b><span>Home turns into your team's page: its season week by week, next game, playoff chances, injuries and news.</span></div><i>›</i></button>`;
 }
 
-/* ---------- My Team hub ---------- */
-S.hubTeam = S.hubTeam || null;
-function openHub(tid) {
-  const favs = PREF.my.filter(id => D.teams[id]);
-  if (tid) S.hubTeam = String(tid);
-  if (!S.hubTeam || !D.teams[S.hubTeam]) S.hubTeam = favs[0] || null;
-  const id = S.hubTeam;
-  const sh = showSheet("hub");
-  if (!id) { sh.innerHTML = sheetBar("My team") + `<div class="wrap"><div class="card"><h3>No favorite team yet</h3><p class="pmeta">Pick one in Settings and this page fills in with its next game, rating, playoff chances, injured starters and news.</p><button class="cal" data-act="settings">Choose a team</button></div></div>`; return; }
-  const reopen = () => { if (!sh.hidden && sh.dataset.key === "hub" && S.hubTeam === id) { const t = sh.scrollTop; openHub(); sh.scrollTop = t; } };
-  const loaded = D.weeks.filter(w => w.type === 2).every(w => w.games) && D.standings;
-  if (!loaded && D.live) Promise.all([ensureStandings(), ensureSeason()]).then(reopen).catch(() => {});
-  const R = D.live ? ovrNow(reopen) : null, r = R && R.by[id];
-  const n = teamNow(id);
-  // standing in the division
-  let place = "", rec = "";
-  for (const c of D.standings || []) for (const d of c.divs) { const i = d.rows.findIndex(x => x.id === id); if (i >= 0) { const x = d.rows[i]; rec = `${x.w}-${x.l}${+x.t ? "-" + x.t : ""}`; place = `${ordinal(i + 1)} in the ${d.name}${+x.seed && +x.seed <= 7 ? ` · No. ${x.seed} seed` : ""}`; } }
-  const chips = favs.length > 1 ? `<div class="chips inview">${favs.map(f => `<button class="chip nchip" data-act="hub" data-id="${esc(f)}" aria-pressed="${f === id}">${logo(f)}${esc(tName(f))}</button>`).join("")}</div>` : "";
-  const head = `<div class="card hubhead" style="--pc:${deep(id)}">${logo(id)}<div><b>${esc((D.teams[id] || {}).full || tName(id))}</b><span>${esc(rec)}${place ? " · " + esc(place) : ""}</span></div>${r ? `<button class="hubovr" data-act="rteam" data-id="${esc(id)}">${ovrB(r.ovr, "big")}<small>No. ${r.rank}</small></button>` : ""}</div>`;
-  // the game that matters right now
-  const gameCardFor = (g, title) => g ? `<h2 class="sect-h">${title}</h2><div class="grid">${gameCard(g)}</div>` : "";
-  let games = n.live ? gameCardFor(n.live, "Playing now") : gameCardFor(n.next, "Next game");
-  if (n.next && !n.live) {
-    // only what the game card above doesn't already show
-    const sm = D.summaries[n.next.id], ci = cardInfo(), sp = R ? slPick(n.next, R) : null;
-    const bits = [sp && ci !== "pick" && ci !== "both" ? `<div class="srank"><span>Sideline's pick</span><b>${esc(tName(sp.id))} ${Math.round(sp.p * 100)}%</b></div>` : "", n.next.odds && PREF.odds !== false && ci !== "line" && ci !== "both" ? `<div class="srank"><span>Betting line</span><b>${esc(n.next.odds)}${n.next.ou ? " · O/U " + esc(n.next.ou) : ""}</b></div>` : "", sm && sm.weather ? `<div class="srank"><span>Weather</span><b>${esc(sm.weather)}</b></div>` : ""].join("");
-    if (bits) games += `<div class="card">${bits}</div>`;
-  }
-  if (n.last) games += `<button class="card hublast" data-game="${esc(n.last.id)}"><span>Last game · ${esc(n.last.wkLabel)}</span><b>${spoilOn(n.last) ? "Result hidden (spoiler mode)" : esc(resultTxt(n.last, id))}</b><i>›</i></button>`;
+/* ---------- the My Team sections, shown on Home under the next game ---------- */
+function teamSections(id, R, loaded, again) {
+  const r = R && R.by[id];
   // playoff chances and this week's scenarios
   let odds = "";
   if (loaded && D.live) {
-    const sim = simPlayoffs(seasonGames(), null, reopen);
+    const sim = simPlayoffs(seasonGames(), null, again);
     const sc = clinchScenarios()[id];
     const cell = (l, p, k) => `<div><b>${p == null ? "…" : fmtP(p)}${k ? oddsTrend(id, p, k) : ""}</b><span>${l}</span></div>`;
-    odds = `<div class="card"><h3>Playoff chances</h3><div class="hubodds">${cell("Make playoffs", sim && sim.po[id], "po")}${cell("Win division", sim && sim.div[id], "dv")}${cell("Win Super Bowl", sim && sim.rounds.champ[id])}</div>${sc ? scenarioHTML(id, sc) : ""}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook">Odds by week and the full path ›</button></div>`;
+    odds = `<div class="card"><h3>Playoff chances</h3><div class="hubodds">${cell("Win division", sim && sim.div[id], "dv")}${cell("Win Super Bowl", sim && sim.rounds.champ[id])}</div>${sc ? scenarioHTML(id, sc) : ""}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook">Odds by week and the full path ›</button></div>`;
   }
   // injured starters
   const inj = r ? `<div class="card"><h3>Injured starters<small>${r.inj.list.length ? "−" + r.inj.pts.toFixed(1) + " OVR" : "None"}</small></h3>${r.inj.list.length ? r.inj.list.map(p => `<div class="adj">${pbtn(p.id, `<span>${esc(p.name)} <em>${esc(p.pos)} · ${esc(p.role)}</em></span>`)}<em class="inj">${esc(shortInj(p.status))}</em></div>`).join("") : `<p class="pmeta">Every regular starter is available.</p>`}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="roster">Full injury report ›</button></div>` : "";
   // news
   const nk = "tnews-" + id, nc = CACHE.get(ckey(nk));
-  if (D.live && (!nc || Date.now() - nc.at > 5 * 60e3)) cached(nk, 5 * 60e3, async () => { const l = X.news(await getJSON(`${API}/news?team=${encodeURIComponent(id)}&limit=24`)); return [...l.filter(x => x.nteams <= 3), ...l.filter(x => x.nteams > 3)]; }).then(reopen).catch(() => {});
+  if (D.live && (!nc || Date.now() - nc.at > 5 * 60e3)) cached(nk, 5 * 60e3, async () => { const l = X.news(await getJSON(`${API}/news?team=${encodeURIComponent(id)}&limit=24`)); return [...l.filter(x => x.nteams <= 3), ...l.filter(x => x.nteams > 3)]; }).then(again).catch(() => {});
   const stories = ((nc && nc.data) || []).slice(0, 4);
   const news = `<div class="card"><h3>Latest news</h3>${stories.length ? stories.map(s => { const u = safeUrl(s.link); return `<a class="hubnews" ${u ? `href="${esc(u)}" target="_blank" rel="noopener"` : ""}>${s.img ? `<img src="${esc(safeUrl(s.imgUrl) || "")}" alt="" loading="lazy" onerror="this.remove()">` : ""}<span>${esc(s.headline)}</span></a>`; }).join("") : spinner("Loading news…")}<button class="cal" data-act="newsfor" data-id="${esc(id)}">More ${esc(tName(id))} news ›</button></div>`;
-  sh.innerHTML = sheetBar("My team", [id]) + `<div class="wrap">${chips}${head}${agendaHTML(id)}${panes(games + odds, inj + milestonesCard(id) + news)}<button class="cal" data-act="team" data-id="${esc(id)}">Full team page ›</button></div>`;
+  return { odds, inj, news };
 }
 
 /* ---------- live strip: your teams' live games, on every screen but Scores ---------- */
@@ -4607,6 +4606,7 @@ document.addEventListener("click", e => {
    follows the most exciting game until you tap one to follow yourself.
    ===================================================================== */
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+const gdChip = w => `<button class="chip gdchip" data-act="gameday" aria-pressed="${!!S.gameday}">${w.games.some(g => g.state === "in") ? '<i class="dot"></i>' : ""}Game Day</button>`;
 function gameDayAvail(w) { return !!(w && w.games && D.live && !D.past && w.games.some(g => g.state === "in" || (sameDay(g.date, Date.now()) && g.state !== "post"))); }
 function gameClock(g) {
   const d = String(g.detail || ""), m = d.match(/(\d+):(\d+)/), secs = m ? +m[1] * 60 + +m[2] : 900;
@@ -4651,8 +4651,8 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
    - why a team's rating moved          → team page › Ratings › OVR by week
    - playoff odds week by week          → team page › Playoff path (+ arrows on My Team)
    - remaining schedule strength        → Playoff path text and a standings column (one number)
-   - milestone watch                    → My Team page, and one line on player pages
-   - this week's agenda                 → My Team page
+   - milestone watch                    → Home, and one line on player pages
+   - this week's agenda                 → Home
    - how accurate Sideline has been     → Standings › Rankings
    - team vs team                        → reuses the game screen's matchup and head-to-head cards
    ===================================================================== */
@@ -4786,8 +4786,7 @@ function agendaHTML(id) {
   const mineG = cw.games.filter(g => g.state !== "post" && PREF.my.some(t => t !== id && (g.home.id === t || g.away.id === t)) && g.home.id !== id && g.away.id !== id);
   for (const g of mineG) items.push(`<button class="agrow" data-game="${esc(g.id)}"><span class="agw">${esc(g.state === "in" ? "LIVE" : fmtShortDay(g.date))}</span>${logo(g.away.id)}${logo(g.home.id)}<b>${esc(g.away.abbr)} at ${esc(g.home.abbr)}</b><em>${esc(g.state === "in" ? g.detail : fmtTime(g.date))}${g.tv ? " · " + esc(g.tv) : ""}</em></button>`);
   if (!cw.games.some(g => g.home.id === id || g.away.id === id) && cw.type === 2) items.push(`<div class="agrow"><span class="agw">Bye</span><b>${esc(tName(id))} have the week off</b></div>`);
-  if (cw.type === 2) { const PE = lsJSON(PEKEY(), {}), open = cw.games.filter(g => g.state === "pre"), left = open.filter(g => !PE[g.id]);
-    if (left.length) { const first = open.sort((a, b) => a.date < b.date ? -1 : 1)[0]; items.push(`<button class="agrow" data-act="pickem" data-id="${cw.num}"><span class="agw">Pick'em</span><b>${left.length} game${left.length > 1 ? "s" : ""} to pick</b><em>first lock ${esc(fmtShortDay(first.date))} ${esc(fmtTime(first.date))}</em></button>`); } }
+  // Pick'em lives on Home's next-game card and the score ribbon, so it isn't repeated here
   const R = ovrPeek(), q = R && R.by[id] ? R.by[id].inj.list.filter(p => /question|doubt/i.test(p.status)) : [];
   if (q.length) items.push(`<button class="agrow" data-act="goteamtab" data-id="${esc(id)}" data-tab="roster"><span class="agw">Injuries</span><b>${q.map(p => esc(p.name)).join(", ")}</b><em>${q.length > 1 ? "are" : "is"} ${esc(q[0].status.toLowerCase())} · final calls come out the day before the game</em></button>`);
   return items.length ? `<div class="card"><h3>This week</h3>${items.join("")}</div>` : "";
@@ -4837,6 +4836,108 @@ function reGame(g) {
   else if (sh.dataset.game === g.id && S.gtab === "overview") { openGame(g.id); sh.scrollTop = t; }
 }
 document.addEventListener("change", e => { const s = e.target; if (s.matches && s.matches("select[data-tcmp]") && s.value) location.hash = `#tcmp-${s.dataset.tcmp}-${s.value}`; });
+/* =====================================================================
+   HOME: the first tab, built around your team.
+   A ribbon of the week's scores, your team's header, its season week by week,
+   the next game with your pick, then playoff chances, injured starters,
+   milestones and news (what used to be the My Team sheet).
+   "All scores" opens the full scoreboard. With no favorite team, or when
+   looking at a past season, the tab is the scoreboard.
+   ===================================================================== */
+S.allScores = S.allScores || false;
+const homeFavs = () => PREF.my.filter(id => D.teams[id]);
+const homeOn = () => !!(D && D.live && !D.past && homeFavs().length && !S.allScores);
+function homeTeam() { const f = homeFavs(); if (!f.includes(S.hubTeam)) S.hubTeam = f[0] || null; return S.hubTeam; }
+const homeAgain = () => { if (($("#view").dataset.tab || "scores") === "scores" && homeOn()) softRerender(); };
+const teamGameIn = (w, id) => ((w && w.games) || []).find(g => g.home.id === id || g.away.id === id);
+
+/* the season week by week: result, running record, bye weeks */
+function seasonItems(id) {
+  let w = 0, l = 0, t = 0;
+  return D.weeks.filter(x => x.type === 2).map(wk => {
+    if (!wk.games) return { wk, unknown: true };
+    const g = teamGameIn(wk, id); if (!g) return { wk, bye: true };
+    const me = g.home.id === id ? g.home : g.away, op = g.home.id === id ? g.away : g.home, post = g.state === "post";
+    let res = "";
+    if (post) { const a = +me.score, b = +op.score; res = a > b ? "W" : a < b ? "L" : "T"; if (res === "W") w++; else if (res === "L") l++; else t++; }
+    return { wk, g, me, op, post, res, rec: `${w}-${l}${t ? "-" + t : ""}` };
+  });
+}
+function homeTile(x, selWeek, nextId) {
+  const sel = x.wk.week === selWeek, num = x.wk.num;
+  if (x.unknown) return `<button class="hwk" data-act="homewk" data-id="${x.wk.week}" aria-pressed="${sel}"><em>W${num}</em><i class="hwi"></i><b>…</b></button>`;
+  if (x.bye) return `<button class="hwk bye" data-act="homewk" data-id="${x.wk.week}" aria-pressed="${sel}" aria-label="Week ${num}: bye"><em>W${num}</em><i class="hwi">BYE</i><b>&nbsp;</b></button>`;
+  const g = x.g, hide = spoilOn(g), live = g.state === "in", at = g.home.id === x.op.id ? "at" : "vs";
+  const sc = (a, b) => `${Math.max(a, b)}-${Math.min(a, b)}`;
+  const txt = live ? (hide ? "Live" : `${esc(x.me.score)}-${esc(x.op.score)}`) : x.post ? (hide ? "Final" : `${x.res} ${sc(+x.me.score, +x.op.score)}`) : esc(new Date(g.date).toLocaleDateString([], { month: "numeric", day: "numeric" }));
+  const cls = [live ? "live" : "", x.post && !hide ? x.res.toLowerCase() : "", g.id === nextId ? "nx" : ""].join(" ");
+  const label = `Week ${num} ${at} ${x.op.abbr}: ${live ? "live" : x.post ? (hide ? "final" : `${x.res === "W" ? "won" : x.res === "L" ? "lost" : "tied"} ${sc(+x.me.score, +x.op.score)}`) : fmtShortDay(g.date)}`;
+  return `<button class="hwk ${cls}" data-act="homewk" data-id="${x.wk.week}" aria-pressed="${sel}" aria-label="${esc(label)}"><em>${live ? "LIVE" : "W" + num}</em>${logo(x.op.id)}<b>${txt}</b></button>`;
+}
+/* one game in the score ribbon */
+function ribbonTile(g) {
+  const hide = spoilOn(g), post = g.state === "post", pre = g.state === "pre";
+  const row = (t, o) => `<div class="${post && !hide && +t.score < +o.score ? "lose" : ""}">${logo(t.id)}<b>${esc(t.abbr)}</b><span class="num">${pre || hide ? "" : esc(t.score)}</span></div>`;
+  const meta = hide ? "Score hidden" : g.state === "in" ? esc(g.detail) : post ? esc(g.detail || "Final") : `${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}`;
+  return `<button class="rbn${isMine(g.home.id) || isMine(g.away.id) ? " mine" : ""}${g.state === "in" ? " live" : ""}" data-game="${esc(g.id)}">${row(g.away, g.home)}${row(g.home, g.away)}<small>${meta}</small></button>`;
+}
+function homeSubnav(cw) {
+  const sub = $("#subnav"), id = homeTeam(), gdOn = gameDayAvail(cw);
+  if (!gdOn) S.gameday = false;
+  sub.innerHTML = (gdOn ? gdChip(cw) : "") + homeFavs().map(f => `<button class="chip nchip" data-act="hub" data-id="${esc(f)}" aria-pressed="${!S.gameday && f === id}">${logo(f)}${esc(tName(f))}</button>`).join("") +
+    `<button class="chip" data-act="settings" aria-label="Add a favorite team">+ Team</button>`;
+  sub.dataset.kind = "home";
+}
+function nextCardHTML(id, n, R) {
+  if (n.live) return `<h2 class="sect-h">Playing now</h2><div class="grid">${gameCard(n.live)}</div>`;
+  const g = n.next; if (!g) return "";
+  const PE = lsJSON(PEKEY(), {}), my = PE[g.id], sp = R ? slPick(g, R) : null, w = D.weeks.find(x => (x.games || []).some(y => y.id === g.id));
+  const btn = t => `<button class="hpk${my === t.id ? " on" : ""}" data-act="pkset" data-id="${esc(g.id)}" data-team="${esc(t.id)}" aria-pressed="${my === t.id}">${logo(t.id)}<b>${esc(t.abbr)}</b><small>${esc(t.record || "")}</small></button>`;
+  const line = g.odds && PREF.odds !== false ? ` · ${esc(g.odds)}` : "";
+  return `<div class="card hnext"><div class="cardh"><h3>Next${w ? " · " + esc(w.label) : ""}</h3><button class="linkbtn" data-game="${esc(g.id)}">Preview ›</button></div>
+    <p class="pmeta">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}${g.tv ? " · " + esc(g.tv) : ""}</p>
+    <div class="hpkrow">${btn(g.away)}<span>@</span>${btn(g.home)}</div>
+    <div class="hnm"><span>${my ? `Your pick: <b>${esc(abbr(my))}</b> · locks at kickoff` : "Tap a team to make your pick"}</span><span>${sp ? `Sideline: ${esc(abbr(sp.id))} ${Math.round(sp.p * 100)}%` : ""}${line}</span></div></div>`;
+}
+function renderHome() {
+  const id = homeTeam(), cw = curWeek() || D.weeks[D.week - 1];
+  homeSubnav(cw);
+  if (S.gameday && cw && cw.games) { $("#view").innerHTML = gameDayHTML(cw); return; }
+  const reg = D.weeks.filter(w => w.type === 2), loaded = reg.every(w => w.games) && !!D.standings;
+  if (!loaded && !renderHome.asked) { renderHome.asked = true; Promise.all([ensureStandings(), ensureSeason()]).then(homeAgain).catch(() => {}); }
+  const R = ovrNow(homeAgain), n = teamNow(id);
+  // the score ribbon: the chosen week, live games first, then yours, then by kickoff
+  const w = D.weeks.find(x => x.week === S.week) || cw;
+  if (!w.games) ensureWeek(w).then(homeAgain).catch(() => {});
+  const order = g => (g.state === "in" ? 0 : 2) + (isMine(g.home.id) || isMine(g.away.id) ? 0 : 1);
+  const games = [...(w.games || [])].sort((a, b) => order(a) - order(b) || (a.date < b.date ? -1 : 1));
+  const PE = lsJSON(PEKEY(), {}), picked = (w.games || []).filter(g => PE[g.id]).length;
+  const pk = w.type === 2 && w.games && w.games.length ? `<button class="linkbtn" data-act="pickem" data-id="${w.num}">Pick'em ${picked}/${w.games.length}</button>` : "";
+  const ribbon = `<div class="ribh"><h2 class="sect-h">${esc(w.label)} scores</h2>${pk}<button class="linkbtn" data-act="allscores">All scores ›</button></div>
+    <div class="rib" data-keepx>${w.games ? (games.length ? games.map(ribbonTile).join("") : `<p class="pmeta">No games this week.</p>`) : `<p class="pmeta">Loading…</p>`}</div>`;
+  // header: record, division place, live score, playoff chance
+  let place = "", rec = "";
+  for (const c of D.standings || []) for (const d of c.divs) { const i = d.rows.findIndex(x => x.id === id); if (i >= 0) { const x = d.rows[i]; rec = `${x.w}-${x.l}${+x.t ? "-" + x.t : ""}`; place = `${ordinal(i + 1)} in the ${d.name}${+x.seed && +x.seed <= 7 ? ` · No. ${x.seed} seed` : ""}`; } }
+  const items = seasonItems(id), lastPost = [...items].reverse().find(x => x.post);
+  if (!rec && lastPost) rec = lastPost.rec;
+  const sim = loaded ? simPlayoffs(seasonGames(), null, homeAgain) : null, po = sim ? sim.po[id] : null;
+  const lv = n.live, lvHide = lv && spoilOn(lv);
+  const sub = lv ? (lvHide ? `<b class="lv">LIVE</b> ${esc(atVs(lv, id))} ${esc(oppOf(lv, id).abbr)}` : `<b class="lv">LIVE</b> ${esc(lv.away.abbr)} ${esc(lv.away.score)}, ${esc(lv.home.abbr)} ${esc(lv.home.score)} · ${esc(lv.detail)}`) : esc([rec, place].filter(Boolean).join(" · "));
+  const r = R && R.by[id];
+  const hero = `<div class="card hhero" style="--pc:${deep(id)}">${logo(id)}<div class="hht"><b>${esc((D.teams[id] || {}).full || tName(id))}${r ? ovrB(r.ovr) : ""}</b><span>${sub}</span></div>${po != null ? `<button class="hodds" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook"><b>${fmtP(po)}${oddsTrend(id, po, "po")}</b><span>Playoffs</span></button>` : ""}</div>`;
+  // the season week by week; tap a week for your game and that week's scores in the ribbon
+  const nextId = n.live ? n.live.id : n.next ? n.next.id : null;
+  const streak = (() => { const p = items.filter(x => x.post); if (!p.length) return ""; const last = p[p.length - 1].res; let k = 0; for (let i = p.length - 1; i >= 0 && p[i].res === last; i--) k++; return `Streak ${last}${k}`; })();
+  const selItem = items.find(x => x.wk.week === S.week);
+  let selHTML = "";
+  if (selItem && selItem.bye) selHTML = `<p class="pmeta hsel">${esc(selItem.wk.label)}: bye week.</p>`;
+  else if (selItem && selItem.g && selItem.g.id !== nextId && !wide()) selHTML = `<div class="grid hsel">${gameCard(selItem.g)}</div>`;
+  const season = `<div class="card"><div class="cardh"><h3>${esc(D.season)} season</h3><small>${esc(rec)}${streak && !(lv && lvHide) ? " · " + streak : ""}</small></div>
+    <div class="hgrid">${items.map(x => homeTile(x, S.week, nextId)).join("")}</div>${selHTML}</div>`;
+  const T = teamSections(id, R, loaded, homeAgain);
+  $("#view").innerHTML = ribbon + hero + season + nextCardHTML(id, n, R) + agendaHTML(id) + T.odds + T.inj + milestonesCard(id) + T.news +
+    `<button class="cal" data-act="team" data-id="${esc(id)}">Full team page ›</button>`;
+}
 boot();
 })();
 </script>

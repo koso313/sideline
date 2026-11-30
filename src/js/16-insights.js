@@ -3,8 +3,8 @@
    - why a team's rating moved          → team page › Ratings › OVR by week
    - playoff odds week by week          → team page › Playoff path (+ arrows on My Team)
    - remaining schedule strength        → Playoff path text and a standings column (one number)
-   - milestone watch                    → My Team page, and one line on player pages
-   - this week's agenda                 → My Team page
+   - milestone watch                    → Home, and one line on player pages
+   - this week's agenda                 → Home
    - how accurate Sideline has been     → Standings › Rankings
    - team vs team                        → reuses the game screen's matchup and head-to-head cards
    ===================================================================== */
@@ -138,8 +138,7 @@ function agendaHTML(id) {
   const mineG = cw.games.filter(g => g.state !== "post" && PREF.my.some(t => t !== id && (g.home.id === t || g.away.id === t)) && g.home.id !== id && g.away.id !== id);
   for (const g of mineG) items.push(`<button class="agrow" data-game="${esc(g.id)}"><span class="agw">${esc(g.state === "in" ? "LIVE" : fmtShortDay(g.date))}</span>${logo(g.away.id)}${logo(g.home.id)}<b>${esc(g.away.abbr)} at ${esc(g.home.abbr)}</b><em>${esc(g.state === "in" ? g.detail : fmtTime(g.date))}${g.tv ? " · " + esc(g.tv) : ""}</em></button>`);
   if (!cw.games.some(g => g.home.id === id || g.away.id === id) && cw.type === 2) items.push(`<div class="agrow"><span class="agw">Bye</span><b>${esc(tName(id))} have the week off</b></div>`);
-  if (cw.type === 2) { const PE = lsJSON(PEKEY(), {}), open = cw.games.filter(g => g.state === "pre"), left = open.filter(g => !PE[g.id]);
-    if (left.length) { const first = open.sort((a, b) => a.date < b.date ? -1 : 1)[0]; items.push(`<button class="agrow" data-act="pickem" data-id="${cw.num}"><span class="agw">Pick'em</span><b>${left.length} game${left.length > 1 ? "s" : ""} to pick</b><em>first lock ${esc(fmtShortDay(first.date))} ${esc(fmtTime(first.date))}</em></button>`); } }
+  // Pick'em lives on Home's next-game card and the score ribbon, so it isn't repeated here
   const R = ovrPeek(), q = R && R.by[id] ? R.by[id].inj.list.filter(p => /question|doubt/i.test(p.status)) : [];
   if (q.length) items.push(`<button class="agrow" data-act="goteamtab" data-id="${esc(id)}" data-tab="roster"><span class="agw">Injuries</span><b>${q.map(p => esc(p.name)).join(", ")}</b><em>${q.length > 1 ? "are" : "is"} ${esc(q[0].status.toLowerCase())} · final calls come out the day before the game</em></button>`);
   return items.length ? `<div class="card"><h3>This week</h3>${items.join("")}</div>` : "";

@@ -61,7 +61,7 @@ function openSettings() {
       <p class="pmeta" style="margin-top:8px">Auto follows your iPhone's Light/Dark setting.</p>
       ${tog("teamBars", "Team colors in title bars", PREF.teamBars !== false, "Team, player and game screens use the team's primary and secondary colors.")}
       ${tog("h24", "24-hour clock", !!PREF.h24)}</div>
-    <div class="card"><h3>Favorite teams${PREF.my.length && !S.favEdit ? `<button class="linkbtn" data-act="favedit" style="float:right">Edit</button>` : ""}</h3><p class="pmeta">Your teams' games show first, and they're pinned and highlighted in Stats, Playoffs and the Draft. The first one is your My Team page.</p>
+    <div class="card"><h3>Favorite teams${PREF.my.length && !S.favEdit ? `<button class="linkbtn" data-act="favedit" style="float:right">Edit</button>` : ""}</h3><p class="pmeta">Your teams' games show first, and they're pinned and highlighted in Stats, Playoffs and the Draft. The first one is your Home page.</p>
       ${PREF.my.length && !S.favEdit ? `<div class="favs">${PREF.my.filter(id => D.teams[id]).map(id => `<button class="tpick on" data-act="hub" data-id="${esc(id)}">${logo(id)}<span>${esc(tName(id))}</span></button>`).join("")}</div>` : `${teams}${PREF.my.length ? `<button class="cal" data-act="favedit">Done</button>` : ""}`}</div>
     <div class="card"><h3>Live games</h3>
       ${sel("refresh", "Refresh during games", [[10, "Every 10 seconds"], [15, "Every 15 seconds"], [30, "Every 30 seconds"], [60, "Every minute (saves data)"]], PREF.refresh || 15)}

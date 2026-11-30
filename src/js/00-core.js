@@ -44,6 +44,7 @@ const football = `<svg class="poss" viewBox="0 0 28 18" aria-label="has the ball
 /* ---------- routing ---------- */
 function defaultSel(week) {
   const gs = (D.weeks.find(w => w.week === week) || {}).games || [];
+  if (typeof homeOn === "function" && homeOn()) { const mine = gs.find(g => g.home.id === homeTeam() || g.away.id === homeTeam()); if (mine) return mine.id; }   // Home: your team's game on the right screen
   const g = gs.find(x => x.state === "in") || gs.find(x => x.state === "pre") || gs[gs.length - 1];
   return g ? g.id : null;
 }
@@ -59,9 +60,10 @@ function route() {
   let h = (location.hash || "#" + (S.tab || "scores")).slice(1);
   if (h === "leaders") h = "stats";
   if (h === "myteams") h = "settings";
+  if (h === "hub") { h = "scores"; S.allScores = false; history.replaceState(null, "", "#scores"); }   // the old My Team page is Home now
   if (h !== "search") S.cmpFor = null;
   const cm = h.match(/^compare-(\d+)-(\d+)$/);
-  const m = h.match(/^(game|team|player)-(\d+)$/), tc = h.match(/^tcmp-(\d+)-(\d+)$/), special = (h === "settings" || h === "search" || h === "pickem" || h === "hub") ? h : cm ? "compare" : tc ? "tcompare" : null;
+  const m = h.match(/^(game|team|player)-(\d+)$/), tc = h.match(/^tcmp-(\d+)-(\d+)$/), special = (h === "settings" || h === "search" || h === "pickem") ? h : cm ? "compare" : tc ? "tcompare" : null;
   const isDetail = !!(m || special);
   const tab = isDetail ? (S.tab || "scores") : (TABS.includes(h) ? h : "scores");
   const at = S.stack.indexOf("#" + h);
@@ -95,7 +97,6 @@ function openDetail(kind, id) {
   else if (kind === "settings") openSettings();
   else if (kind === "search") openSearch();
   else if (kind === "pickem") openPickem();
-  else if (kind === "hub") openHub();
   else if (kind === "tcompare") { const mm = location.hash.match(/tcmp-(\d+)-(\d+)/); if (mm) openTeamCompare(mm[1], mm[2]); }
   else if (kind === "compare") { const mm = location.hash.match(/compare-(\d+)-(\d+)/); if (mm) openCompare(mm[1], mm[2]); }
   S.restoreKey = null;
@@ -191,10 +192,11 @@ function gameCard(g) {
   return `<button class="game${fl ? " flash" : ""}" data-game="${esc(g.id)}" aria-label="${esc(g.away.full)} at ${esc(g.home.full)}">${row(g.away, g.home)}${row(g.home, g.away)}<div class="gmeta">${meta}</div></button>`;
 }
 function renderScores() {
+  if (homeOn()) return renderHome();
   const sub = $("#subnav"); const keepX = sub.scrollLeft, same = sub.dataset.kind === "weeks" + S.week;
   const wk0 = D.weeks.find(x => x.week === S.week), gdOn = gameDayAvail(wk0);
   if (!gdOn) S.gameday = false;
-  sub.innerHTML = (gdOn ? `<button class="chip gdchip" data-act="gameday" aria-pressed="${!!S.gameday}">${wk0.games.some(g => g.state === "in") ? '<i class="dot"></i>' : ""}Game Day</button>` : "") + weekChips();
+  sub.innerHTML = (D.live && !D.past && homeFavs().length ? `<button class="chip" data-act="homeview">‹ Home</button>` : "") + (gdOn ? gdChip(wk0) : "") + weekChips();
   sub.dataset.kind = "weeks" + S.week;
   if (same) sub.scrollLeft = keepX; else centerChip(sub);
   const w = D.weeks.find(x => x.week === S.week);
@@ -209,7 +211,7 @@ function renderScores() {
   const live = others.filter(g => g.state === "in");
   const groups = new Map();
   others.filter(g => g.state !== "in").forEach(g => { const k = fmtDay(g.date); groups.set(k, [...(groups.get(k) || []), g]); });
-  let h = `<div class="hubtop">${hubStrip()}${pickemLine()}</div>`;
+  let h = `<div class="hubtop">${hubStrip()}</div>`;
   if (mineG.length) h += `<h2 class="sect-h">Your teams</h2><div class="grid">${mineG.map(gameCard).join("")}</div>`;
   if (live.length) h += `<h2 class="sect-h" style="color:var(--live)">Live now</h2><div class="grid">${live.map(gameCard).join("")}</div>`;
   for (const [day, gs] of groups) h += `<h2 class="sect-h">${esc(day)}</h2><div class="grid">${gs.map(gameCard).join("")}</div>`;
@@ -513,7 +515,9 @@ document.addEventListener("click", e => {
   if (a === "team") location.hash = "#team-" + id;
   else if (a === "tcmpgo") { const nx = teamNow(id).next, R0 = ovrPeek(), near = R0 && R0.by[id] ? R0.order[Math.max(0, R0.by[id].rank - (R0.by[id].rank === 1 ? 0 : 2))] : null; const B = nx ? oppOf(nx, id).id : (near && near !== id ? near : Object.keys(D.teams).find(t => t !== id)); location.hash = `#tcmp-${id}-${B}`; }
   else if (a === "favedit") { S.favEdit = !S.favEdit; openSettings(); }
-  else if (a === "hub") { S.hubTeam = id || null; if (location.hash === "#hub") openHub(); else location.hash = "#hub"; }
+  else if (a === "hub") { if (id) S.hubTeam = id; S.allScores = false; S.gameday = false; if (location.hash === "#scores" || !location.hash) { rerender(); SCR().scrollTop = 0; if (wide()) { S.sel = defaultSel(S.week); if (S.sel) openGame(S.sel); markSel(); } } else location.hash = "#scores"; }
+  else if (a === "allscores" || a === "homeview") { S.allScores = a === "allscores"; S.gameday = false; $("#subnav").dataset.kind = ""; rerender(); SCR().scrollTop = 0; requestAnimationFrame(() => centerChip($("#subnav"))); }
+  else if (a === "homewk") { S.week = +id; rerender(); const g = teamGameIn(D.weeks.find(w => w.week === S.week), homeTeam()); if (wide() && g) { S.sel = g.id; openGame(g.id); markSel(); } }
   else if (a === "goteamtab") { S.teamTabNext = { id, tab: t.dataset.tab, at: Date.now(), inj: t.dataset.tab === "roster" }; location.hash = "#team-" + id; }
   else if (a === "newsfor") { S.newsTeam = id; location.hash = "#news"; }
   else if (a === "gopo") { S.poSeg = id; S.poSegChosen = true; location.hash = "#playoffs"; }
@@ -559,7 +563,7 @@ document.addEventListener("click", e => {
   else if (a === "pcardtoggle") { S.pcardOpen = !S.pcardOpen; rerender(); }
   else if (a === "pickem") { S.pkWeek = +id || null; location.hash = "#pickem"; }
   else if (a === "pkwk") { S.pkWeek = +id; openPickem(); $("#sheet").scrollTop = 0; }
-  else if (a === "pkset") { const [g] = findGame(id); if (!g || g.state !== "pre") { toast("That game has started; picks are locked"); openPickem(); return; } const PE = lsJSON(PEKEY(), {}); if (PE[id] === t.dataset.team) delete PE[id]; else PE[id] = t.dataset.team; lsPut(PEKEY(), PE); const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; }
+  else if (a === "pkset") { const [g] = findGame(id); if (!g || g.state !== "pre") { toast("That game has started; picks are locked"); openPickem(); return; } const PE = lsJSON(PEKEY(), {}); if (PE[id] === t.dataset.team) delete PE[id]; else PE[id] = t.dataset.team; lsPut(PEKEY(), PE); if ($("#sheet").dataset.key === "pickem" && !$("#sheet").hidden) { const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; } else rerender(); }
   else if (a === "pkcopy" || a === "pkfav" || a === "pkclear") { const w = D.weeks.find(x => x.type === 2 && x.num === +id); const PE = lsJSON(PEKEY(), {}), R = ovrPeek(); for (const g of (w && w.games) || []) { if (g.state !== "pre") continue; if (a === "pkclear") delete PE[g.id]; else { const pick = a === "pkcopy" ? (slPick(g, R) || {}).id : favFromOdds(g); if (pick) PE[g.id] = pick; } } lsPut(PEKEY(), PE); const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; }
   else if (a === "reloadapp") { saveSnap(); setTimeout(() => location.reload(), 300); }
   else if (a === "dismissver") { const b = $("#newver"); if (b) b.remove(); }
@@ -763,9 +767,11 @@ async function ensureTab(tab, force) {
 function rerender() {
   const y = SCR().scrollTop, row = $("#subnav"), sx = row.scrollLeft, sh = $("#sheet"), st = sh.scrollTop;
   const pane = () => [...document.querySelectorAll("#view>.pane")], py = pane().map(p => p.scrollTop);   // the open Duo's sides scroll separately
+  const kx = () => [...document.querySelectorAll("#view [data-keepx]")], px = kx().map(e => e.scrollLeft);   // sideways rows (Home's score ribbon) keep their place
   $("#view").dataset.tab = ""; route();
   row.scrollLeft = sx; SCR().scrollTop = y; sh.scrollTop = st;
   const now = pane(); if (now.length === py.length) now.forEach((p, i) => p.scrollTop = py[i]);
+  const nx = kx(); if (nx.length === px.length) nx.forEach((e, i) => e.scrollLeft = px[i]);
 }
 // how tall each side of the open Duo can be: the visible height between the header and the tab bar
 (() => { const set = () => { const el = document.getElementById("scroller"); if (el) document.documentElement.style.setProperty("--scr-h", el.clientHeight + "px"); };
