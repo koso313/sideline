@@ -594,6 +594,12 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .mbt b{font-family:var(--display);font-size:15px} .mbt.w{background:color-mix(in srgb,var(--accent) 20%,var(--surface))} .mbt.pw{background:color-mix(in srgb,var(--accent) 9%,var(--surface))} .mbt.pw b{font-style:italic;opacity:.85} .mbt.l{opacity:.45}
 .sbr{margin-top:8px}
 .ytpk{flex-basis:100%;order:6;padding-left:34px;font-size:12px;color:var(--accent);font-weight:600;margin-top:-2px}
+.stkt{padding:8px 0;border-top:1px solid var(--line)} .stakes h3+.stkt{border-top:0}
+.stkt.mine{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 10%,transparent),transparent);border-radius:10px;padding-inline:6px}
+.stkh{display:flex;align-items:center;gap:8px;margin-bottom:4px} .stkh img{width:26px;height:26px;object-fit:contain} .stkh b{flex:1;font-size:15px} .swing{font-family:var(--display);font-weight:800;font-size:15px;color:var(--accent)}
+.stk{display:grid;grid-template-columns:82px 1fr 44px;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);padding:2px 0}
+.stk b{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums} .stbar{height:8px;border-radius:5px;background:var(--chip);overflow:hidden} .stbar i{display:block;height:100%;border-radius:5px}
+.stbar i.w{background:var(--win)} .stbar i.n{background:var(--faint)} .stbar i.l{background:var(--loss)}
 .lvchip{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink)}
 .prow2{border-bottom:1px solid var(--line)}
 .prow2:last-child{border-bottom:0}
@@ -1052,6 +1058,7 @@ function renderGameBody(g, sm) {
         <div class="split" role="img" aria-label="${esc(A.abbr)} ${pa.toFixed(1)} percent, ${esc(H.abbr)} ${ph.toFixed(1)} percent"><i style="flex:${pa};background:${tcolor(A.id)}"></i><i style="flex:${ph};background:${tcolor(H.id)}"></i></div>
         <div style="font-size:12.5px;color:var(--muted)">ESPN Football Power Index projection</div></div>`;
     }
+    h += stakesCard(g);
     if (g.state === "pre") h += bettingCard(g, sm);
     h += leadersBlock(g, sm);
     if (sm && sm.teamStats && sm.teamStats.length === 2 && g.state !== "pre") h += teamStatsBlock(g, sm);
@@ -3139,6 +3146,28 @@ function ratingsTabHTML(id) {
     <div class="total"><b>Formula score</b>${ovrB(r.formula)}</div><div class="qh" style="margin-top:10px">Injured starters · −${r.inj.pts.toFixed(1)}</div>${inj}<div class="qh" style="margin-top:10px">Data</div><div class="adj"><span>nflverse snap counts and EPA</span><em>${R.nfv ? "Through Week " + R.nfv : "Unavailable, using ESPN only"}</em></div><div class="qh" style="margin-top:10px">Caps and limits</div>${notes.map(([a, b]) => `<div class="adj"><span>${esc(a)}</span><em>${esc(b)}</em></div>`).join("")}</div>`;
   return `<div class="card">${shield}</div>` + panes(units + chart, built) + ovrRulesHTML();
 }
+/* what's at stake: each team's playoff and division odds if it wins vs. loses this game */
+function stakesCard(g) {
+  if (!D.live || D.past || g.state === "post") return "";
+  const wk = D.weeks.find(w => (w.games || []).some(x => x.id === g.id)); if (!wk || wk.type !== 2) return "";
+  const reopen = () => { const sh = $("#sheet"); if (!sh.hidden && sh.dataset.game === g.id && S.gtab === "overview") { const t = sh.scrollTop; openGame(g.id); sh.scrollTop = t; } };
+  const loaded = D.weeks.filter(w => w.type === 2).every(w => w.games) && D.standings;
+  if (!loaded) { Promise.all([ensureStandings(), ensureSeason()]).then(reopen).catch(() => {}); return `<div class="card"><h3>What's at stake</h3><p class="loading">Loading the season…</p></div>`; }
+  const games = seasonGames(), A = g.away.id, H = g.home.id;
+  const now = simPlayoffs(games, null, reopen), hw = simPlayoffs(games, { [g.id]: H }, reopen), aw = simPlayoffs(games, { [g.id]: A }, reopen);
+  if (!now || !hw || !aw) return `<div class="card"><h3>What's at stake</h3><p class="loading">Simulating the rest of the season…</p></div>`;
+  const pc = p => Math.round(p * 100);
+  const team = id => {
+    const win = id === H ? hw : aw, lose = id === H ? aw : hw, sw = pc(win.po[id]) - pc(lose.po[id]);
+    const bar = (lab, p, cls) => `<div class="stk"><span>${lab}</span><div class="stbar"><i class="${cls}" style="width:${Math.max(2, pc(p))}%"></i></div><b>${fmtP(p)}</b></div>`;
+    return `<div class="stkt${isMine(id) ? " mine" : ""}"><div class="stkh">${logo(id)}<b>${esc(tName(id))}</b><span class="swing">${sw > 0 ? sw + "-pt swing" : "No change"}</span></div>
+      ${bar("With a win", win.po[id], "w")}${bar("Today", now.po[id], "n")}${bar("With a loss", lose.po[id], "l")}
+      <p class="pmeta">Division title: ${fmtP(win.div[id])} with a win, ${fmtP(lose.div[id])} with a loss.</p></div>`;
+  };
+  const big = [A, H].map(id => { const w = id === H ? hw : aw, l = id === H ? aw : hw; return [id, pc(w.po[id]) - pc(l.po[id])]; }).sort((a, b) => b[1] - a[1])[0];
+  return `<div class="card stakes"><h3>What's at stake<small>Playoff chances</small></h3>${team(A)}${team(H)}
+    <p class="pmeta">${big[1] >= 15 ? `A big one for the ${esc(tName(big[0]))}: their playoff chances swing ${big[1]} points on this result.` : big[1] >= 5 ? `This game moves the ${esc(tName(big[0]))}'s playoff chances by ${big[1]} points.` : "Neither team's playoff chances move much on this result."} From 1,000 simulations of the rest of the season with NFL tiebreakers.</p></div>`;
+}
 function gameRatingsCard(g) {
   const A = g.away.id, H = g.home.id;
   const R = ovrNow();
@@ -3575,7 +3604,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "d9845b2c765f";   // set by make_web.py
+const BUILD = "8ae19c521987";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
