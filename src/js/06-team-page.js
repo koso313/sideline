@@ -91,10 +91,9 @@ function renderInjuries() {
   const ri = peek("rinj");
   if (!ri) { $("#view").innerHTML = spinner("Loading every team's injury report…"); loadRosterInjuries().then(() => { if ($("#view").dataset.tab === "stats" && S.stSeg === "injuries") rerender(); }).catch(() => { $("#view").innerHTML = `<p class="empty">Couldn't load the injury reports. Pull down to try again.</p>`; }); return; }
   const R = ovrNow(() => { if ($("#view").dataset.tab === "stats" && S.stSeg === "injuries") softRerender(); });
-  const feed = peek("inj") || {};
-  const all = Object.assign({}, ri); for (const [id, v] of Object.entries(feed)) if (all[id]) all[id] = Object.assign({}, all[id], { status: v.status, what: v.what || all[id].what });   // the league feed has the latest status
+  const all = injuryMap() || {};   // the same merged list the ratings use
   const byTeam = {};
-  for (const [id, v] of Object.entries(all)) { if (!injSev(v.status)) continue; (byTeam[v.tid] = byTeam[v.tid] || []).push(Object.assign({ id }, v)); }
+  for (const [id, v] of Object.entries(all)) { if (!v.name || !injSev(v.status)) continue; (byTeam[v.tid] = byTeam[v.tid] || []).push(Object.assign({ id }, v)); }
   const starterOf = tid => { const r = R && R.by[tid]; const m = {}; if (r) for (const p of r.inj.list) m[p.id] = p; return m; };
   let teams = Object.keys(byTeam).filter(tid => D.teams[tid]);
   if (S.injScope === "mine") teams = teams.filter(isMine);
@@ -106,7 +105,7 @@ function renderInjuries() {
     if (S.injStarters) list = list.filter(p => st[p.id]);
     if (!list.length) return "";
     const r = R && R.by[tid];
-    return `<div class="card injt${isMine(tid) ? " mine" : ""}"><div class="injh">${tbtn(tid, `${logo(tid)}<b>${esc(tName(tid))}</b>`)}<span>${byTeam[tid].length} hurt · ${Object.keys(st).length} starters</span>${r ? `<em title="Rating cost of injured starters">−${r.inj.pts.toFixed(1)} OVR</em>` : ""}</div>
+    return `<div class="card injt${isMine(tid) ? " mine" : ""}"><div class="injh">${tbtn(tid, `${logo(tid)}<b>${esc(tName(tid))}</b>`)}<span>${byTeam[tid].length} hurt · ${Object.keys(st).length} ${Object.keys(st).length === 1 ? "starter" : "starters"}</span>${r ? `<em title="Rating cost of injured starters">−${r.inj.pts.toFixed(1)} OVR</em>` : ""}</div>
       ${list.map(p => `<button class="injr" data-act="player" data-id="${esc(p.id)}">${headshot(p.id, p.name || "", tid)}<div class="txt"><b>${esc(p.name || "")}</b><span>${esc(p.pos)}${p.what ? " · " + esc(p.what) : ""}${p.ret ? " · back " + esc(fmtShortDay(p.ret)) : ""}</span>${st[p.id] ? `<span class="injst">${esc(st[p.id].role)} · −${st[p.id].pts.toFixed(2)} OVR</span>` : ""}</div>${badge(p.status)}</button>`).join("")}</div>`;
   };
   const chips = `<div class="chips inview"><button class="chip" data-act="injscope" data-id="all" aria-pressed="${S.injScope === "all"}">All teams</button><button class="chip" data-act="injscope" data-id="mine" aria-pressed="${S.injScope === "mine"}">My teams</button><button class="chip" data-act="injstart" aria-pressed="${S.injStarters}">Starters only</button></div>`;

@@ -918,3 +918,4 @@ body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!importa
 .lhero.pcard.haslogo::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 55%,transparent) 0%,transparent 75%);pointer-events:none}
 .lhero.pcard .nm,.lhero.pcard .vl{text-shadow:0 2px 8px rgba(0,0,0,.35)}
 .lhero.pcard .vl small{display:block;margin:4px 0 0;font-size:14px}
+.injc small{display:block;font-size:9.5px;color:var(--muted);line-height:1;margin-top:2px;white-space:nowrap}

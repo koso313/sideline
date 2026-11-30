@@ -942,6 +942,7 @@ body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!importa
 .lhero.pcard.haslogo::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 55%,transparent) 0%,transparent 75%);pointer-events:none}
 .lhero.pcard .nm,.lhero.pcard .vl{text-shadow:0 2px 8px rgba(0,0,0,.35)}
 .lhero.pcard .vl small{display:block;margin:4px 0 0;font-size:14px}
+.injc small{display:block;font-size:9.5px;color:var(--muted);line-height:1;margin-top:2px;white-space:nowrap}
 </style>
 
 <header class="top">
@@ -2756,10 +2757,9 @@ function renderInjuries() {
   const ri = peek("rinj");
   if (!ri) { $("#view").innerHTML = spinner("Loading every team's injury report…"); loadRosterInjuries().then(() => { if ($("#view").dataset.tab === "stats" && S.stSeg === "injuries") rerender(); }).catch(() => { $("#view").innerHTML = `<p class="empty">Couldn't load the injury reports. Pull down to try again.</p>`; }); return; }
   const R = ovrNow(() => { if ($("#view").dataset.tab === "stats" && S.stSeg === "injuries") softRerender(); });
-  const feed = peek("inj") || {};
-  const all = Object.assign({}, ri); for (const [id, v] of Object.entries(feed)) if (all[id]) all[id] = Object.assign({}, all[id], { status: v.status, what: v.what || all[id].what });   // the league feed has the latest status
+  const all = injuryMap() || {};   // the same merged list the ratings use
   const byTeam = {};
-  for (const [id, v] of Object.entries(all)) { if (!injSev(v.status)) continue; (byTeam[v.tid] = byTeam[v.tid] || []).push(Object.assign({ id }, v)); }
+  for (const [id, v] of Object.entries(all)) { if (!v.name || !injSev(v.status)) continue; (byTeam[v.tid] = byTeam[v.tid] || []).push(Object.assign({ id }, v)); }
   const starterOf = tid => { const r = R && R.by[tid]; const m = {}; if (r) for (const p of r.inj.list) m[p.id] = p; return m; };
   let teams = Object.keys(byTeam).filter(tid => D.teams[tid]);
   if (S.injScope === "mine") teams = teams.filter(isMine);
@@ -2771,7 +2771,7 @@ function renderInjuries() {
     if (S.injStarters) list = list.filter(p => st[p.id]);
     if (!list.length) return "";
     const r = R && R.by[tid];
-    return `<div class="card injt${isMine(tid) ? " mine" : ""}"><div class="injh">${tbtn(tid, `${logo(tid)}<b>${esc(tName(tid))}</b>`)}<span>${byTeam[tid].length} hurt · ${Object.keys(st).length} starters</span>${r ? `<em title="Rating cost of injured starters">−${r.inj.pts.toFixed(1)} OVR</em>` : ""}</div>
+    return `<div class="card injt${isMine(tid) ? " mine" : ""}"><div class="injh">${tbtn(tid, `${logo(tid)}<b>${esc(tName(tid))}</b>`)}<span>${byTeam[tid].length} hurt · ${Object.keys(st).length} ${Object.keys(st).length === 1 ? "starter" : "starters"}</span>${r ? `<em title="Rating cost of injured starters">−${r.inj.pts.toFixed(1)} OVR</em>` : ""}</div>
       ${list.map(p => `<button class="injr" data-act="player" data-id="${esc(p.id)}">${headshot(p.id, p.name || "", tid)}<div class="txt"><b>${esc(p.name || "")}</b><span>${esc(p.pos)}${p.what ? " · " + esc(p.what) : ""}${p.ret ? " · back " + esc(fmtShortDay(p.ret)) : ""}</span>${st[p.id] ? `<span class="injst">${esc(st[p.id].role)} · −${st[p.id].pts.toFixed(2)} OVR</span>` : ""}</div>${badge(p.status)}</button>`).join("")}</div>`;
   };
   const chips = `<div class="chips inview"><button class="chip" data-act="injscope" data-id="all" aria-pressed="${S.injScope === "all"}">All teams</button><button class="chip" data-act="injscope" data-id="mine" aria-pressed="${S.injScope === "mine"}">My teams</button><button class="chip" data-act="injstart" aria-pressed="${S.injStarters}">Starters only</button></div>`;
@@ -3481,6 +3481,14 @@ const loadRosterInjuries = () => cached("rinj", 60 * 60e3, async () => {
   if (ok < 24) throw new Error("rosters unavailable");
   return out;
 });
+/* one merged injury list for the ratings and the Injuries tab: each team's roster (long-term IR),
+   with ESPN's league feed on top for the latest status of anyone it lists */
+function injuryMap() {
+  const ri = peek("rinj"), feed = peek("inj"); if (!ri && !feed) return null;
+  const all = Object.assign({}, ri || {});
+  for (const [id, v] of Object.entries(feed || {})) all[id] = all[id] ? Object.assign({}, all[id], { status: v.status, what: v.what || all[id].what, date: v.date || all[id].date, tid: v.tid || all[id].tid }) : v;
+  return all;
+}
 const injSev = st => /out|reserve|doubtful|suspen|pup|non-football/i.test(st) ? 1 : /question/i.test(st) ? .25 : 0;
 let RLOAD = {}, RMEMO = {};
 function ovrNow(onReady) {
@@ -3504,9 +3512,9 @@ function computeOVR() {
   const done = games.filter(g => g.state === "post");
   const lastWk = Math.max(0, ...done.map(g => g.wk)); if (!lastWk) return null;
   const fpi = peek("fpi") || null, bt = peek("byteam") || null, pf = peek("pfeed") || null;
-  const inj = D.past ? null : (peek("inj") || peek("rinj")) ? Object.assign({}, peek("rinj") || {}, peek("inj") || {}) : null;   // rosters for long-term IR, the league feed for the latest changes
+  const inj = D.past ? null : injuryMap();
   const nfv = nflverseFor(lastWk);
-  const key = [D.season, done.length, !!fpi, !!bt, !!pf, inj ? Object.keys(inj).length : 0, nfv ? nfv.week : 0].join("|");
+  const key = [D.season, done.length, !!fpi, !!bt, !!pf, inj ? Object.entries(inj).filter(([, v]) => injSev(v.status)).map(([k, v]) => k + v.status + (v.date || "")).join(",") : 0, nfv ? nfv.week : 0].join("|");
   if (RMEMO.key === key) return RMEMO.val;
   const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
   const zN = f => { const raw = ids.map(f), ok = raw.filter(v => v != null && isFinite(v)); const m = mean(ok), sd = Math.sqrt(mean(ok.map(v => (v - m) ** 2))) || 1; const o = {}; ids.forEach((id, i) => o[id] = raw[i] != null && isFinite(raw[i]) ? (raw[i] - m) / sd : 0); return o; };
@@ -3557,7 +3565,8 @@ function computeOVR() {
       pts += hit; unitPen[p.unit] = (unitPen[p.unit] || 0) + hit * 2.5;
       list.push({ id: p.id, name: p.name, pos: p.pos, role: (p.roles.some(r => /^Starter ·/.test(r)) ? p.roles.filter(r => r !== "Defensive starter") : p.roles).join(", "), status: i.status, what: i.what, pts: hit });
     }
-    injury[id] = { pts: Math.min(8, pts), list: list.sort((a, b) => b.pts - a.pts), unitPen };
+    const hurt = inj ? Object.values(inj).filter(v => v.name && String(v.tid) === String(id) && injSev(v.status)).length : 0;
+    injury[id] = { pts: Math.min(8, pts), list: list.sort((a, b) => b.pts - a.pts), unitPen, hurt };
   }
   const offUnits = zN(id => (1.5 * uz.QB[id] + uz.RB[id] + uz["WR/TE"][id] + uz.OL[id]) / 4.5), defUnits = zN(id => (uz.DL[id] + uz.LB[id] + uz.DB[id]) / 3);
   const ep = (sd, sign) => nfv ? blend([[.7, zN(id => sign * +nfv.teams[id]?.[sd]?.epa)], [.3, zN(id => sign * +nfv.teams[id]?.[sd]?.sr)]]) : null;
@@ -3607,7 +3616,7 @@ function renderRatings() {
   if (!R) { $("#view").innerHTML = spinner("Building team ratings…"); return; }
   const row = id => { const r = R.by[id], mv = r.prevRank ? r.prevRank - r.rank : 0, n = r.inj.list.length;
     const injTip = n ? r.inj.list.map(p => `${p.name} (${p.status})`).join(", ") : "No injured starters";
-    return `<button class="rrow${isMine(id) ? " mine" : ""}" data-act="rteam" data-id="${esc(id)}" aria-label="${esc(tName(id))}, overall ${r.ovr}, ${n} injured starters"><span class="rkc"><b>${r.rank}</b><i class="mv2 ${mv > 0 ? "up" : mv < 0 ? "dn" : ""}">${mv > 0 ? "▲" + mv : mv < 0 ? "▼" + -mv : "–"}</i></span>${logo(id)}<div class="txt"><b class="${tName(id).length > 9 ? "long" : ""}"><span class="fn">${esc(tName(id))}</span><span class="ab">${esc(abbr(id))}</span></b><span>${recStr(r.rec)}</span></div><span class="rsub mg ${tierOf(r.mgnT)}">${r.mgn >= 0 ? "+" : "−"}${Math.abs(r.mgn).toFixed(1)}</span><span class="injc" title="${esc(injTip)}">${n ? `<i>${n}</i>` : `<s>–</s>`}</span><span class="rsub ${tierOf(r.off)}">${r.off}</span><span class="rsub ${tierOf(r.def)}">${r.def}</span><span class="rsub ${tierOf(r.st)}">${r.st}</span>${ovrB(r.ovr, "big")}</button>`; };
+    return `<button class="rrow${isMine(id) ? " mine" : ""}" data-act="rteam" data-id="${esc(id)}" aria-label="${esc(tName(id))}, overall ${r.ovr}, ${n} injured starters of ${r.inj.hurt} players hurt"><span class="rkc"><b>${r.rank}</b><i class="mv2 ${mv > 0 ? "up" : mv < 0 ? "dn" : ""}">${mv > 0 ? "▲" + mv : mv < 0 ? "▼" + -mv : "–"}</i></span>${logo(id)}<div class="txt"><b class="${tName(id).length > 9 ? "long" : ""}"><span class="fn">${esc(tName(id))}</span><span class="ab">${esc(abbr(id))}</span></b><span>${recStr(r.rec)}</span></div><span class="rsub mg ${tierOf(r.mgnT)}">${r.mgn >= 0 ? "+" : "−"}${Math.abs(r.mgn).toFixed(1)}</span><span class="injc" title="${esc(injTip)}">${n ? `<i>${n}</i>` : `<s>–</s>`}${r.inj.hurt > n ? `<small>of ${r.inj.hurt}</small>` : ""}</span><span class="rsub ${tierOf(r.off)}">${r.off}</span><span class="rsub ${tierOf(r.def)}">${r.def}</span><span class="rsub ${tierOf(r.st)}">${r.st}</span>${ovrB(r.ovr, "big")}</button>`; };
   const head = `<div class="rhdr"><span>#</span><span></span><span class="l">Team</span><span>Mgn</span><span>Inj</span><span>Off</span><span>Def</span><span>ST</span><span>OVR</span></div>`;
   const half = Math.ceil(R.order.length / 2);
   const moves = R.order.map(id => { const h = R.by[id].hist; return [id, h.length > 1 ? h[h.length - 1] - h[h.length - 2] : 0]; });
@@ -3636,7 +3645,7 @@ function sourcesHTML(R) {
 function ovrRulesHTML() {
   return `<details class="card rrules" id="ovrhow"><summary><h3>How ratings work</h3></summary>
     <div class="wt2"><div><b>35%</b><span>Results</span><small>Opponent-adjusted point margin, record and ESPN's strength of record.</small></div><div><b>30%</b><span>Units</span><small>Offense and defense (opponent-adjusted points and ESPN's EPA per play) plus special teams.</small></div><div><b>20%</b><span>Roster</span><small>Position-unit grades from team stats, with the quarterback counted double.</small></div><div><b>15%</b><span>Form</span><small>Opponent-adjusted margin over the last four games.</small></div></div>
-    <p><b>Mgn</b> is point margin per game, adjusted for each opponent's strength (half of the Results score). <b>Inj</b> counts injured starters only (players who normally play most snaps or lead their position in usage); backups on the injury report don't lower the rating.</p>
+    <p><b>Mgn</b> is point margin per game, adjusted for each opponent's strength (half of the Results score). <b>Inj</b> counts injured starters only (players who normally play most snaps or lead their position in usage); backups on the injury report don't lower the rating. The small "of 5" underneath counts everyone on the team's injury report, matching Stats › Injuries.</p>
     <p><b>One scale.</b> Every rating is league-relative: 77 is exactly average and each standard deviation is worth 7.5 points, from a floor of 62 to 99.</p>
     <p><b>Injuries.</b> Starters (found from season usage) who are out, doubtful or on IR cost points, weighted by role: starting QB 4, top target 1.5, lead back 1, sack leader 0.75, other targets 0.75, defensive starters and kicker 0.5. Questionable counts a quarter. A player who has missed much of the season counts less, because his absence is already in the stats. When nflverse snap counts are available, every player who plays 60% or more of his side's snaps counts as a starter, linemen included (tackle 1, cornerback, edge and receiver 0.9, guard, center and other starters 0.6).</p>
     <p><b>nflverse supplement.</b> When available, EPA per play and success rate join offense and defense, and pressure rates and pass and run EPA join the units. It's optional: if it's missing or out of date, ratings use ESPN data alone.</p>
@@ -4268,7 +4277,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "5f29d54e84b2";   // set by make_web.py
+const BUILD = "065386f774c5";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
