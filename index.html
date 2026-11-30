@@ -395,6 +395,33 @@ details.drive summary span{display:block;font-size:12.5px;color:var(--muted)}
 .srow2{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
 .srow2 select{font:inherit;color:var(--ink);background:var(--chip);border:0;border-radius:8px;padding:7px 8px;max-width:55%}
 .cal.danger{color:var(--loss)}
+.phero{position:relative;overflow:hidden}
+.hlogo{position:absolute;top:10px;right:12px;width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
+.phero>div{padding-right:58px}
+.glog tr.byerow td{background:var(--chip);color:var(--muted);text-align:left;font-weight:600}
+.glog tr.futrow td{color:var(--faint)}
+.glog tr.liverow td{background:color-mix(in srgb,var(--live) 9%,transparent)}
+.lvchip{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink)}
+.prow2{border-bottom:1px solid var(--line)}
+.prow2:last-child{border-bottom:0}
+.prow2 summary{display:flex;align-items:center;gap:8px;padding:8px 0;cursor:pointer;list-style:none}
+.prow2 summary::-webkit-details-marker{display:none}
+.prow2 .sn{width:22px;flex:none;font-size:17px}
+.prow2 summary img{width:28px;height:28px;object-fit:contain}
+.prow2 .txt{flex:1;min-width:0}.prow2 .txt b{display:block;font-weight:600}.prow2 .txt span{display:block;font-size:12px;color:var(--muted)}
+.prow2 .txt em{font-style:normal;font-weight:600;color:var(--ink)}
+.mv2{width:28px;flex:none;font-size:11px;font-weight:700;color:var(--faint);text-align:center}
+.mv2.up{color:var(--win)}.mv2.dn{color:var(--loss)}
+.prow2.mine{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 14%,transparent),transparent)}
+.spkw{flex:none;width:64px;height:22px}.spk{display:block;width:64px;height:22px}
+.srcs{padding:0 0 10px 30px}
+.srcg{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:6px;margin:6px 0 8px}
+.srcg div{background:var(--raised);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column}
+.srcg b{font-family:var(--display);font-size:18px}.srcg span{font-size:11.5px;color:var(--muted)}
+.bump{display:block;width:100%;height:auto;margin-top:6px}
+.bump text{fill:var(--muted);font-size:11px;font-family:var(--body)}
+.bleg{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted);margin-top:6px}
+.bleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .seed-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
 .seed-row .tlink{flex:1;min-width:0}
 .seed-row .sn{width:20px;flex:none}
@@ -938,16 +965,23 @@ function lazyTab(tab) {
 /* ---------- standings ---------- */
 function renderStandings() {
   if (lazyTab("standings")) { $("#subnav").innerHTML = ""; return; }
-  $("#subnav").innerHTML = wide() ? `<span class="chip" aria-pressed="true">AFC</span><span class="chip">NFC</span>` : D.standings.map(c => `<button class="chip" data-conf="${esc(c.name)}" aria-pressed="${c.name === S.conf}">${esc(c.name)}</button>`).join("");
+  const pw = `<button class="chip" data-act="stview" data-id="power" aria-pressed="${S.stView === "power"}">Power rankings</button>`;
+  if (S.stView === "power") { $("#subnav").innerHTML = `<button class="chip" data-act="stview" data-id="div">Divisions</button>` + pw; return renderPower(); }
+  $("#subnav").innerHTML = (wide() ? `<button class="chip" data-act="stview" data-id="div" aria-pressed="true">AFC · NFC</button>` : D.standings.map(c => `<button class="chip" data-conf="${esc(c.name)}" aria-pressed="${c.name === S.conf}">${esc(c.name)}</button>`).join("")) + pw;
   if (wide()) { $("#view").innerHTML = panes(...D.standings.map(confHTML)) ; return; }
   $("#view").innerHTML = confHTML(D.standings.find(c => c.name === S.conf) || D.standings[0]);
+}
+function liveChip(id) {
+  const w = D.weeks[D.week - 1]; const g = w && (w.games || []).find(x => x.state === "in" && (x.home.id === id || x.away.id === id)); if (!g) return "";
+  const me = g.home.id === id ? g.home : g.away, op = g.home.id === id ? g.away : g.home;
+  return `<span class="lvchip" title="Playing now">${liveTag} ${esc(me.score)}-${esc(op.score)}</span>`;
 }
 function confHTML(conf) {
   const sign = v => { const n = parseInt(v); return isNaN(n) ? "" : n > 0 ? "pos" : n < 0 ? "neg" : ""; };
   return `<h2 class="sect-h">${esc(conf.name)} standings · seeds = playoff spot</h2><div class="sgrid">${conf.divs.map(d => `
     <div class="card div"><h3>${esc(d.name.replace(/^(AFC|NFC) /, ""))}</h3><div class="scroll-x"><table class="std">
       <thead><tr><th>Team</th><th>W</th><th>L</th>${d.rows.some(r => +r.t) ? "<th>T</th>" : ""}<th>Pct</th><th>Diff</th><th>Strk</th><th>PF</th><th>PA</th><th>Home</th><th>Road</th><th>Div</th></tr></thead>
-      <tbody>${d.rows.map(r => `<tr${isMine(r.id) ? ' class="mine"' : ""}><td><button class="tcell tlink" data-act="team" data-id="${esc(r.id)}"><span class="seed">${+r.seed && +r.seed <= 7 ? esc(r.seed) : ""}</span>${logo(r.id)}<b>${esc(r.name)}</b>${isMine(r.id) ? '<span class="mystar">★</span>' : ""}</button></td><td>${esc(r.w)}</td><td>${esc(r.l)}</td>${d.rows.some(x => +x.t) ? `<td>${esc(r.t)}</td>` : ""}<td>${esc(r.pct)}</td><td class="${sign(r.diff)}">${esc(r.diff)}</td><td>${esc(r.strk)}</td><td>${esc(r.pf)}</td><td>${esc(r.pa)}</td><td>${esc(r.home)}</td><td>${esc(r.road)}</td><td>${esc(r.div)}</td></tr>`).join("")}</tbody>
+      <tbody>${d.rows.map(r => `<tr${isMine(r.id) ? ' class="mine"' : ""}><td><button class="tcell tlink" data-act="team" data-id="${esc(r.id)}"><span class="seed">${+r.seed && +r.seed <= 7 ? esc(r.seed) : ""}</span>${logo(r.id)}<b>${esc(r.name)}</b>${isMine(r.id) ? '<span class="mystar">★</span>' : ""}${liveChip(r.id)}</button></td><td>${esc(r.w)}</td><td>${esc(r.l)}</td>${d.rows.some(x => +x.t) ? `<td>${esc(r.t)}</td>` : ""}<td>${esc(r.pct)}</td><td class="${sign(r.diff)}">${esc(r.diff)}</td><td>${esc(r.strk)}</td><td>${esc(r.pf)}</td><td>${esc(r.pa)}</td><td>${esc(r.home)}</td><td>${esc(r.road)}</td><td>${esc(r.div)}</td></tr>`).join("")}</tbody>
     </table></div></div>`).join("")}</div><p class="note">Swipe a table sideways for points, home/road and division records.</p>`;
 }
 
@@ -1010,6 +1044,7 @@ document.addEventListener("click", e => {
   else if (a === "pltab") { S.plTab = id; rerender(); }
   else if (a === "pick") { const p = getPicks(); if (p[id] === t.dataset.team) delete p[id]; else p[id] = t.dataset.team; savePicks(); rerender(); }
   else if (a === "pwk") { S.pwk = +id; rerender(); }
+  else if (a === "stview") { S.stView = id; rerender(); }
   else if (a === "drround") { S.drRound = +id; if (S.poSeg !== "draft") S.poSeg = "draft"; rerender(); }
   else if (a === "pickfav" || a === "clearwk") { const p = getPicks(), gs = seasonGames(), R0 = buildRecords(gs, teamMeta(), actualWinner); for (const g of gs) if (g.state !== "post" && g.wk === S.pwk) { if (a === "pickfav") p[g.id] = favoriteOf(g, R0); else delete p[g.id]; } savePicks(); rerender(); }
   else if (a === "clearpicks") { PICKS = {}; savePicks(); rerender(); toast("Cleared your picks"); }
@@ -1215,7 +1250,7 @@ async function liveTick() {
     const sh = $("#sheet"); if (!sh.hidden && sh.dataset.game) jobs.push(ensureSummary(sh.dataset.game));
     if (S.dual && S.dualA) jobs.push(ensureSummary(S.dualA));
     if (($("#view").dataset.tab || "") === "playoffs" && S.poSeg === "draft") jobs.push(loadDraft());
-    if (($("#view").dataset.tab || "scores") === "stats" || /^player-/.test(sh.dataset.key || "")) jobs.push(ensureLiveBoxes());
+    if (["stats", "standings"].includes($("#view").dataset.tab || "scores") || /^(player|team|game)-/.test(sh.dataset.key || "")) jobs.push(ensureLiveBoxes());
     const tab = $("#view").dataset.tab || "scores"; if (tab in TTL) jobs.push(ensureTab(tab));
     await Promise.allSettled(jobs);
     D.updated = new Date().toISOString(); LV.fail = false;
@@ -1711,11 +1746,13 @@ function renderTeamRankings() {
   const s = TSTAT.find(x => x.k === S.tstat) || TSTAT[0];
   const chips = `<div class="chips inview">${TSTAT.map(x => `<button class="chip" data-act="tstat" data-id="${x.k}" aria-pressed="${x.k === s.k}">${esc(x.label)}</button>`).join("")}</div>`;
   if (!bt) { $("#view").innerHTML = chips + spinner(); ensureByTeam().then(() => { if (S.stSeg === "teams") rerender(); }).catch(() => { $("#view").innerHTML = `<p class="empty">Couldn't load team stats.</p>`; }); return; }
-  const { ids, ranks } = tstatRanks(bt, s);
-  const max = Math.max(...ids.map(id => Math.abs(tstatVal(bt, id, s).v))) || 1;
-  const row = id => { const v = tstatVal(bt, id, s).v; return `<button class="trank${isMine(id) ? " mine" : ""}" data-act="team" data-id="${esc(id)}"><span class="r">${ranks[id]}</span>${logo(id)}<b>${esc(tName(id))}</b><span class="tbar"><i style="width:${Math.max(4, Math.abs(v) / max * 100).toFixed(1)}%;background:${tcolor(id)}"></i></span><span class="v num">${esc(s.fmt(v))}</span></button>`; };
+  needTeamBoxes(); BOX = boxLines();
+  const TL = teamLiveAdjust(bt), B = TL.bt;
+  const { ids, ranks } = tstatRanks(B, s);
+  const max = Math.max(...ids.map(id => Math.abs(tstatVal(B, id, s).v))) || 1;
+  const row = id => { const v = tstatVal(B, id, s).v, lv = TL.live[id] && TL.live[id].live; return `<button class="trank${isMine(id) ? " mine" : ""}" data-act="team" data-id="${esc(id)}"><span class="r">${ranks[id]}</span>${logo(id)}<b class="nmrow"><span class="nmt">${esc(tName(id))}</span>${lv ? liveTag : ""}</b><span class="tbar"><i style="width:${Math.max(4, Math.abs(v) / max * 100).toFixed(1)}%;background:${tcolor(id)}"></i></span><span class="v num">${esc(s.fmt(v))}${tdl(s, teamDelta(TL, id, s))}</span></button>`; };
   const half = Math.ceil(ids.length / 2);
-  const ytr = PREF.my.filter(id => ranks[id]).map(id => `<div class="ytrow">${tbtn(id, `${logo(id)}<b>${esc(tName(id))}</b>`)}<span class="v num">${esc(s.fmt(tstatVal(bt, id, s).v))}</span>${rankChip(ranks[id])}</div>`).join("");
+  const ytr = PREF.my.filter(id => ranks[id]).map(id => `<div class="ytrow">${tbtn(id, `${logo(id)}<b>${esc(tName(id))}</b>`)}${TL.live[id] && TL.live[id].live ? liveTag : ""}<span class="v num">${esc(s.fmt(tstatVal(B, id, s).v))}${tdl(s, teamDelta(TL, id, s))}</span>${rankChip(ranks[id])}</div>`).join("");
   $("#view").innerHTML = chips + (ytr ? `<div class="card yt"><h3>${PREF.my.length > 1 ? "Your teams" : "Your team"} · ${esc(s.label)}</h3>${ytr}</div>` : "") + `<h2 class="sect-h">${esc(s.label)} · ${s.low ? "fewest first" : "most first"}</h2>` + panes(`<div class="card tlist">${ids.slice(0, half).map(row).join("")}</div>`, `<div class="card tlist">${ids.slice(half).map(row).join("")}</div>`);
   centerChipIn();
 }
@@ -1839,8 +1876,10 @@ function depthHTML(d, r) {
   }).join("")}</div></div>`).join("") || `<p class="empty">No depth chart available.</p>`;
 }
 function teamStatsHTML(id, bt) {
-  const rows = TSTAT.map(s => { const v = tstatVal(bt, id, s); if (!v) return ""; const { ranks } = tstatRanks(bt, s); return `<div class="srank"><span>${esc(s.label)}</span><b class="num">${esc(s.fmt(v.v))}</b>${rankChip(ranks[id])}</div>`; }).join("");
-  return `<div class="card"><h3>Season stats · NFL rank</h3>${rows}</div><p class="note">Ranks run 1–32, where 1st is best (most points, fewest allowed, and so on).</p>`;
+  needTeamBoxes(); BOX = boxLines();
+  const TL = teamLiveAdjust(bt), B = TL.bt, L = TL.live[id];
+  const rows = TSTAT.map(s => { const v = tstatVal(B, id, s); if (!v) return ""; const { ranks } = tstatRanks(B, s); return `<div class="srank"><span>${esc(s.label)}</span><b class="num">${esc(s.fmt(v.v))}${tdl(s, teamDelta(TL, id, s))}</b>${rankChip(ranks[id])}</div>`; }).join("");
+  return `<div class="card"><h3>Season stats · NFL rank${L && L.live ? " " + liveTag : ""}</h3>${L && L.live ? `<p class="pmeta">Includes today's game so far.</p>` : ""}${rows}</div><p class="note">Ranks run 1–32, where 1st is best (most points, fewest allowed, and so on).</p>`;
 }
 function downloadICS(id) {
   const sched = peek("sched-" + id); if (!sched) return;
@@ -1880,7 +1919,7 @@ function openPlayer(id) {
   if (recentGames().some(g => !D.summaries[g.id])) ensureLiveBoxes().then(ch => { const s2 = $("#sheet"); if (ch && !s2.hidden && s2.dataset.key === "player-" + id) softRerender(); }).catch(() => {});
   const bx = BOX[id], playing = bx || null;
   const facts = [["Age", a.age], ["Height", a.displayHeight], ["Weight", a.displayWeight], ["College", (a.college || {}).name], ["Experience", a.displayExperience], ["Draft", a.displayDraft], ["Born", a.displayBirthPlace], ["Status", (a.status || {}).name]].filter(f => f[1]);
-  const hero = `<section class="phero" style="background:linear-gradient(120deg, ${deep(tid)}, ${deep(tid)} 60%, rgba(0,0,0,.6)), ${deep(tid)}">
+  const hero = `<section class="phero" style="background:linear-gradient(120deg, ${deep(tid)}, ${deep(tid)} 60%, rgba(0,0,0,.6)), ${deep(tid)}">${tid ? `<img class="hlogo" src="${esc(logoSrc(tid))}" alt="">` : ""}
      <span class="hs xl${a.headshot ? "" : " nophoto"}">${a.headshot ? `<img class="ph" src="${esc(safeUrl(a.headshot.href) || "")}" alt="" onerror="this.parentNode.classList.add('nophoto');this.remove()">` : ""}</span>
      <div><div class="pn">${esc(a.displayName || "")}</div><div class="ps">${esc(a.displayJersey || "")} · ${esc(pos)}${tid ? " · " : ""}${tid ? tbtn(tid, esc(tName(tid))) : ""}</div>${playing && playing.live ? `<button class="livegame" data-act="game" data-id="${esc(playing.gid)}">${liveTag} ${esc(playing.g.away.abbr)} ${esc(playing.g.away.score)}, ${esc(playing.g.home.abbr)} ${esc(playing.g.home.score)} · ${esc(playing.g.detail)}</button>` : ""}</div></section>`;
   const tabs = [["overview", "Overview"], ["log", "Game log"], ["career", "Career"]];
@@ -1908,12 +1947,50 @@ function openPlayer(id) {
     if (!lg) { el.innerHTML = spinner(); cached("athlog-" + id, 10 * 60e3, () => getJSON(`${WAPI}/athletes/${id}/gamelog`)).then(() => openPlayer(id)).catch(() => { el.innerHTML = `<p class="empty">No game log available.</p>`; }); return; }
     const stype = (lg.seasonTypes || []).find(s => /regular/i.test(s.displayName)) || (lg.seasonTypes || [])[0];
     const evs = stype ? (stype.categories || []).flatMap(c => c.events || []) : [];
-    if (!evs.length) { el.innerHTML = `<p class="empty">No games logged this season.</p>`; return; }
-    el.innerHTML = `<div class="card"><h3>${esc(stype.displayName)}</h3><div class="scroll-x"><table class="glog"><thead><tr><th>WK</th><th>OPP</th><th>RES</th>${(lg.labels || []).map(l => `<th>${esc(l)}</th>`).join("")}</tr></thead><tbody>${evs.map(e => { const m = (lg.events || {})[e.eventId] || {}; return `<tr><td>${esc(m.week || "")}</td><td>${esc((m.atVs || "") + " " + ((m.opponent || {}).abbreviation || ""))}</td><td><i class="${esc(m.gameResult || "")}">${esc(m.gameResult || "")}</i> ${esc(m.score || "")}</td>${e.stats.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div></div>`;
+    const sched = tid && peek("sched-" + tid);
+    if (tid && !sched) teamSchedule(tid).then(() => softRerender()).catch(() => {});
+    const names = lg.names || [], labels = lg.labels || [];
+    const byWk = {}; for (const e of evs) { const m = (lg.events || {})[e.eventId] || {}; if (m.week) byWk[m.week] = { e, m }; }
+    // the latest game, from its box score, when the log hasn't caught up (or it's live)
+    const bx = BOX[id], curWk = (D.weeks[D.week - 1] || {}).num;
+    if (bx && curWk && !(lg.events || {})[bx.gid]) byWk[curWk] = { box: bx };
+    const fut = {}; if (sched) for (const ev of schedEvents(sched)) if (ev.type === 2) fut[ev.week] = ev;
+    const bye = sched && sched.byeWeek;
+    const boxCell = (b, n) => { const k = groupKey(n, names); if (!k) return "–"; const v = Object.assign({}, b.s); derive(v);
+      if (k === "passing.completionPct") return b.s["passing.passingAttempts"] ? (b.s["passing.completions"] / b.s["passing.passingAttempts"] * 100).toFixed(1) : "–";
+      if (k === "passing.yardsPerPassAttempt") return b.s["passing.passingAttempts"] ? (b.s["passing.passingYards"] / b.s["passing.passingAttempts"]).toFixed(1) : "–";
+      if (k === "passing.QBRating") return b.s["passing.passingAttempts"] ? rating(b.s["passing.completions"], b.s["passing.passingAttempts"], b.s["passing.passingYards"], b.s["passing.passingTouchdowns"], b.s["passing.interceptions"]).toFixed(1) : "–";
+      if (k === "rushing.yardsPerRushAttempt") return b.s["rushing.rushingAttempts"] ? (b.s["rushing.rushingYards"] / b.s["rushing.rushingAttempts"]).toFixed(1) : "–";
+      if (k === "receiving.yardsPerReception") return b.s["receiving.receptions"] ? (b.s["receiving.receivingYards"] / b.s["receiving.receptions"]).toFixed(1) : "–";
+      return k in b.s ? fmtStat(k, b.s[k]) : "–"; };
+    const rows = [];
+    for (let wk = 1; wk <= 18; wk++) {
+      const r = byWk[wk];
+      if (r && r.e) { const m = r.m; rows.push(`<tr><td>${wk}</td><td>${esc((m.atVs || "") + " " + ((m.opponent || {}).abbreviation || ""))}</td><td><i class="${esc(m.gameResult || "")}">${esc(m.gameResult || "")}</i> ${esc(m.score || "")}</td>${r.e.stats.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`); }
+      else if (r && r.box) { const g = r.box.g, home = g.home.id === tid, me = home ? g.home : g.away, op = home ? g.away : g.home;
+        rows.push(`<tr class="${r.box.live ? "liverow" : ""}"><td>${wk}</td><td>${home ? "vs" : "@"} ${esc(op.abbr)}</td><td>${r.box.live ? liveTag : `<i class="${+me.score > +op.score ? "W" : +me.score < +op.score ? "L" : "T"}">${+me.score > +op.score ? "W" : +me.score < +op.score ? "L" : "T"}</i>`} ${esc(me.score)}-${esc(op.score)}</td>${names.map(n => `<td>${boxCell(r.box, n)}</td>`).join("")}</tr>`); }
+      else if (wk === bye) rows.push(`<tr class="byerow"><td>${wk}</td><td colspan="${labels.length + 2}">Bye week</td></tr>`);
+      else if (fut[wk] && fut[wk].state !== "post") rows.push(`<tr class="futrow"><td>${wk}</td><td>${fut[wk].home ? "vs" : "@"} ${esc(abbr(fut[wk].opp))}</td><td>${esc(fmtShortDay(fut[wk].date))}</td>${labels.map(() => "<td>–</td>").join("")}</tr>`);
+      else if (fut[wk]) rows.push(`<tr class="futrow"><td>${wk}</td><td>${fut[wk].home ? "vs" : "@"} ${esc(abbr(fut[wk].opp))}</td><td>Did not play</td>${labels.map(() => "<td>–</td>").join("")}</tr>`);
+      else rows.push(`<tr class="futrow"><td>${wk}</td><td>–</td><td></td>${labels.map(() => "<td>–</td>").join("")}</tr>`);
+    }
+    el.innerHTML = `<div class="card"><h3>${esc(stype ? stype.displayName : D.season + " Regular Season")}${bx && bx.live ? " " + liveTag : ""}</h3><div class="scroll-x"><table class="glog"><thead><tr><th>WK</th><th>OPP</th><th>RES</th>${labels.map(l => `<th>${esc(l)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>${bx && !(lg.events || {})[bx.gid] ? `<p class="pmeta">Week ${curWk} comes from the box score${bx.live ? " and updates live" : " until ESPN adds it to the game log"}.</p>` : ""}</div>`;
   } else {
     const cs = peek("athstats-" + id);
     if (!cs) { el.innerHTML = spinner(); cached("athstats-" + id, 60 * 60e3, () => getJSON(`${WAPI}/athletes/${id}/stats`)).then(() => openPlayer(id)).catch(() => { el.innerHTML = `<p class="empty">No career stats available.</p>`; }); return; }
-    el.innerHTML = (cs.categories || []).map(c => `<div class="card"><h3>${esc(c.displayName || c.name)}</h3><div class="scroll-x"><table><thead><tr><th>Season</th><th>Team</th>${(c.labels || []).map(l => `<th>${esc(l)}</th>`).join("")}</tr></thead><tbody>${(c.statistics || []).map(s => `<tr><td>${esc((s.season || {}).displayName || "")}</td><td>${esc(abbr(s.teamId) || "")}</td>${(s.stats || []).map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}${c.totals ? `<tr class="tot"><td>Career</td><td></td>${c.totals.map(v => `<td>${esc(v)}</td>`).join("")}</tr>` : ""}</tbody></table></div></div>`).join("") || `<p class="empty">No career stats available.</p>`;
+    const careerCard = c => {
+      const nm = c.names || [], rowsC = c.statistics || [];
+      const curIdx = rowsC.findIndex(r => ((r.season || {}).year) === D.season);
+      let curCells = null, totCells = c.totals ? c.totals.map(v => esc(v)) : null, liveC = false;
+      if (curIdx >= 0 && nm.length) {
+        const vals = {}; nm.forEach((n, i) => { const k = groupKey(n, nm), v = numOf(rowsC[curIdx].stats[i]); if (k && v != null) vals[k] = v; });
+        const A = liveAdjust(id, vals); liveC = A.live;
+        curCells = rowsC[curIdx].stats.map((v, i) => { const k = groupKey(nm[i], nm); return k && k in A.vals && Math.abs(A.vals[k] - vals[k]) > 1e-9 ? `${fmtStat(k, A.vals[k])}${dlt(k, A.delta[k])}` : esc(v); });
+        if (c.totals) totCells = c.totals.map((v, i) => { const k = groupKey(nm[i], nm); const base = numOf(v); if (!k || isRate(k) || base == null || !(k in A.vals)) return esc(v); const add = A.vals[k] - vals[k]; return Math.abs(add) > 1e-9 ? `${fmtStat(k, base + add)}${dlt(k, A.delta[k])}` : esc(v); });
+      }
+      return `<div class="card"><h3>${esc(c.displayName || c.name)}${liveC ? " " + liveTag : ""}</h3><div class="scroll-x"><table><thead><tr><th>Season</th><th>Team</th>${(c.labels || []).map(l => `<th>${esc(l)}</th>`).join("")}</tr></thead><tbody>${rowsC.map((r, ri) => `<tr><td>${esc((r.season || {}).displayName || "")}</td><td>${esc(abbr(r.teamId) || "")}</td>${(ri === curIdx && curCells ? curCells : (r.stats || []).map(v => esc(v))).map(v => `<td>${v}</td>`).join("")}</tr>`).join("")}${totCells ? `<tr class="tot"><td>Career</td><td></td>${totCells.map(v => `<td>${v}</td>`).join("")}</tr>` : ""}</tbody></table></div></div>`;
+    };
+    el.innerHTML = (cs.categories || []).map(careerCard).join("") || `<p class="empty">No career stats available.</p>`;
   }
 }
 
@@ -1977,9 +2054,11 @@ function matchupCard(g) {
   const bt = peek("byteam");
   if (!bt) { ensureByTeam().then(() => { const sh = $("#sheet"); if (!sh.hidden && sh.dataset.game === g.id && S.gtab === "overview") { const t = sh.scrollTop; openGame(g.id); sh.scrollTop = t; } }).catch(() => {}); return `<div class="card"><h3>Season matchup</h3>${spinner()}</div>`; }
   const A = g.away.id, H = g.home.id;
+  needTeamBoxes(); BOX = boxLines();
+  const TL = teamLiveAdjust(bt), B = TL.bt;
   const keys = ["pts", "ptsA", "yds", "ydsA", "pass", "rush", "third", "to", "sacks"];
-  const rows = keys.map(k => { const s = TSTAT.find(x => x.k === k), { ranks } = tstatRanks(bt, s), a = tstatVal(bt, A, s), h = tstatVal(bt, H, s); if (!a || !h) return ""; const aBetter = s.low ? a.v < h.v : a.v > h.v, same = a.v === h.v;
-    return `<div class="mrow"><span class="${!same && aBetter ? "b" : ""}">${esc(s.fmt(a.v))} ${rankChip(ranks[A])}</span><em>${esc(s.label)}</em><span class="${!same && !aBetter ? "b" : ""}">${rankChip(ranks[H])} ${esc(s.fmt(h.v))}</span></div>`; }).join("");
+  const rows = keys.map(k => { const s = TSTAT.find(x => x.k === k), { ranks } = tstatRanks(B, s), a = tstatVal(B, A, s), h = tstatVal(B, H, s); if (!a || !h) return ""; const aBetter = s.low ? a.v < h.v : a.v > h.v, same = a.v === h.v;
+    return `<div class="mrow"><span class="${!same && aBetter ? "b" : ""}">${esc(s.fmt(a.v))}${tdl(s, teamDelta(TL, A, s))} ${rankChip(ranks[A])}</span><em>${esc(s.label)}</em><span class="${!same && !aBetter ? "b" : ""}">${rankChip(ranks[H])} ${esc(s.fmt(h.v))}${tdl(s, teamDelta(TL, H, s))}</span></div>`; }).join("");
   const sched = peek("sched-" + A);
   let h2h = "";
   if (sched) {
@@ -2147,6 +2226,160 @@ function groupKey(name, names) {
   return null;
 }
 const numOf = x => { const v = parseFloat(String(x ?? "").replace(/,/g, "")); return isNaN(v) ? null : v; };
+
+
+/* ---------- live team stats ----------
+   ESPN's team season stats lag behind games too. A team's record (from the scoreboard)
+   tells us how many games are done; if ESPN's games-played is behind, or a game is in
+   progress, fold that game's box score into the per-game averages and totals. */
+function teamLiveAdjust(bt) {
+  const res = { bt, live: {} };
+  if (!D.live || !bt) return res;
+  const games = recentGames(); if (!games.length) return res;
+  const out = {}; for (const id in bt) out[id] = { own: Object.assign({}, bt[id].own), opp: Object.assign({}, bt[id].opp) };
+  const num = v => { const x = parseFloat(String(v ?? "").replace(/,/g, "")); return isNaN(x) ? 0 : x; };
+  const tv = (sm, tid, label) => { const t = (sm.teamStats || []).find(x => x.id === tid); const r = t && t.stats.find(z => z[0] === label); return r ? r[1] : null; };
+  const pair = (v, i) => num(String(v || "0-0").split("-")[i]);
+  for (const g of games) {
+    const sm = D.summaries[g.id]; if (!sm || !sm.teamStats || sm.teamStats.length < 2) continue;
+    const isLive = g.state === "in";
+    for (const [me, op] of [[g.home, g.away], [g.away, g.home]]) {
+      const T = out[me.id]; if (!T) continue;
+      const gp = num((T.own["general.gamesPlayed"] || {}).v);
+      const played = String(me.record || "").split("-").reduce((a, b) => a + num(b), 0);
+      if (!gp || (isLive ? gp > played : gp >= played)) continue;
+      const before = { own: Object.assign({}, T.own), opp: Object.assign({}, T.opp) };
+      const per = (side, key, add) => { const r = T[side][key]; if (!r || r.v == null) return; T[side][key] = Object.assign({}, r, { v: (r.v * gp + add) / (gp + 1) }); };
+      const tot = (side, key, add) => { const r = T[side][key]; if (!r || r.v == null) return; T[side][key] = Object.assign({}, r, { v: r.v + add }); };
+      per("own", "passing.totalPointsPerGame", num(me.score)); per("opp", "passing.totalPointsPerGame", num(op.score));
+      per("own", "passing.yardsPerGame", num(tv(sm, me.id, "Total Yards"))); per("opp", "passing.yardsPerGame", num(tv(sm, op.id, "Total Yards")));
+      per("own", "passing.netPassingYardsPerGame", num(tv(sm, me.id, "Passing"))); per("opp", "passing.netPassingYardsPerGame", num(tv(sm, op.id, "Passing")));
+      per("own", "rushing.rushingYardsPerGame", num(tv(sm, me.id, "Rushing"))); per("opp", "rushing.rushingYardsPerGame", num(tv(sm, op.id, "Rushing")));
+      const c3 = T.own["miscellaneous.thirdDownConvs"], a3 = T.own["miscellaneous.thirdDownAttempts"], e3 = tv(sm, me.id, "3rd down efficiency");
+      if (c3 && a3 && e3) { const c = c3.v + pair(e3, 0), a = a3.v + pair(e3, 1); T.own["miscellaneous.thirdDownConvs"] = Object.assign({}, c3, { v: c }); T.own["miscellaneous.thirdDownAttempts"] = Object.assign({}, a3, { v: a }); if (T.own["miscellaneous.thirdDownConvPct"] && a) T.own["miscellaneous.thirdDownConvPct"] = Object.assign({}, T.own["miscellaneous.thirdDownConvPct"], { v: c / a * 100 }); }
+      const toMe = num(tv(sm, me.id, "Turnovers")), toOp = num(tv(sm, op.id, "Turnovers"));
+      tot("own", "miscellaneous.totalTakeaways", toOp); tot("own", "miscellaneous.turnOverDifferential", toOp - toMe);
+      tot("opp", "passing.sacks", pair(tv(sm, op.id, "Sacks-Yards Lost"), 0)); tot("own", "passing.sacks", pair(tv(sm, me.id, "Sacks-Yards Lost"), 0));
+      tot("own", "miscellaneous.totalPenaltyYards", pair(tv(sm, me.id, "Penalties"), 1));
+      tot("own", "general.gamesPlayed", 1);
+      res.live[me.id] = { live: isLive, g, before };
+    }
+  }
+  res.bt = out;
+  return res;
+}
+function teamDelta(TL, id, s) {
+  const L = TL.live[id]; if (!L || !L.live) return 0;
+  const a = tstatVal(TL.bt, id, s), b = ((L.before[s.side] || {})[s.key] || {}).v;
+  return a && b != null ? a.v - b : 0;
+}
+const tdl = (s, d) => Math.abs(d) < 0.05 ? "" : `<sup class="dlt ${(s.low ? d > 0 : d < 0) ? "neg" : "pos"}">${d > 0 ? "+" : "−"}${Number.isInteger(d) ? Math.abs(d) : Math.abs(d).toFixed(1)}</sup>`;
+function needTeamBoxes(tab) { if (D.live && recentGames().some(g => !D.summaries[g.id])) ensureLiveBoxes().then(ch => { if (ch) softRerender(); }).catch(() => {}); }
+
+
+/* =====================================================================
+   POWER RANKINGS: a blended index, recomputed after every week
+   Sources: ESPN FPI · schedule-adjusted scoring margin · record ·
+   strength of record (ESPN) · last-4-games form. Offense/defense ranks
+   come from opponent-adjusted points scored and allowed.
+   ===================================================================== */
+S.stView = S.stView || "div";
+async function loadFPI() {
+  return cached("fpi", 60 * 60e3, async () => {
+    const d = await getJSON(`https://site.api.espn.com/apis/fitt/v3/sports/football/nfl/powerindex?season=${D.season}`);
+    const names = ((d.categories || [])[0] || {}).names || [];
+    const ix = n => names.indexOf(n), out = {};
+    for (const t of d.teams || []) { const c = (t.categories || []).find(x => x.name === "fpi") || {}; const v = c.values || []; out[t.team.id] = { fpi: v[ix("fpi")], off: v[ix("epaoffense")], def: v[ix("epadefense")], sor: v[ix("accomplishmentrank")], rank: v[ix("fpirank")] }; }
+    return out;
+  });
+}
+function powerModel(games, uptoWeek) {
+  const done = games.filter(g => g.state === "post" && g.wk <= uptoWeek);
+  const ids = Object.keys(D.teams), G = {};
+  ids.forEach(id => G[id] = []);
+  for (const g of done) { const h = g.home.id, a = g.away.id, hs = +g.home.score, as = +g.away.score; if (!G[h] || !G[a]) continue; G[h].push({ opp: a, f: hs, a: as, wk: g.wk }); G[a].push({ opp: h, f: as, a: hs, wk: g.wk }); }
+  const all = done.flatMap(g => [+g.home.score, +g.away.score]); const L = all.length ? all.reduce((x, y) => x + y, 0) / all.length : 22;
+  let o = {}, d = {}; ids.forEach(id => { o[id] = 0; d[id] = 0; });
+  for (let it = 0; it < 40; it++) {
+    const o2 = {}, d2 = {};
+    for (const id of ids) { const gs = G[id]; if (!gs.length) { o2[id] = 0; d2[id] = 0; continue; }
+      const cap = x => Math.max(-24, Math.min(24, x));
+      o2[id] = gs.reduce((s, x) => s + cap(x.f - L) + d[x.opp], 0) / gs.length;
+      d2[id] = gs.reduce((s, x) => s + cap(L - x.a) + o[x.opp], 0) / gs.length; }
+    const mo = ids.reduce((s, i) => s + o2[i], 0) / ids.length, md = ids.reduce((s, i) => s + d2[i], 0) / ids.length;
+    ids.forEach(i => { o[i] = o2[i] - mo; d[i] = d2[i] - md; });
+  }
+  const out = {};
+  for (const id of ids) {
+    const gs = G[id], w = gs.filter(x => x.f > x.a).length, t = gs.filter(x => x.f === x.a).length;
+    const last = gs.slice().sort((x, y) => y.wk - x.wk).slice(0, 4);
+    out[id] = { srs: o[id] + d[id], off: o[id], def: d[id], pct: gs.length ? (w + t / 2) / gs.length : 0, form: last.length ? last.reduce((s, x) => s + Math.max(-21, Math.min(21, x.f - x.a)) + (o[x.opp] + d[x.opp]), 0) / last.length : 0, w, l: gs.length - w - t, t, gp: gs.length };
+  }
+  return out;
+}
+const zs = (ids, f) => { const v = ids.map(f), m = v.reduce((a, b) => a + b, 0) / v.length, sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length) || 1; const o = {}; ids.forEach((id, i) => o[id] = (v[i] - m) / sd); return o; };
+const rankBy = (ids, score, asc) => { const s = [...ids].sort((a, b) => asc ? score[a] - score[b] : score[b] - score[a]); const r = {}; s.forEach((id, i) => r[id] = i + 1); return r; };
+function powerRankings(games, fpi) {
+  const ids = Object.keys(D.teams);
+  const lastWk = Math.max(0, ...games.filter(g => g.state === "post").map(g => g.wk));
+  const hist = {}; ids.forEach(id => hist[id] = []);
+  let cur = null;
+  for (let w = 1; w <= lastWk; w++) {
+    const M = powerModel(games, w);
+    const zS = zs(ids, id => M[id].srs), zP = zs(ids, id => M[id].pct), zF = zs(ids, id => M[id].form);
+    const isNow = w === lastWk && fpi;
+    const zFpi = isNow ? zs(ids, id => (fpi[id] || {}).fpi || 0) : null, zSor = isNow ? zs(ids, id => -((fpi[id] || {}).sor || 16)) : null;
+    const score = {};
+    ids.forEach(id => score[id] = isNow ? .35 * zS[id] + .25 * zFpi[id] + .15 * zP[id] + .15 * zF[id] + .10 * zSor[id] : .5 * zS[id] + .25 * zP[id] + .25 * zF[id]);
+    const rk = rankBy(ids, score);
+    ids.forEach(id => hist[id].push(rk[id]));
+    if (w === lastWk) cur = { M, score, rk, src: { srs: rankBy(ids, Object.fromEntries(ids.map(i => [i, M[i].srs]))), rec: rankBy(ids, Object.fromEntries(ids.map(i => [i, M[i].pct + M[i].srs / 1000]))), form: rankBy(ids, Object.fromEntries(ids.map(i => [i, M[i].form]))), fpi: fpi ? rankBy(ids, Object.fromEntries(ids.map(i => [i, (fpi[i] || {}).fpi || -99]))) : null, sor: fpi ? Object.fromEntries(ids.map(i => [i, (fpi[i] || {}).sor])) : null, off: rankBy(ids, Object.fromEntries(ids.map(i => [i, M[i].off]))), def: rankBy(ids, Object.fromEntries(ids.map(i => [i, M[i].def]))) } };
+  }
+  return { cur, hist, lastWk };
+}
+function spark(arr) {
+  if (arr.length < 2) return "";
+  const W = 64, H = 22, x = i => (i / (arr.length - 1)) * (W - 4) + 2, y = r => 2 + (r - 1) / 31 * (H - 4);
+  const last = arr[arr.length - 1];
+  return `<svg class="spk" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M${arr.map((r, i) => x(i).toFixed(1) + "," + y(r).toFixed(1)).join("L")}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="${x(arr.length - 1)}" cy="${y(last)}" r="2.4" fill="currentColor"/></svg>`;
+}
+function bumpChart(P, focus) {
+  const W = 600, Hh = 260, pl = 30, pr = 56, pt = 12, pb = 24, n = P.lastWk;
+  if (n < 2) return "";
+  const x = w => pl + (w - 1) / (n - 1) * (W - pl - pr), y = r => pt + (r - 1) / 31 * (Hh - pt - pb);
+  const grid = [1, 8, 16, 24, 32].map(r => `<line x1="${pl}" x2="${W - pr}" y1="${y(r)}" y2="${y(r)}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${pl - 6}" y="${y(r) + 4}" text-anchor="end">${r}</text>`).join("");
+  const xt = Array.from({ length: n }, (_, i) => i + 1).filter(w => w === 1 || w === n || w % 3 === 0).map(w => `<text x="${x(w)}" y="${Hh - 6}" text-anchor="middle">Wk ${w}</text>`).join("");
+  const lines = focus.map(id => { const h = P.hist[id]; return `<path d="M${h.map((r, i) => x(i + 1).toFixed(1) + "," + y(r).toFixed(1)).join("L")}" fill="none" stroke="${tcolor(id)}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x(n)}" cy="${y(h[n - 1])}" r="4.5" fill="${tcolor(id)}" stroke="var(--surface)" stroke-width="2"/><text x="${x(n) + 9}" y="${y(h[n - 1]) + 4}" font-weight="700" style="fill:var(--ink)">${esc(abbr(id))} ${h[n - 1]}</text>`; }).join("");
+  return `<svg viewBox="0 0 ${W} ${Hh}" class="bump" role="img" aria-label="Power ranking by week for ${esc(focus.map(abbr).join(", "))}">${grid}${xt}${lines}</svg>`;
+}
+function renderPower() {
+  if (!D.live) { $("#view").innerHTML = liveOnly("Power rankings"); return; }
+  const loaded = D.weeks.filter(w => w.type === 2).every(w => w.games);
+  const fpi = peek("fpi");
+  if (!loaded || fpi === undefined) {
+    $("#view").innerHTML = spinner("Building power rankings…");
+    Promise.all([ensureSeason(), loadFPI().catch(() => null)]).then(() => { if ($("#view").dataset.tab === "standings" && S.stView === "power") rerender(); });
+    return;
+  }
+  const P = powerRankings(seasonGames(), fpi);
+  if (!P.cur) { $("#view").innerHTML = `<p class="empty">Power rankings start after Week 1.</p>`; return; }
+  const ids = Object.keys(D.teams).sort((a, b) => P.cur.rk[a] - P.cur.rk[b]);
+  const focus = (PREF.my.length ? PREF.my : ids.slice(0, 3)).filter(id => P.hist[id]);
+  const src = P.cur.src;
+  const row = id => {
+    const h = P.hist[id], now = h[h.length - 1], prev = h[h.length - 2], mv = prev ? prev - now : 0, M = P.cur.M[id];
+    const chips = [["ESPN FPI", src.fpi && src.fpi[id]], ["Adj. margin", src.srs[id]], ["Record", src.rec[id]], ["Last 4", src.form[id]], ["Str. of record", src.sor && src.sor[id]]].filter(c => c[1]);
+    return `<details class="prow2${isMine(id) ? " mine" : ""}"><summary><span class="sn">${now}</span><span class="mv2 ${mv > 0 ? "up" : mv < 0 ? "dn" : ""}">${mv > 0 ? "▲" + mv : mv < 0 ? "▼" + -mv : "–"}</span>${logo(id)}<div class="txt"><b>${esc(tName(id))}</b><span>${recStr(M)} · <em>OFF ${ordinal(src.off[id])}</em> · <em>DEF ${ordinal(src.def[id])}</em></span></div><span class="spkw" style="color:${tcolor(id)}">${spark(h)}</span></summary>
+      <div class="srcs"><div class="qh" style="margin-top:2px">How the sources rank them</div><div class="srcg">${chips.map(([l, r]) => `<div><b>${ordinal(r)}</b><span>${l}</span></div>`).join("")}</div>
+      <p class="pmeta">Offense ${M.off >= 0 ? "+" : ""}${M.off.toFixed(1)} and defense ${M.def >= 0 ? "+" : ""}${M.def.toFixed(1)} points per game vs. an average team, adjusted for opponents.</p>${tbtn(id, "Open team page →")}</div></details>`;
+  };
+  const half = Math.ceil(ids.length / 2);
+  $("#view").innerHTML = `<div class="card"><h3>Power rankings · after Week ${P.lastWk}</h3>
+      <p class="pmeta">A blended index from five sources: ESPN's Football Power Index (25%), each team's scoring margin adjusted for strength of schedule (35%), record (15%), form over the last four games (15%) and ESPN's strength of record (10%). Earlier weeks use the margin, record and form only. Recomputed after every game.</p>
+      ${bumpChart(P, focus)}<div class="bleg">${focus.map(id => `<span><i style="background:${tcolor(id)}"></i>${esc(tName(id))}</span>`).join("")}</div></div>` +
+    panes(`<div class="card plist">${ids.slice(0, half).map(row).join("")}</div>`, `<div class="card plist">${ids.slice(half).map(row).join("")}</div>`) +
+    `<p class="note">Tap a team to see how each source ranks it. OFF and DEF are opponent-adjusted points scored and allowed.</p>`;
+}
 
 /* read-only hook for automated checks */
 window.__sideline = { playoffPicture: (...a) => playoffPicture(...a), actualWinner, seasonGames: () => seasonGames(), abbr: id => abbr(id), get D() { return D; } };
