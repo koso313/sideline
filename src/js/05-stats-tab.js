@@ -39,6 +39,59 @@ function renderStats() {
   if (S.stSeg === "injuries") return renderInjuries();
   renderFantasy();
 }
+/* ---------- player card with a color-coded weekly game log (any season), like Sleeper ----------
+   Wide screens: tap a player in the list to load them into the card on the left.
+   Phones: the card's "Game log" button expands it in place. */
+S.pcard = S.pcard || null; S.pcardSeason = S.pcardSeason || null; S.pcardOpen = S.pcardOpen || false;
+const RND = { 1: "WC", 2: "DIV", 3: "CONF", 4: "PB", 5: "SB" };
+function pcardLog(p) {
+  const season = +(S.pcardSeason || D.season), cur = season === +D.season && !D.past;
+  const key = cur ? "athlog-" + p.id : `athlogy-${p.id}-${season}`;
+  const lg = peek(key);
+  const again = () => { if ($("#view").dataset.tab === "stats" && S.stSeg === "players") softRerender(); };
+  if (!lg) { cached(key, cur ? 10 * 60e3 : 24 * 3600e3, () => getJSON(`${WAPI}/athletes/${p.id}/gamelog?season=${season}`)).then(again).catch(() => { S.pcardErr = key; again(); }); return S.pcardErr === key ? `<p class="empty">No game log for ${season}.</p>` : spinner("Loading the game log…"); }
+  const seasons = (((lg.filters || []).find(x => x.name === "season") || {}).options || []).map(o => +o.value).filter(Boolean);
+  const pick = seasons.length > 1 ? `<label class="sel pcseason">Season <select data-pcseason="1">${seasons.map(y => `<option value="${y}" ${y === season ? "selected" : ""}>${y}</option>`).join("")}</select></label>` : "";
+  const names = lg.names || [], labels = lg.labels || [], PG = posGroup(p.pos);
+  const types = lg.seasonTypes || [], reg = types.find(t => /regular/i.test(t.displayName)), post = types.find(t => /post/i.test(t.displayName));
+  const evOf = t => t ? (t.categories || []).flatMap(c => c.events || []) : [];
+  const byWk = {}; for (const e of evOf(reg)) { const m = (lg.events || {})[e.eventId] || {}; if (m.week) byWk[m.week] = { e, m }; }
+  // the player's team that season (most games), for bye weeks and games he missed
+  const tc = {}; for (const { m } of Object.values(byWk)) { const t = (m.team || {}).id; if (t) tc[t] = (tc[t] || 0) + 1; }
+  const tid = Object.keys(tc).sort((a, b) => tc[b] - tc[a])[0] || p.team;
+  const skey = `schedy-${tid}-${season}`, sched = tid ? peek(skey) : null;
+  if (tid && !sched) cached(skey, 6 * 3600e3, () => getJSON(`${API}/teams/${tid}/schedule?season=${season}&seasontype=2`)).then(again).catch(() => {});
+  const fut = {}; if (sched) for (const ev of schedEvents(sched)) fut[ev.week] = ev;
+  const bye = sched && sched.byeWeek;
+  const bx = cur ? BOX[p.id] : null, curWk = (D.weeks[D.week - 1] || {}).num;
+  const cell = (v, i) => { const c = heat(PG, names[i], v); return `<td${c ? ` class="hc ${c}"` : ""}>${esc(v)}</td>`; };
+  const row = (wk, r) => { const m = r.m, tm = (m.team || {}).id; return `<tr><td>${wk}</td><td>${esc((m.atVs || "") + " " + ((m.opponent || {}).abbreviation || ""))}${tm && tm !== tid ? `<small class="trd">${esc((m.team || {}).abbreviation || "")}</small>` : ""}</td><td><i class="${esc(m.gameResult || "")}">${esc(m.gameResult || "")}</i> ${esc(m.score || "")}</td>${r.e.stats.map(cell).join("")}</tr>`; };
+  const maxWk = Math.max(18, ...Object.keys(byWk).map(Number), ...Object.keys(fut).map(Number));
+  const rows = [];
+  for (let wk = 1; wk <= maxWk; wk++) {
+    const r = byWk[wk];
+    if (r) rows.push(row(wk, r));
+    else if (bx && wk === curWk) { const g = bx.g, home = g.home.id === tid, me = home ? g.home : g.away, op = home ? g.away : g.home; rows.push(`<tr class="${bx.live ? "liverow" : ""}"><td>${wk}</td><td>${home ? "vs" : "@"} ${esc(op.abbr)}</td><td>${bx.live ? liveTag : esc(me.score + "-" + op.score)}</td>${labels.map(() => "<td>…</td>").join("")}</tr>`); }
+    else if (wk === bye) rows.push(`<tr class="byerow"><td>${wk}</td><td colspan="${labels.length + 2}">Bye week</td></tr>`);
+    else if (fut[wk] && fut[wk].state !== "post") rows.push(`<tr class="futrow"><td>${wk}</td><td>${fut[wk].home ? "vs" : "@"} ${esc(abbr(fut[wk].opp))}</td><td>${esc(fmtShortDay(fut[wk].date))}</td>${labels.map(() => "<td></td>").join("")}</tr>`);
+    else if (fut[wk]) rows.push(`<tr class="futrow"><td>${wk}</td><td>${fut[wk].home ? "vs" : "@"} ${esc(abbr(fut[wk].opp))}</td><td>Did not play</td>${labels.map(() => "<td>–</td>").join("")}</tr>`);
+    else if (wk <= 18) rows.push(`<tr class="futrow"><td>${wk}</td><td>–</td><td>Did not play</td>${labels.map(() => "<td>–</td>").join("")}</tr>`);
+  }
+  for (const e of evOf(post).sort((a, b) => ((lg.events[a.eventId] || {}).week || 0) - ((lg.events[b.eventId] || {}).week || 0))) { const m = (lg.events || {})[e.eventId] || {}; rows.push(row(RND[m.week] || "PO", { e, m }).replace("<tr>", '<tr class="porow">')); }
+  const tot = reg && reg.summary && ((reg.summary.stats || []).find(x => x.type === "total") || (reg.summary.stats || [])[0]);
+  const totRow = tot ? `<tr class="totrow"><td colspan="3">${season} totals</td>${tot.stats.map(v => `<td>${esc(v)}</td>`).join("")}</tr>` : "";
+  return `<div class="pclog"><div class="pchead"><b>${season} game log</b>${pick}</div><div class="scroll-x" tabindex="0" role="region" aria-label="Game log, scrolls sideways"><table class="glog${heatOn() ? " heat" : ""}"><thead><tr><th>WK</th><th>OPP</th><th>RES</th>${labels.map(l => `<th>${esc(l)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}${totRow}</tbody></table></div>
+    <p class="pmeta">Green very good, yellow okay, red poor, for a single game at his position.${post && evOf(post).length ? " Playoff games are at the bottom." : ""}</p></div>`;
+}
+function playerCard(p, leaderTxt, valHTML, label) {
+  const sel = S.pcard && S.pcard.id === p.id && !leaderTxt;
+  const wideNow = wide(), open = wideNow || S.pcardOpen;
+  return `<section class="lhero pcard" style="background:linear-gradient(120deg, ${deep(p.team)}, ${deep(p.team)} 55%, rgba(0,0,0,.55)), ${deep(p.team)}">
+      ${pbtn(p.id, headshot(p.id, p.name, p.team), p.name)}
+      <div><div class="rk2">${leaderTxt || "Selected"} · ${esc(abbr(p.team))}${p.pos ? " · " + esc(p.pos) : ""}</div>${pbtn(p.id, `<div class="nm">${esc(p.name)}</div>`)}<div class="vl num">${valHTML}<small>${esc(label)}</small></div></div>
+      <div class="pcbar">${sel ? `<button class="pcbtn" data-act="pcardlead">← League leader</button>` : ""}${wideNow ? "" : `<button class="pcbtn" data-act="pcardtoggle" aria-expanded="${open}">${open ? "Hide game log" : "Game log"}</button>`}<button class="pcbtn" data-act="player" data-id="${esc(p.id)}">Player page ›</button></div></section>
+    ${open ? `<div class="card pclogcard">${pcardLog(p)}</div>` : ""}${wideNow && !sel ? `<p class="pmeta pctip">Tap any player in the list to see their game log here.</p>` : ""}`;
+}
 function renderPlayersStats() {
   // league leader hero (existing leaders data) + deep list
   if (D.live && !D.leaders) ensureTab("leaders").then(() => { if ($("#view").dataset.tab === "stats") rerender(); }).catch(() => {});
@@ -68,11 +121,11 @@ function renderPlayersStats() {
     body = pinHTML + (nLive ? `<p class="pmeta">${liveTag} ${nLive} player${nLive > 1 ? "s" : ""} on this list ${nLive > 1 ? "are" : "is"} playing now. Their totals include today's game so far.</p>` : "") +
       (rows.length ? `<div class="llist">${rows.slice(0, 50).map((r, i) => { const A = r.A;
         const ex = s.extra.map(([n, l]) => { const k = g0 + "." + n; return k in A.vals ? `${fmtStat(k, A.vals[k])} ${l}` : ""; }).filter(Boolean).join(" · ");
-        return `<button class="lrow${isMine(r.team) ? " mine" : ""}" data-act="player" data-id="${esc(r.id)}"><span class="r">${i + 1}</span>${headshot(r.id, r.name, r.team)}<div class="pl"><div class="txt"><b class="nmrow"><span class="nmt">${esc(r.name)}</span>${A.live ? liveTag : ""}</b><span>${esc(abbr(r.team))}${r.pos ? " · " + esc(r.pos) : ""}${ex ? " · " + ex : ""}</span></div></div><span class="v num">${fmtStat(mk, A.vals[mk])}${dlt(mk, A.delta[mk])}</span></button>`; }).join("")}</div>` : `<p class="empty">No players match those filters.</p>`);
+        return `<button class="lrow${isMine(r.team) ? " mine" : ""}${S.pcard && S.pcard.id === r.id ? " sel" : ""}" data-act="${wide() ? "pcard" : "player"}" data-id="${esc(r.id)}"><span class="r">${i + 1}</span>${headshot(r.id, r.name, r.team)}<div class="pl"><div class="txt"><b class="nmrow"><span class="nmt">${esc(r.name)}</span>${A.live ? liveTag : ""}</b><span>${esc(abbr(r.team))}${r.pos ? " · " + esc(r.pos) : ""}${ex ? " · " + ex : ""}</span></div></div><span class="v num">${fmtStat(mk, A.vals[mk])}${dlt(mk, A.delta[mk])}</span></button>`; }).join("")}</div>` : `<p class="empty">No players match those filters.</p>`);
   }
-  if (adjTop) { const A = adjTop.A; hero = `<section class="lhero" style="background:linear-gradient(120deg, ${deep(adjTop.team)}, ${deep(adjTop.team)} 55%, rgba(0,0,0,.55)), ${deep(adjTop.team)}">
-      ${pbtn(adjTop.id, headshot(adjTop.id, adjTop.name, adjTop.team), adjTop.name)}
-      <div><div class="rk2">League leader · ${esc(abbr(adjTop.team))}${adjTop.pos ? " · " + esc(adjTop.pos) : ""}${A.live ? " · " + liveTag : ""}</div>${pbtn(adjTop.id, `<div class="nm">${esc(adjTop.name)}</div>`)}<div class="vl num">${fmtStat(mk, A.vals[mk])}${dlt(mk, A.delta[mk])}<small>${esc(s.label)}</small></div></div></section>`; }
+  const chosen = S.pcard && list && list.find(r => r.id === S.pcard.id);
+  if (chosen) { const A = liveAdjust(chosen.id, chosen.vals); hero = playerCard(chosen, "", `${A.vals[mk] != null ? fmtStat(mk, A.vals[mk]) : "–"}${dlt(mk, A.delta[mk])}`, s.label); }
+  else if (adjTop) { const A = adjTop.A; hero = playerCard(adjTop, "League leader", `${fmtStat(mk, A.vals[mk])}${dlt(mk, A.delta[mk])}`, s.label); }
   $("#view").innerHTML = chips + panes(hero, filters + body);
   centerChipIn();
 }

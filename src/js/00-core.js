@@ -500,6 +500,7 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#sheet").hidden) goBack(); });
 document.addEventListener("change", e => { const t = e.target; if (t.matches && t.matches("select[data-newspick]") && t.value) { S.newsTeam = t.value; renderNews(); SCR().scrollTop = 0; }
+  if (t.matches && t.matches("select[data-pcseason]")) { S.pcardSeason = +t.value; rerender(); }
   if (t.matches && t.matches("select[data-ratcmp]")) { S.ratCmp = S.ratCmp || {}; S.ratCmp[t.dataset.ratcmp] = t.value || null; const sh = $("#sheet"), tp = sh.scrollTop; openTeam(t.dataset.ratcmp); sh.scrollTop = tp; } });
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]"); if (!t || !D) return;
@@ -537,6 +538,9 @@ document.addEventListener("click", e => {
   else if (a === "sharegame") shareGame(id).catch(() => toast("Couldn't share"));
   else if (a === "sharerating") shareRating(id).catch(() => toast("Couldn't share"));
   else if (a === "pushtest") pushSync(true).then(() => toast("Test alert sent")).catch(() => toast("Couldn't reach the notification service"));
+  else if (a === "pcard") { S.pcard = { id }; S.pcardSeason = null; rerender(); }
+  else if (a === "pcardlead") { S.pcard = null; S.pcardSeason = null; rerender(); }
+  else if (a === "pcardtoggle") { S.pcardOpen = !S.pcardOpen; rerender(); }
   else if (a === "pickem") { S.pkWeek = +id || null; location.hash = "#pickem"; }
   else if (a === "pkwk") { S.pkWeek = +id; openPickem(); $("#sheet").scrollTop = 0; }
   else if (a === "pkset") { const [g] = findGame(id); if (!g || g.state !== "pre") { toast("That game has started; picks are locked"); openPickem(); return; } const PE = lsJSON(PEKEY(), {}); if (PE[id] === t.dataset.team) delete PE[id]; else PE[id] = t.dataset.team; lsPut(PEKEY(), PE); const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; }
