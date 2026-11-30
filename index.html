@@ -380,6 +380,21 @@ details.drive summary span{display:block;font-size:12.5px;color:var(--muted)}
 .cal{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:12px;border-radius:12px;background:var(--chip);font-weight:600;color:var(--accent)}
 .dualbar{margin:12px 0 0}
 .pred-top .tools{margin-top:10px}
+.hs.nophoto{background:var(--chip) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='15' r='7' fill='%23889a90'/%3E%3Cpath d='M6 38c1.5-8 7-12 14-12s12.5 4 14 12z' fill='%23889a90'/%3E%3C/svg%3E") center/70% no-repeat}
+.hs .ini{display:none}
+.sheet-bar.teambar{background:var(--barimg);border-bottom:4px solid transparent;border-image:var(--barstripe) 1;color:#fff}
+.sheet-bar.teambar .back,.sheet-bar.teambar .t{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.sheet.teambar::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--barimg);z-index:6}
+.blogos{display:flex;gap:4px;margin-left:auto}
+.blogos img{width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.sheet-bar .blogos + .t{margin-left:8px}
+.tog{align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.tog:last-child{border-bottom:0}
+.tog span{display:flex;flex-direction:column;gap:2px}
+.tog small{color:var(--muted);font-size:12px}
+.srow2{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.srow2 select{font:inherit;color:var(--ink);background:var(--chip);border:0;border-radius:8px;padding:7px 8px;max-width:55%}
+.cal.danger{color:var(--loss)}
 .seed-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
 .seed-row .tlink{flex:1;min-width:0}
 .seed-row .sn{width:20px;flex:none}
@@ -532,7 +547,7 @@ tr.proj td{color:var(--muted)}
     <div class="brand">
       <h1>Side<span>line</span></h1>
       <div class="stamp" id="stamp">Loading…</div>
-      <div class="hb"><button class="ib" data-act="search" aria-label="Search players and teams"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button class="ib" data-act="myteams" aria-label="My teams and alerts"><svg viewBox="0 0 24 24" width="21" height="21"><path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button></div>
+      <div class="hb"><button class="ib" data-act="search" aria-label="Search players and teams"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button class="ib" data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
     </div>
     <div class="chips" id="subnav" role="toolbar" aria-label="Choose view"></div>
     <div class="upd" id="upd" hidden role="status" aria-live="polite"><div class="bar"><i id="updfill"></i></div><span class="msg" id="updmsg">Updating scores…</span></div>
@@ -586,9 +601,9 @@ const abbr = id => (D.teams[id] || {}).abbr || "";
 function headshot(pid, name, teamId) {
   const ini = esc(String(name || "").split(" ").map(w => w[0]).filter(Boolean).slice(0, 2).join(""));
   const src = !pid ? null : D.live ? `https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/${pid}.png&w=180&h=132` : heads.has(String(pid)) ? `heads/${pid}.png` : null;
-  return `<span class="hs"><span class="ini">${ini}</span>${src ? `<img class="ph" src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : ""}${teamId ? `<img class="tb" src="${esc(logoSrc(teamId))}" alt="">` : ""}</span>`;
+  return `<span class="hs${src ? "" : " nophoto"}">${src ? `<img class="ph" src="${esc(src)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nophoto');this.remove()">` : ""}${teamId ? `<img class="tb" src="${esc(logoSrc(teamId))}" alt="">` : ""}</span>`;
 }
-const fmtTime = d => new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const fmtTime = d => new Date(d).toLocaleTimeString([], typeof PREF !== "undefined" && PREF.h24 ? { hour: "2-digit", minute: "2-digit", hour12: false } : { hour: "numeric", minute: "2-digit" });
 const fmtDay = d => new Date(d).toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
 const fmtShortDay = d => new Date(d).toLocaleDateString([], { weekday: "short", month: "numeric", day: "numeric" });
 const ago = iso => { const m = Math.round((Date.now() - new Date(iso)) / 60000); if (m < 60) return `${Math.max(m, 1)} min ago`; const h = Math.round(m / 60); return h < 24 ? `${h} hr ago` : fmtShortDay(iso); };
@@ -604,7 +619,8 @@ function markSel() { document.querySelectorAll(".game").forEach(b => b.setAttrib
 function route() {
   let h = (location.hash || "#" + (S.tab || "scores")).slice(1);
   if (h === "leaders") h = "stats";
-  const m = h.match(/^(game|team|player)-(\d+)$/), special = (h === "myteams" || h === "search") ? h : null;
+  if (h === "myteams") h = "settings";
+  const m = h.match(/^(game|team|player)-(\d+)$/), special = (h === "settings" || h === "search") ? h : null;
   const isDetail = !!(m || special);
   const tab = isDetail ? (S.tab || "scores") : (TABS.includes(h) ? h : "scores");
   if (!isDetail) S.stack = [];
@@ -632,7 +648,7 @@ function openDetail(kind, id) {
   if (kind === "game") { openGame(id); markSel(); }
   else if (kind === "team") openTeam(id);
   else if (kind === "player") openPlayer(id);
-  else if (kind === "myteams") openMyTeams();
+  else if (kind === "settings") openSettings();
   else if (kind === "search") openSearch();
 }
 function resolveGame(id) {
@@ -658,7 +674,16 @@ function showSheet(key, onNew) {
   sheetMode(sh); sh.hidden = false; sh.dataset.key = key; delete sh.dataset.game; sh.classList.remove("root");
   return sh;
 }
-const sheetBar = title => `<div class="sheet-bar"><div class="wrap"><button class="back" data-close><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>${S.stack.length > 1 ? "Back" : "Close"}</button><span class="t">${esc(title)}</span></div></div>`;
+function barStyle(ids) {
+  if (!ids || !ids.length || PREF.teamBars === false) return { cls: "", style: "" };
+  const t = id => D.teams[id] || {}, hex = h => /^[0-9a-f]{6}$/i.test(h || "") ? "#" + h : null;
+  const p1 = hex(t(ids[0]).color) || "#333", s1 = hex(t(ids[0]).alt) || "#999";
+  const bg = ids.length > 1 ? `linear-gradient(90deg, ${p1} 0%, ${p1} 42%, ${hex(t(ids[1]).color) || "#333"} 58%, ${hex(t(ids[1]).color) || "#333"} 100%)` : p1;
+  const stripe = ids.length > 1 ? `linear-gradient(90deg, ${s1} 50%, ${hex(t(ids[1]).alt) || "#999"} 50%)` : s1;
+  return { cls: " teambar", style: `--barbg:${p1};--barimg:${bg};--barstripe:${stripe}` };
+}
+const sheetBar = (title, ids) => { const b = barStyle(ids); const sh = $("#sheet"); if (sh) { sh.classList.toggle("teambar", !!b.cls); sh.style.cssText = b.style; }
+  return `<div class="sheet-bar${b.cls}"><div class="wrap"><button class="back" data-close><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>${S.stack.length > 1 ? "Back" : "Close"}</button>${b.cls ? `<span class="blogos">${ids.map(id => logo(id)).join("")}</span>` : ""}<span class="t">${esc(title)}</span></div></div>`; };
 function renderTab(tab) {
   const v = $("#view"), det = wide() && tab !== "scores" && document.body.classList.contains("duo-detail");
   v.dataset.tab = tab; v.dataset.wide = String(wide()); v.dataset.det = String(det);
@@ -686,8 +711,8 @@ function gameCard(g) {
   let meta;
   if (live) meta = `<span class="pill live">${esc(g.detail)}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.down ? `<span class="down${g.redzone ? " rz" : ""}">${esc(g.down)}${g.redzone ? " · Red zone" : ""}</span>` : ""}`;
   else if (post) meta = `<span class="pill">${esc(g.detail)}</span>${g.leaders[0] ? `<span>${esc(g.leaders[0].short || g.leaders[0].name)} ${esc(g.leaders[0].val)}</span>` : ""}`;
-  else meta = `<span class="pill">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.odds ? `<span class="sep">|</span><span>${esc(g.odds)}${g.ou ? " · O/U " + esc(g.ou) : ""}</span>` : ""}`;
-  const fl = FLASH.get(g.id) && Date.now() - FLASH.get(g.id) < 9000;
+  else meta = `<span class="pill">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.odds && PREF.odds !== false ? `<span class="sep">|</span><span>${esc(g.odds)}${g.ou ? " · O/U " + esc(g.ou) : ""}</span>` : ""}`;
+  const fl = PREF.flash !== false && FLASH.get(g.id) && Date.now() - FLASH.get(g.id) < 9000;
   return `<button class="game${fl ? " flash" : ""}" data-game="${esc(g.id)}" aria-label="${esc(g.away.full)} at ${esc(g.home.full)}">${row(g.away, g.home)}${row(g.home, g.away)}<div class="gmeta">${meta}</div></button>`;
 }
 function renderScores() {
@@ -739,7 +764,7 @@ function openGame(id) {
   const status = live ? `<span class="st live">${esc(g.detail)}</span>` : pre ? `<div class="st">${esc(fmtTime(g.date))}</div><div class="sub">${esc(fmtDay(g.date))}</div>` : `<div class="st">${esc(g.detail)}</div>`;
   const sc = pre ? `<div class="score" style="font-size:30px">vs</div>` :
     `<div class="score num"><span class="${post && !A.winner ? "dim" : ""}">${esc(A.score)}</span><span class="${post && !H.winner ? "dim" : ""}">${esc(H.score)}</span></div>`;
-  const foot = [g.venue && `${esc(g.venue)}${g.city ? ", " + esc(g.city) : ""}`, g.tv && esc(g.tv), sm && sm.weather && esc(sm.weather), (sm && sm.odds && sm.odds.line) ? esc(sm.odds.line) + (sm.odds.ou ? " · O/U " + esc(sm.odds.ou) : "") : g.odds && esc(g.odds)].filter(Boolean);
+  const foot = [g.venue && `${esc(g.venue)}${g.city ? ", " + esc(g.city) : ""}`, g.tv && esc(g.tv), sm && sm.weather && esc(sm.weather), PREF.odds === false ? "" : (sm && sm.odds && sm.odds.line) ? esc(sm.odds.line) + (sm.odds.ou ? " · O/U " + esc(sm.odds.ou) : "") : g.odds && esc(g.odds)].filter(Boolean);
   const tabs = [["overview", "Overview"]];
   if (sm && !pre && sm.players && sm.players.some(p => p.groups.length)) tabs.push(["box", "Box score"]);
   if (sm && (sm.drive || (sm.drives && sm.drives.length))) tabs.push(["plays", "Plays"]);
@@ -747,7 +772,7 @@ function openGame(id) {
   if (sm && sm.preview) tabs.push(["preview", sm.preview.type === "Recap" ? "Recap" : "Preview"]);
   if (!tabs.some(t => t[0] === S.gtab)) S.gtab = "overview";
   sh.innerHTML = `
-    ${sheetBar(w.label)}
+    ${sheetBar(w.label, [A.id, H.id])}
     <div class="wrap">
       <section class="hero" style="background:linear-gradient(110deg, ${deep(A.id)} 0%, ${deep(A.id)} 38%, ${deep(H.id)} 62%, ${deep(H.id)} 100%)">
         <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.42))"></div>
@@ -971,7 +996,10 @@ document.addEventListener("click", e => {
   if (a === "team") location.hash = "#team-" + id;
   else if (a === "player") location.hash = "#player-" + id;
   else if (a === "game") { const hh = "#game-" + id; if (location.hash === hh) route(); else location.hash = hh; }
-  else if (a === "search" || a === "myteams") location.hash = "#" + a;
+  else if (a === "search" || a === "settings" || a === "myteams") location.hash = "#" + (a === "myteams" ? "settings" : a);
+  else if (a === "theme") { PREF.theme = id; savePref(); applyTheme(); rerender(); }
+  else if (a === "resetpicks") { PICKS = {}; savePicks(); toast("Predictor picks cleared"); }
+  else if (a === "resetall") { if (t.dataset.armed) { try { Object.keys(localStorage).filter(k => k.startsWith("sideline")).forEach(k => localStorage.removeItem(k)); } catch (e) {} location.hash = "#scores"; location.reload(); } else { t.dataset.armed = "1"; t.textContent = "Tap again to reset everything"; } }
   else if (a === "mine") { toggleMine(id); rerender(); }
   else if (a === "poseg") { S.poSeg = id; rerender(); }
   else if (a === "stseg") { S.stSeg = id; rerender(); }
@@ -997,6 +1025,8 @@ document.addEventListener("change", e => {
   else if (t.id === "fpos") { S.fpos = t.value; rerender(); }
   else if (t.id === "dualA") { S.dualA = t.value; rerender(); }
   else if (t.id === "sound") { PREF.sound = t.checked; savePref(); if (t.checked) beep(); }
+  else if (["flash", "odds", "h24", "teamBars"].includes(t.id)) { PREF[t.id] = t.checked; savePref(); rerender(); }
+  else if (t.id === "startTab" || t.id === "refresh") { PREF[t.id] = t.value; savePref(); if (t.id === "refresh") liveSchedule(); toast("Saved"); }
 });
 document.addEventListener("input", e => { if (e.target.id === "q") { clearTimeout(searchTimer); const v = e.target.value; searchTimer = setTimeout(() => runSearch(v), 250); } });
 /* fold / unfold: keep the header height in sync for the docked game pane, and re-lay out panes */
@@ -1166,7 +1196,7 @@ function rerender() {
 const curWeek = () => D.weeks[D.week - 1];
 function liveInterval() {
   const w = curWeek(), gs = (w && w.games) || [], now = Date.now();
-  if (gs.some(g => g.state === "in")) return 15e3;
+  if (gs.some(g => g.state === "in")) return (+PREF.refresh || 15) * 1000;
   const dr = peek("draft-" + draftYear()); if (dr && dr.state === "in") return 20e3;
   if (gs.some(g => g.state === "pre" && Math.abs(new Date(g.date) - now) < 60 * 60e3)) return 60e3;
   return 5 * 60e3;
@@ -1749,7 +1779,7 @@ function openTeam(id) {
       ${logo(id)}<div class="ti"><div class="tn2">${esc(t.full || tName(id))}</div><div class="ts">${esc(tm.recordSummary || "")}${tm.standingSummary ? " · " + esc(tm.standingSummary) : ""}</div></div>
       <button class="star${isMine(id) ? " on" : ""}" data-act="mine" data-id="${esc(id)}" aria-pressed="${isMine(id)}" aria-label="${isMine(id) ? "Remove from" : "Add to"} My Teams">${STAR}</button></section>`;
   const tabs = [["schedule", "Schedule"], ["roster", "Roster"], ["injuries", "Injuries"], ["depth", "Depth chart"], ["tstats", "Stats"]];
-  sh.innerHTML = sheetBar(t.name || abbr(id)) + `<div class="wrap">${head}<div class="seg scroll">${tabs.map(([k, l]) => `<button data-act="teamtab" data-id="${k}" aria-pressed="${S.teamTab === k}">${l}</button>`).join("")}</div><div id="tbody"></div></div>`;
+  sh.innerHTML = sheetBar(t.name || abbr(id), [id]) + `<div class="wrap">${head}<div class="seg scroll">${tabs.map(([k, l]) => `<button data-act="teamtab" data-id="${k}" aria-pressed="${S.teamTab === k}">${l}</button>`).join("")}</div><div id="tbody"></div></div>`;
   renderTeamBody(id);
 }
 function renderTeamBody(id) {
@@ -1848,13 +1878,13 @@ function openPlayer(id) {
   const ov = peek("athov-" + id) || {};
   BOX = boxLines();
   if (recentGames().some(g => !D.summaries[g.id])) ensureLiveBoxes().then(ch => { const s2 = $("#sheet"); if (ch && !s2.hidden && s2.dataset.key === "player-" + id) softRerender(); }).catch(() => {});
-  const bx = BOX[id], playing = bx && !folded(id, bx) ? bx : null;
+  const bx = BOX[id], playing = bx || null;
   const facts = [["Age", a.age], ["Height", a.displayHeight], ["Weight", a.displayWeight], ["College", (a.college || {}).name], ["Experience", a.displayExperience], ["Draft", a.displayDraft], ["Born", a.displayBirthPlace], ["Status", (a.status || {}).name]].filter(f => f[1]);
   const hero = `<section class="phero" style="background:linear-gradient(120deg, ${deep(tid)}, ${deep(tid)} 60%, rgba(0,0,0,.6)), ${deep(tid)}">
-     <span class="hs xl">${a.headshot ? `<img class="ph" src="${esc(safeUrl(a.headshot.href) || "")}" alt="" onerror="this.remove()">` : ""}<span class="ini">${esc((a.displayName || "").split(" ").map(w => w[0]).join("").slice(0, 2))}</span></span>
+     <span class="hs xl${a.headshot ? "" : " nophoto"}">${a.headshot ? `<img class="ph" src="${esc(safeUrl(a.headshot.href) || "")}" alt="" onerror="this.parentNode.classList.add('nophoto');this.remove()">` : ""}</span>
      <div><div class="pn">${esc(a.displayName || "")}</div><div class="ps">${esc(a.displayJersey || "")} · ${esc(pos)}${tid ? " · " : ""}${tid ? tbtn(tid, esc(tName(tid))) : ""}</div>${playing && playing.live ? `<button class="livegame" data-act="game" data-id="${esc(playing.gid)}">${liveTag} ${esc(playing.g.away.abbr)} ${esc(playing.g.away.score)}, ${esc(playing.g.home.abbr)} ${esc(playing.g.home.score)} · ${esc(playing.g.detail)}</button>` : ""}</div></section>`;
   const tabs = [["overview", "Overview"], ["log", "Game log"], ["career", "Career"]];
-  sh.innerHTML = sheetBar(a.shortName || a.displayName || "Player") + `<div class="wrap">${hero}<div class="seg">${tabs.map(([k, l]) => `<button data-act="pltab" data-id="${k}" aria-pressed="${S.plTab === k}">${l}</button>`).join("")}</div><div id="plbody"></div></div>`;
+  sh.innerHTML = sheetBar(a.shortName || a.displayName || "Player", tid ? [tid] : null) + `<div class="wrap">${hero}<div class="seg">${tabs.map(([k, l]) => `<button data-act="pltab" data-id="${k}" aria-pressed="${S.plTab === k}">${l}</button>`).join("")}</div><div id="plbody"></div></div>`;
   const el = $("#plbody");
   if (S.plTab === "overview") {
     const ss = (a.statsSummary || {}).statistics || [];
@@ -1862,20 +1892,14 @@ function openPlayer(id) {
     const split = (st.splits || [])[0];
     // season row with today's game folded in when ESPN hasn't counted it yet
     let row = null, A = null;
-    if (split) {
-      const vals = {}; names.forEach((n, i) => { const k = groupKey(n, names), v = numOf(split.stats[i]); if (k && v != null) vals[k] = v; });
-      A = liveAdjust(id, vals);
-      row = split.stats.map((v, i) => { const k = groupKey(names[i], names); return k && k in A.vals && A.vals[k] !== vals[k] ? `${fmtStat(k, A.vals[k])}${dlt(k, A.delta[k])}` : esc(v); });
-    }
-    const statTable = split ? `<div class="card"><h3>${esc(st.displayName || "Season")}${A && A.live ? " " + liveTag : ""}</h3><div class="scroll-x"><table><thead><tr>${(st.labels || []).map(l => `<th>${esc(l)}</th>`).join("")}</tr></thead><tbody><tr>${row.map(v => `<td>${v}</td>`).join("")}</tr>${(st.splits || []).slice(1, 2).map(sp => `<tr class="proj">${sp.stats.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="pmeta">${(st.splits || []).slice(0, 2).map(sp => esc(sp.displayName)).join(" · then ")}${A && A.live ? " · includes today's game so far" : ""}</p></div>` : "";
-    const kpiVal = s2 => {
-      const k = groupKey(s2.name, names.length ? names : ss.map(x => x.name)), base = numOf(s2.value ?? s2.displayValue);
-      if (!k || !playing || base == null) return esc(s2.displayValue);
-      let total;
-      if (isRate(k)) { if (!A || !(k in A.vals)) return esc(s2.displayValue); total = A.vals[k]; }
-      else { const add = playing.s[k] || 0; if (!add) return esc(s2.displayValue); total = base + add; }
-      return `${fmtStat(k, total)}${playing.live ? dlt(k, total - base) : ""}`;
-    };
+    const vals = {};
+    for (const x of ss) { const k = groupKey(x.name, names.length ? names : ss.map(y => y.name)), v = numOf(x.value ?? x.displayValue); if (k && v != null) vals[k] = v; }
+    if (split) names.forEach((n, i) => { const k = groupKey(n, names), v = numOf(split.stats[i]); if (k && v != null) vals[k] = v; });
+    A = liveAdjust(id, vals);
+    if (split) row = split.stats.map((v, i) => { const k = groupKey(names[i], names); return k && k in A.vals && Math.abs(A.vals[k] - (vals[k] ?? A.vals[k])) > 1e-9 ? `${fmtStat(k, A.vals[k])}${dlt(k, A.delta[k])}` : esc(v); });
+    const statTable = split ? `<div class="card"><h3>${esc(st.displayName || "Season")}${A.live ? " " + liveTag : ""}</h3><div class="scroll-x"><table><thead><tr>${(st.labels || []).map(l => `<th>${esc(l)}</th>`).join("")}</tr></thead><tbody><tr>${row.map(v => `<td>${v}</td>`).join("")}</tr>${(st.splits || []).slice(1, 2).map(sp => `<tr class="proj">${sp.stats.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="pmeta">${(st.splits || []).slice(0, 2).map(sp => esc(sp.displayName)).join(" · then ")}${A.live ? " · includes today's game so far" : ""}</p></div>` : "";
+    // tiles always show the reconciled totals: ESPN's profile feed can lag its stats feed
+    const kpiVal = s2 => { const k = groupKey(s2.name, names.length ? names : ss.map(x => x.name)); return k && k in A.vals ? `${fmtStat(k, A.vals[k])}${dlt(k, A.delta[k])}` : esc(s2.displayValue); };
     const news = ov.rotowire && ov.rotowire.headline ? `<div class="card"><h3>Latest</h3><p style="margin:0">${esc(ov.rotowire.headline)}</p></div>` : "";
     el.innerHTML = (ss.length ? `<div class="card"><h3>${esc((a.statsSummary || {}).displayName || "This season")}</h3><div class="kpis">${ss.slice(0, 4).map(s => `<div class="kpi"><b class="num">${kpiVal(s)}</b><span>${esc(s.shortDisplayName || s.displayName)}</span>${s.rankDisplayValue ? `<em>${esc(s.rankDisplayValue)} in NFL</em>` : ""}</div>`).join("")}</div></div>` : "") +
       news + statTable + `<div class="card"><h3>Bio</h3>${facts.map(([k, v]) => `<div class="srank"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>`;
@@ -1965,7 +1989,7 @@ function matchupCard(g) {
   return `<div class="card"><h3>Season matchup</h3><div class="mhead"><span>${logo(A)}${esc(g.away.abbr)}</span><span>${esc(g.home.abbr)}${logo(H)}</span></div>${rows}${h2h}</div>`;
 }
 function bettingCard(g, sm) {
-  const L = sm && sm.lines; if (!L) return "";
+  const L = sm && sm.lines; if (!L || PREF.odds === false) return "";
   const r = (lbl, o, c) => (o || c) ? `<div class="srank"><span>${esc(lbl)}</span><b class="num">${o ? esc(o) + " → " : ""}${esc(c || "–")}</b></div>` : "";
   const ats = (sm.ats || []).filter(t => t.recs.length);
   return `<div class="card"><h3>Betting</h3><p class="pmeta">Opening line → latest${sm.odds && sm.odds.book ? " (" + esc(sm.odds.book) + ")" : ""}</p>
@@ -1976,17 +2000,39 @@ function bettingCard(g, sm) {
 /* =====================================================================
    MY TEAMS, SEARCH, ALERTS, DUAL VIEW
    ===================================================================== */
-function openMyTeams() {
-  const sh = showSheet("myteams");
+function applyTheme() {
+  const t = PREF.theme || "auto", root = document.documentElement;
+  if (t === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", t);
+  const dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.setAttribute("content", dark ? "#0A110D" : "#EDF1EE"); m.removeAttribute("media"); });
+}
+function openSettings() {
+  const sh = showSheet("settings");
+  const keepY = sh.scrollTop;
   const confs = D.standings && D.standings.length ? D.standings : null;
   const grid = ids => `<div class="tgrid">${ids.map(id => `<button class="tpick${isMine(id) ? " on" : ""}" data-act="mine" data-id="${esc(id)}" aria-pressed="${isMine(id)}">${logo(id)}<span>${esc(tName(id))}</span></button>`).join("")}</div>`;
-  const body = confs ? confs.map(c => c.divs.map(d => `<div class="qh">${esc(d.name)}</div>${grid(d.rows.map(r => r.id))}`).join("")).join("") :
-    grid(Object.keys(D.teams).sort((a, b) => tName(a) < tName(b) ? -1 : 1));
-  sh.innerHTML = sheetBar("My teams") + `<div class="wrap"><div class="card"><h3>My teams</h3><p class="pmeta">Tap to follow. Your teams' games show first on Scores, and they're highlighted in standings and the playoff picture.</p>${body}</div>
-    <div class="card"><h3>Score alerts</h3><label class="tog"><input type="checkbox" id="sound" ${PREF.sound ? "checked" : ""}> Play a sound when a score changes while the app is open</label><p class="pmeta">Game cards always flash when someone scores.</p></div></div>`;
-  if (!confs && D.live) ensureStandings().then(() => { if (!sh.hidden && sh.dataset.key === "myteams") openMyTeams(); }).catch(() => {});
+  const teams = confs ? confs.map(c => c.divs.map(d => `<div class="qh">${esc(d.name)}</div>${grid(d.rows.map(r => r.id))}`).join("")).join("") : grid(Object.keys(D.teams).sort((x, y) => tName(x) < tName(y) ? -1 : 1));
+  const th = PREF.theme || "auto";
+  const tog = (id, label, on, help) => `<label class="tog"><input type="checkbox" id="${id}" ${on ? "checked" : ""}><span>${label}${help ? `<small>${help}</small>` : ""}</span></label>`;
+  const sel = (id, label, opts, val) => `<label class="srow2"><span>${label}</span><select id="${id}">${opts.map(([v, l]) => `<option value="${v}" ${String(val) === String(v) ? "selected" : ""}>${l}</option>`).join("")}</select></label>`;
+  sh.innerHTML = sheetBar("Settings") + `<div class="wrap">
+    <div class="card"><h3>Appearance</h3><div class="seg">${[["dark", "Dark"], ["light", "Light"], ["auto", "Auto"]].map(([k, l]) => `<button data-act="theme" data-id="${k}" aria-pressed="${th === k}">${l}</button>`).join("")}</div>
+      <p class="pmeta" style="margin-top:8px">Auto follows your iPhone's Light/Dark setting.</p>
+      ${tog("teamBars", "Team colors in title bars", PREF.teamBars !== false, "Team, player and game screens use the team's primary and secondary colors.")}
+      ${tog("h24", "24-hour clock", !!PREF.h24)}</div>
+    <div class="card"><h3>Favorite teams</h3><p class="pmeta">Your teams' games show first, and they're pinned and highlighted in Stats, Playoffs and the Draft.</p>${teams}</div>
+    <div class="card"><h3>Live games</h3>
+      ${sel("refresh", "Refresh during games", [[10, "Every 10 seconds"], [15, "Every 15 seconds"], [30, "Every 30 seconds"], [60, "Every minute (saves data)"]], PREF.refresh || 15)}
+      ${tog("flash", "Flash a game when someone scores", PREF.flash !== false)}
+      ${tog("sound", "Sound when a score changes", !!PREF.sound, "Plays while the app is open.")}</div>
+    <div class="card"><h3>Content</h3>
+      ${sel("startTab", "Open the app on", [["scores", "Scores"], ["standings", "Standings"], ["playoffs", "Playoffs"], ["stats", "Stats"], ["news", "News"], ["myteam", "My team's page"]], PREF.startTab || "scores")}
+      ${tog("odds", "Show betting lines and odds", PREF.odds !== false)}</div>
+    <div class="card"><h3>Data</h3><button class="cal" data-act="resetpicks">Clear predictor picks</button><button class="cal danger" data-act="resetall">Reset all settings</button>
+      <p class="pmeta" style="margin-top:10px">Sideline is a personal, unofficial app. Scores, stats, logos, photos and stories load live from ESPN. Not affiliated with the NFL or ESPN.</p></div></div>`;
+  sh.scrollTop = keepY;
+  if (!confs && D.live) ensureStandings().then(() => { if (!sh.hidden && sh.dataset.key === "settings") openSettings(); }).catch(() => {});
 }
-
 
 /* ---------- live stat add-ons ----------
    ESPN folds a game into season totals some time after it ends. Until then we add the
@@ -2026,15 +2072,26 @@ function boxLines() {
   }
   return out;
 }
-const foldQueue = new Set();
 let rrTimer = null;
 const softRerender = () => { clearTimeout(rrTimer); rrTimer = setTimeout(() => rerender(), 350); };
-function folded(aid, b) {
-  if (b.live) return false;
-  const lg = peek("athlog-" + aid);
-  if (lg) return !!(lg.events && lg.events[b.gid]);
-  if (!foldQueue.has(aid)) { foldQueue.add(aid); cached("athlog-" + aid, 10 * 60e3, () => getJSON(`${WAPI}/athletes/${aid}/gamelog`)).then(() => { foldQueue.delete(aid); softRerender(); }).catch(() => foldQueue.delete(aid)); }
-  return false;
+/* ESPN adds a finished game to a player's game log before it updates the season totals,
+   so the game log is the reliable record: season before the latest game = sum of every
+   other logged game; the latest game comes from its box score. */
+const logQueue = new Set();
+function needLog(aid) {
+  if (peek("athlog-" + aid) || logQueue.has(aid)) return;
+  logQueue.add(aid);
+  cached("athlog-" + aid, 10 * 60e3, () => getJSON(`${WAPI}/athletes/${aid}/gamelog`)).then(() => { logQueue.delete(aid); softRerender(); }).catch(() => logQueue.delete(aid));
+}
+function logTotals(lg, skipId) {
+  const names = lg.names || [], ev = {};
+  for (const st of lg.seasonTypes || []) { if (!/regular/i.test(st.displayName || "")) continue; for (const c of st.categories || []) for (const e of c.events || []) ev[e.eventId] = e.stats; }
+  const vals = {};
+  for (const [eid, row] of Object.entries(ev)) {
+    if (eid === skipId) continue;
+    names.forEach((n, i) => { const k = groupKey(n, names); if (!k || isRate(k)) return; const v = numOf(row[i]); if (v != null) vals[k] = (vals[k] || 0) + v; });
+  }
+  return { vals, n: Object.keys(ev).length };
 }
 function rating(c, a, y, t, i) {
   if (!a) return 0; const cl = x => Math.max(0, Math.min(2.375, x));
@@ -2048,18 +2105,30 @@ function derive(v) {
   if ("rushing.yardsPerRushAttempt" in v && g("rushing.rushingAttempts")) v["rushing.yardsPerRushAttempt"] = g("rushing.rushingYards") / g("rushing.rushingAttempts");
   if ("receiving.yardsPerReception" in v && g("receiving.receptions")) v["receiving.yardsPerReception"] = g("receiving.receivingYards") / g("receiving.receptions");
 }
-/* vals: {"group.stat": number} season totals. Returns totals with today's game folded in. */
-function liveAdjust(aid, vals) {
-  const b = BOX[aid];
-  if (!b || folded(aid, b)) return { vals, delta: {}, live: false };
-  const out = Object.assign({}, vals);
-  let any = false;
-  for (const k in b.s) if (k in out && b.s[k]) { out[k] = (out[k] || 0) + b.s[k]; any = true; }
-  if (!any) return { vals, delta: {}, live: false };
-  derive(out);
+/* official: ESPN's season totals {"group.stat": number}. Returns the true running totals,
+   plus +/- for a game in progress. */
+function liveAdjust(aid, official) {
+  const b = BOX[aid], lg = peek("athlog-" + aid);
+  if (b) needLog(aid);
+  if (!b) {
+    if (!lg) return { vals: official, delta: {}, live: false };
+    const L = logTotals(lg).vals, out = Object.assign({}, official);
+    for (const k in out) if (!isRate(k) && L[k] != null && L[k] > out[k]) out[k] = L[k];
+    derive(out); return { vals: out, delta: {}, live: false };
+  }
+  if (!lg && !b.live) return { vals: official, delta: {}, live: false };      // wait for the game log
+  const L = lg ? logTotals(lg, b.gid).vals : null;
+  const before = Object.assign({}, official), after = Object.assign({}, official);
+  for (const k in official) {
+    if (isRate(k)) continue;
+    const prior = L && L[k] != null ? L[k] : official[k];
+    before[k] = prior;
+    after[k] = b.live ? prior + (b.s[k] || 0) : Math.max(official[k], prior + (b.s[k] || 0));
+  }
+  derive(before); derive(after);
   const delta = {};
-  for (const k in out) { const d = out[k] - (vals[k] || 0); if (Math.abs(d) > 1e-9) delta[k] = d; }
-  return { vals: out, delta: b.live ? delta : {}, live: b.live, g: b.g };
+  if (b.live) for (const k in after) { const d = after[k] - before[k]; if (Math.abs(d) > 1e-9) delta[k] = d; }
+  return { vals: after, delta, live: b.live, g: b.g };
 }
 const isRate = k => /Pct|yardsPer|Rating|QBR/.test(k);
 const fmtStat = (k, v) => v == null || isNaN(v) ? "–" : isRate(k) ? (+v).toFixed(1) : Math.round(v).toLocaleString();
@@ -2281,6 +2350,12 @@ async function boot() {
     $("#view").innerHTML = `<p class="empty">Couldn't reach ESPN. Check your connection; it will try again in a few seconds.</p>`;
     setTimeout(boot, 8000);
   }
+}
+applyTheme();
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
+if (!location.hash && PREF.startTab && PREF.startTab !== "scores") {
+  if (PREF.startTab === "myteam") { if (PREF.my[0]) history.replaceState(null, "", "#team-" + PREF.my[0]); }
+  else history.replaceState(null, "", "#" + PREF.startTab);
 }
 boot();
 })();
