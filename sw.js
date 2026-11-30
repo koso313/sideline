@@ -1,7 +1,7 @@
 /* Sideline service worker: opens the app with no signal and keeps logos handy.
    The page itself is network-first (so updates arrive right away) with the saved
    copy as the fallback; scores and stats are saved by the app in IndexedDB. */
-const BUILD = "829950fd994f", SHELL = "sideline-shell-" + BUILD, IMG = "sideline-img-v1";
+const BUILD = "326b2e313b47", SHELL = "sideline-shell-" + BUILD, IMG = "sideline-img-v1";
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(["./", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png"])).then(() => self.skipWaiting()));
 });

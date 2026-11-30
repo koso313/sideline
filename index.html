@@ -616,6 +616,9 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .pill.hid{background:var(--chip);color:var(--ink)} .res .hid{font-style:normal}
 .revealbtn{margin:6px auto 2px;display:block;padding:9px 16px;border-radius:999px;background:rgba(0,0,0,.35);color:#fff;font-weight:700;border:1.5px solid rgba(255,255,255,.5)}
 .revealbtn.big{background:var(--accent);color:var(--accent-ink);border:0;margin:10px 0 0}
+.ubars{display:flex;align-items:flex-end;gap:3px;height:70px;margin-top:10px;padding:0 2px;border-bottom:1px solid var(--line)}
+.ubars i{flex:1;border-radius:3px 3px 0 0;min-width:4px} .ubars i.hi{background:var(--win)} .ubars i.md{background:#E8C547} .ubars i.lo{background:var(--loss)} .ubars i.none{height:2px!important;background:var(--chip)}
+.dsub .snp{font-weight:700;color:var(--accent)}
 .lvchip{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink)}
 .prow2{border-bottom:1px solid var(--line)}
 .prow2:last-child{border-bottom:0}
@@ -2415,13 +2418,28 @@ function injuriesHTML(r) {
   list.sort((x, y) => order((x.inj || {}).status || "Out") - order((y.inj || {}).status || "Out"));
   return `<div class="card"><h3>Injury report</h3>${list.map(({ a, inj, ir }) => `<button class="prow" data-act="player" data-id="${esc(a.id)}">${headshot(a.id, a.displayName)}<div class="txt"><b>${esc(a.displayName)}</b><span>${esc((a.position || {}).abbreviation || "")}${inj && inj.date ? " · updated " + esc(fmtShortDay(inj.date)) : ""}</span></div><span class="inj">${esc(inj ? inj.status : "Injured reserve")}</span></button>`).join("")}</div>`;
 }
+/* ---------- snap counts and usage (nflverse, optional) ---------- */
+function nfvPlayer(id) {
+  if (D.past) return null;
+  const d = peek("nfv"); if (!d || !d.players || +d.season !== +D.season) { if (D.live && !d) loadNflverse().then(v => v && softRerender()).catch(() => {}); return null; }
+  return d.players[String(id)] || null;
+}
+function usageCard(id) {
+  const u = nfvPlayer(id); if (!u || !u.wk || !u.wk.length) return "";
+  const side = u.side === "o" ? "offensive" : u.side === "d" ? "defensive" : "special teams";
+  const lastWk = Math.max(...u.wk.map(x => x[0]));
+  const bars = Array.from({ length: lastWk }, (_, i) => { const w = u.wk.find(x => x[0] === i + 1); return `<i style="height:${w ? Math.max(3, w[1]) : 0}%" class="${w ? (w[1] >= 70 ? "hi" : w[1] >= 40 ? "md" : "lo") : "none"}" title="Week ${i + 1}: ${w ? w[1] + "%" : "did not play"}"></i>`; }).join("");
+  const sh = (n, s, l) => n ? `<div class="kpi"><b class="num">${s}%</b><span>${l}</span><em>${n} total</em></div>` : "";
+  return `<div class="card usage"><h3>Usage<small>Snap counts</small></h3><div class="kpis"><div class="kpi"><b class="num">${u.snap}%</b><span>Snap share</span><em>of ${side} snaps</em></div><div class="kpi"><b class="num">${u.last3}%</b><span>Last 3 games</span><em>${u.last3 > u.snap + 4 ? "trending up" : u.last3 < u.snap - 4 ? "trending down" : "steady"}</em></div>${sh(u.tgt, u.tgtSh, "Target share")}${sh(u.car, u.carSh, "Carry share")}</div>
+    <div class="ubars" role="img" aria-label="Snap share by week">${bars}</div><div class="rax"><span>Wk 1</span><span>Snap share by week</span><span>Wk ${lastWk}</span></div><p class="pmeta">Snap counts and shares from nflverse (CC BY 4.0), updated weekly.</p></div>`;
+}
 function depthHTML(d, r) {
   const byId = {}; for (const g of r.athletes || []) for (const a of g.items || []) byId[a.id] = a;
   const idFrom = ref => (String(ref || "").match(/athletes\/(\d+)/) || [])[1];
   const side = f => { const ks = Object.keys(f.positions || {}).join(" "); return /\b(qb|lt|rt|wr|te)\b/.test(ks) ? "off" : /\b(pk|p|ls|kr|pr|h)\b/.test(ks) && !/\b(cb|lb|de)\b/.test(ks) ? "st" : "def"; };
   const forms = { off: [], def: [], st: [] }; for (const f of d.items || []) forms[side(f)].push(f);
   const card = (aid, slot) => { const a = byId[aid]; if (!a) return ""; const inj = (a.injuries || [])[0];
-    return `<button class="dcard${slot === 1 ? " starter" : ""}" data-act="player" data-id="${esc(aid)}">${headshot(aid, a.displayName)}<span class="dnm">${esc(a.shortName || a.displayName)}</span><span class="dsub">#${esc(a.jersey || "–")} · ${slot === 1 ? "Starter" : ordinal(slot)}</span>${inj ? `<em class="inj">${esc(shortInj(inj.status))}</em>` : ""}</button>`; };
+    return `<button class="dcard${slot === 1 ? " starter" : ""}" data-act="player" data-id="${esc(aid)}">${headshot(aid, a.displayName)}<span class="dnm">${esc(a.shortName || a.displayName)}</span><span class="dsub">#${esc(a.jersey || "–")} · ${slot === 1 ? "Starter" : ordinal(slot)}${(() => { const u = nfvPlayer(aid); return u ? ` · <b class="snp">${u.snap}% snaps</b>` : ""; })()}</span>${inj ? `<em class="inj">${esc(shortInj(inj.status))}</em>` : ""}</button>`; };
   const section = (title, list) => !list.length ? "" : `<div class="card dsec"><h3>${title}</h3>${list.map(f => `${list.length > 1 ? `<div class="qh">${esc(f.name)}</div>` : `<p class="pmeta">${esc(f.name)}</p>`}${Object.values(f.positions || {}).sort((x, y) => posRank((x.position || {}).abbreviation) - posRank((y.position || {}).abbreviation)).map(p => {
     // ESPN marks each on-field spot with a slot (WR1, WR2, slot WR...) and depth with rank
     const bySlot = {}; for (const x of p.athletes || []) (bySlot[x.slot] = bySlot[x.slot] || []).push(x);
@@ -2504,7 +2522,7 @@ function openPlayer(id) {
     // tiles always show the reconciled totals: ESPN's profile feed can lag its stats feed
     const kpiVal = s2 => { const k = groupKey(s2.name, names.length ? names : ss.map(x => x.name)); return k && k in A.vals ? `${fmtStat(k, A.vals[k])}${dlt(k, A.delta[k])}` : esc(s2.displayValue); };
     const news = ov.rotowire && ov.rotowire.headline ? `<div class="card"><h3>Latest</h3><p style="margin:0">${esc(ov.rotowire.headline)}</p></div>` : "";
-    el.innerHTML = (ss.length ? `<div class="card"><h3>${esc((a.statsSummary || {}).displayName || "This season")}</h3><div class="kpis">${ss.slice(0, 4).map(s => `<div class="kpi ${tileHeat(s)}"><b class="num">${kpiVal(s)}</b><span>${esc(s.shortDisplayName || s.displayName)}</span>${s.rankDisplayValue ? `<em>${esc(s.rankDisplayValue)} in NFL</em>` : ""}</div>`).join("")}</div></div>` : "") +
+    el.innerHTML = (ss.length ? `<div class="card"><h3>${esc((a.statsSummary || {}).displayName || "This season")}</h3><div class="kpis">${ss.slice(0, 4).map(s => `<div class="kpi ${tileHeat(s)}"><b class="num">${kpiVal(s)}</b><span>${esc(s.shortDisplayName || s.displayName)}</span>${s.rankDisplayValue ? `<em>${esc(s.rankDisplayValue)} in NFL</em>` : ""}</div>`).join("")}</div></div>` : "") + usageCard(id) +
       news + statTable + `<div class="card"><h3>Bio</h3>${facts.map(([k, v]) => `<div class="srank"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>`;
   } else if (S.plTab === "log") {
     const lg = peek("athlog-" + id);
@@ -3737,7 +3755,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "829950fd994f";   // set by make_web.py
+const BUILD = "326b2e313b47";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
