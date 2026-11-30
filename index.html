@@ -562,6 +562,7 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .rcmp .bar{height:7px;border-radius:4px;background:var(--chip);overflow:hidden;display:flex} .rcmp .bar.l{justify-content:flex-end} .rcmp .bar i{display:block;height:100%;border-radius:4px}
 .redge{display:flex;gap:10px;align-items:center;padding:6px 0;font-size:13.5px} .redge img{width:26px;height:26px;object-fit:contain} .redge small{display:block;color:var(--accent);font-weight:600;font-size:12px}
 .card h3 small{float:right;font-family:var(--body);font-weight:500;font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);margin-top:3px}
+.nsel{position:relative;display:inline-flex;align-items:center;cursor:pointer} .nsel select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 .nchip{display:inline-flex;align-items:center;gap:6px} .nchip img{width:20px;height:20px;object-fit:contain}
 .lvchip{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink)}
 .prow2{border-bottom:1px solid var(--line)}
@@ -1195,8 +1196,12 @@ function renderNews() {
   if (lazyTab("news")) return;
   // favorite teams first (the first one is the default), then league-wide headlines
   const favs = D.live ? PREF.my.filter(id => D.teams[id]) : [];
-  if (S.newsTeam == null || (S.newsTeam !== "all" && !favs.includes(S.newsTeam))) S.newsTeam = favs[0] || "all";
-  $("#subnav").innerHTML = favs.map(id => `<button class="chip nchip" data-act="newsteam" data-id="${esc(id)}" aria-pressed="${S.newsTeam === id}">${logo(id)}${esc(tName(id))}</button>`).join("") +
+  if (S.newsTeam == null || (S.newsTeam !== "all" && !D.teams[S.newsTeam])) S.newsTeam = favs[0] || "all";
+  // any other team picked from the list gets its own chip until you switch away
+  const shown = [...favs, ...(S.newsTeam !== "all" && !favs.includes(S.newsTeam) ? [S.newsTeam] : [])];
+  const allTeams = Object.keys(D.teams).filter(id => D.teams[id] && D.live).sort((a, b) => (D.teams[a].full || tName(a)) < (D.teams[b].full || tName(b)) ? -1 : 1);
+  const picker = allTeams.length ? `<label class="chip nsel">Teams ▾<select data-newspick aria-label="Show news for any team"><option value="">Choose a team</option>${allTeams.map(id => `<option value="${esc(id)}"${S.newsTeam === id ? " selected" : ""}>${esc(D.teams[id].full || tName(id))}</option>`).join("")}</select></label>` : "";
+  $("#subnav").innerHTML = picker + shown.map(id => `<button class="chip nchip" data-act="newsteam" data-id="${esc(id)}" aria-pressed="${S.newsTeam === id}">${logo(id)}${esc(tName(id))}</button>`).join("") +
     `<button class="chip" data-act="newsteam" data-id="all" aria-pressed="${S.newsTeam === "all"}">Latest headlines</button>`;
   let list = D.news;
   if (S.newsTeam !== "all") {
@@ -1230,6 +1235,7 @@ document.addEventListener("click", e => {
   else if (t.dataset.boxteam) { S.boxTeam = +t.dataset.boxteam; const id = $("#sheet").dataset.game; const [g] = findGame(id); renderGameBody(g, D.summaries[id]); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#sheet").hidden) goBack(); });
+document.addEventListener("change", e => { const t = e.target; if (t.matches && t.matches("select[data-newspick]") && t.value) { S.newsTeam = t.value; renderNews(); window.scrollTo(0, 0); } });
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]"); if (!t || !D) return;
   const a = t.dataset.act, id = t.dataset.id;
