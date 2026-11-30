@@ -11,8 +11,9 @@ const UNITS = ["QB", "RB", "WR/TE", "OL", "DL", "LB", "DB", "K/P"];
 const OVR_TIERS = [[90, "Elite", "A true favorite. 99 needs the No. 1 results score plus a top-3 offense and defense."], [85, "Contender", "Should win a playoff game."], [80, "Playoff team", "In the hunt."], [75, "Average", "League middle."], [70, "Below average", "Clear holes in at least one unit."], [62, "Rebuilding", "The floor is 62."]];
 const unitOfDef = pos => /^(DE|DT|NT|DL|EDGE)$/.test(pos) ? "DL" : /LB$/.test(pos) ? "LB" : "DB";
 // starters (from season usage) so an injury only counts when it hits a starter; weights are in OVR points
+const MS_KEYS = ["passing.passingYards", "passing.passingTouchdowns", "rushing.rushingYards", "rushing.rushingTouchdowns", "receiving.receivingYards", "receiving.receptions", "receiving.receivingTouchdowns", "defensive.sacks"];   // season totals kept for milestone watch
 async function loadPlayerFeed() {
-  return cached("pfeed", 60 * 60e3, async () => {
+  return cached("pfeed2", 60 * 60e3, async () => {
     // ESPN only fills in the category asked for, so ask for each one (sorted by usage, so the starters are always included)
     const Q = [["offense:passing", "passing.passingAttempts", 100], ["offense:rushing", "rushing.rushingAttempts", 200], ["offense:receiving", "receiving.receptions", 400], ["defense:defensive", "defensive.totalTackles", 600], ["specialTeams:kicking", "kicking.fieldGoalAttempts", 40]];
     const pages = await Promise.all(Q.map(([c, so, n]) => getJSON(`${WAPI}/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=false&page=1&limit=${n}&category=${encodeURIComponent(c)}&sort=${encodeURIComponent(so + ":desc")}&season=${D.season}&seasontype=2`).catch(() => ({}))));
@@ -30,7 +31,7 @@ async function loadPlayerFeed() {
     for (const [tid, ps] of Object.entries(by)) {
       const top = (re, key, n) => ps.filter(p => re.test(p.pos) && (p.s[key] || 0) > 0).sort((a, b) => b.s[key] - a.s[key]).slice(0, n);
       const roles = {};
-      const add = (p, role, w, unit) => { if (!p) return; const r = roles[p.id] = roles[p.id] || { id: p.id, name: p.name, pos: p.pos, gp: p.s["general.gamesPlayed"] || 0, w: 0, roles: [], unit }; r.w += w; r.roles.push(role); };
+      const add = (p, role, w, unit) => { if (!p) return; const r = roles[p.id] = roles[p.id] || { id: p.id, name: p.name, pos: p.pos, gp: p.s["general.gamesPlayed"] || 0, w: 0, roles: [], unit, s: Object.fromEntries(MS_KEYS.filter(k => p.s[k] != null).map(k => [k, p.s[k]])) }; r.w += w; r.roles.push(role); };
       add(top(/^QB$/, "passing.passingAttempts", 1)[0], "Starting QB", 4, "QB");
       add(top(/^(RB|FB|HB)$/, "rushing.rushingAttempts", 1)[0], "Lead back", 1, "RB");
       top(/^(WR|TE)$/, "receiving.receivingTargets", 3).forEach((p, i) => add(p, i ? "No. " + (i + 1) + " target" : "Top target", i ? .75 : 1.5, "WR/TE"));
@@ -120,7 +121,7 @@ function computeOVR() {
   const games = seasonGames(), ids = Object.keys(D.teams).filter(id => D.teams[id]);
   const done = games.filter(g => g.state === "post");
   const lastWk = Math.max(0, ...done.map(g => g.wk)); if (!lastWk) return null;
-  const fpi = peek("fpi") || null, bt = peek("byteam") || null, pf = peek("pfeed") || null;
+  const fpi = peek("fpi") || null, bt = peek("byteam") || null, pf = peek("pfeed2") || null;
   const inj = D.past ? null : injuryMap();
   const nfv = nflverseFor(lastWk);
   const key = [D.season, done.length, !!fpi, !!bt, !!pf, inj ? Object.entries(inj).filter(([, v]) => injSev(v.status)).map(([k, v]) => k + v.status + (v.date || "")).join(",") : 0, nfv ? nfv.week : 0].join("|");
@@ -233,12 +234,12 @@ function renderRatings() {
   const mv = (list, cls) => list.map(([id, d]) => `<button class="mvr" data-act="rteam" data-id="${esc(id)}">${logo(id)}<b>${esc(tName(id))}</b><span class="${cls}">${d > 0 ? "▲" : "▼"}${Math.abs(d)}</span><em>${R.by[id].ovr}</em></button>`).join("") || `<p class="pmeta">None this week.</p>`;
   const movers = R.lastWk > 1 ? `<div class="card"><h3>This week's movers<small>OVR change since Week ${R.lastWk - 1}</small></h3><div class="pgrid"><div><div class="qh">Risers</div>${mv(up, "up")}</div><div><div class="qh">Fallers</div>${mv(dn, "dn")}</div></div></div>` : "";
   // rank by week, from each team's weekly OVR
-  const ids = R.order, n = R.by[ids[0]].hist.length, rh = {}; ids.forEach(id => rh[id] = []);
-  for (let i = 0; i < n; i++) [...ids].sort((a, b) => R.by[b].hist[i] - R.by[a].hist[i] || R.by[b].score - R.by[a].score).forEach((id, k) => rh[id].push(k + 1));
+  const ids = R.order, { rh, n } = rankHist(R);
   const focus = (PREF.my.length ? PREF.my : ids.slice(0, 3)).filter(id => rh[id]);
   const bump = n > 1 ? `<div class="card"><h3>Rank by week</h3>${bumpChart({ hist: rh, lastWk: n }, focus)}<div class="bleg">${focus.map(id => `<span><i style="background:${tcolor(id)}"></i>${esc(tName(id))}</span>`).join("")}</div></div>` : "";
   $("#view").innerHTML = `<div class="card rintro"><h3>Team rankings · after Week ${R.lastWk}</h3><p class="pmeta">Overall ratings from 62 to 99, rebuilt after every game. Tap a team for its breakdown. <button class="linkbtn" data-act="ovrhow">How ratings work</button></p></div>` +
-    panes(`<div class="card rlist">${head}${R.order.slice(0, half).map(row).join("")}</div>`, `<div class="card rlist">${head}${R.order.slice(half).map(row).join("")}</div>`) + (movers && bump ? panes(movers, bump) : movers + bump) + sourcesHTML(R) + ovrRulesHTML();
+    panes(`<div class="card rlist">${head}${R.order.slice(0, half).map(row).join("")}</div>`, `<div class="card rlist">${head}${R.order.slice(half).map(row).join("")}</div>`) + (movers && bump ? panes(movers, bump) : movers + bump) + sourcesHTML(R) + accuracyHTML(R) + ovrRulesHTML();
+  saveRatingSnap(R);
 }
 /* how Sideline's order compares with other ways of ranking teams (what used to be the separate power rankings) */
 function sourcesHTML(R) {
@@ -274,7 +275,7 @@ function ratingsTabHTML(id) {
   const h = r.hist, W = 320, H = 96, lo = Math.min(70, ...h, ...(c2 ? c2.hist : [])) - 2, hi = Math.max(88, ...h, ...(c2 ? c2.hist : [])) + 2;
   const x = i => 10 + i * (W - 20) / Math.max(1, h.length - 1), y = v => H - 12 - (v - lo) / (hi - lo) * (H - 22);
   const chart = h.length > 1 ? `<div class="card"><h3>OVR by week<small>Moves at most ±4 a week</small></h3><svg viewBox="0 0 ${W} ${H}" class="rtrend" role="img" aria-label="OVR by week, now ${r.ovr}"><line x1="0" x2="${W}" y1="${y(77)}" y2="${y(77)}" class="avg"/>${c2 ? `<path d="M${c2.hist.map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join("L")}" style="stroke:${tcolor(cmpId)};stroke-dasharray:5 4"/><text x="${x(c2.hist.length - 1) - 4}" y="${c2.ovr > r.ovr ? y(c2.ovr) - 8 : y(c2.ovr) + 18}" text-anchor="end" style="fill:${tcolor(cmpId)}">${esc(abbr(cmpId))} ${c2.ovr}</text>` : ""}<path d="M${h.map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join("L")}" style="stroke:${tcolor(id)}"/>${h.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${i === h.length - 1 ? 4 : 2.4}" style="fill:${tcolor(id)}"/>`).join("")}<text x="${x(h.length - 1) - 4}" y="${c2 && c2.ovr > r.ovr ? y(r.ovr) + 18 : y(r.ovr) - 8}" text-anchor="end">${c2 ? esc(abbr(id)) + " " : ""}${r.ovr}</text></svg><div class="rax"><span>Wk 1</span><span>average 77</span><span>Wk ${h.length}</span></div>
-    <label class="srow2 cmpsel"><span>Compare with</span><select data-ratcmp="${esc(id)}"><option value="">No comparison</option>${R.order.filter(x2 => x2 !== id).map(x2 => `<option value="${esc(x2)}" ${x2 === cmpId ? "selected" : ""}>${esc(tName(x2))} (${R.by[x2].ovr})</option>`).join("")}</select></label>${c2 ? `<div class="bleg"><span><i style="background:${tcolor(id)}"></i>${esc(tName(id))} ${r.ovr}</span><span><i style="background:${tcolor(cmpId)}"></i>${esc(tName(cmpId))} ${c2.ovr}</span></div>` : ""}</div>` : "";
+    <label class="srow2 cmpsel"><span>Compare with</span><select data-ratcmp="${esc(id)}"><option value="">No comparison</option>${R.order.filter(x2 => x2 !== id).map(x2 => `<option value="${esc(x2)}" ${x2 === cmpId ? "selected" : ""}>${esc(tName(x2))} (${R.by[x2].ovr})</option>`).join("")}</select></label>${c2 ? `<div class="bleg"><span><i style="background:${tcolor(id)}"></i>${esc(tName(id))} ${r.ovr}</span><span><i style="background:${tcolor(cmpId)}"></i>${esc(tName(cmpId))} ${c2.ovr}</span></div>` : ""}${whyHTML(id, R)}</div>` : "";
   const comps = [["Results", "Adjusted point margin, record, strength of record", r.comp.results, 35], ["Units", "Offense, defense and special teams", r.comp.units, 30], ["Roster", "Position-unit grades, QB counted double", r.comp.roster, 20], ["Form", "Last four games", r.comp.form, 15]];
   const notes = [...r.notes]; if (!r.notes.length) notes.push(["Caps and limits", "None applied"]);
   const inj = r.inj.list.length ? r.inj.list.map(p => `<div class="adj">${pbtn(p.id, `<span>${esc(p.name)} <em>${esc(p.pos)} · ${esc(p.role)} · ${esc(p.status)}${p.what ? " (" + esc(p.what) + ")" : ""}</em></span>`)}<b>−${p.pts.toFixed(1)}</b></div>`).join("") : `<div class="adj"><span>No injured starters</span><b>0</b></div>`;

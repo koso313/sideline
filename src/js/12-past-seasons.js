@@ -33,10 +33,8 @@ function outlookHTML(id) {
   const left = games.filter(g => g.state !== "post" && (g.home.id === id || g.away.id === id)).sort((a, b) => a.wk - b.wk);
   const pWin = g => { const ph = homeWinProb(g, R); return g.home.id === id ? ph : 1 - ph; };
   const exp = left.reduce((t, g) => t + pWin(g), 0), me = recs[id];
-  // remaining strength of schedule: average win % of opponents still to play, ranked league-wide
-  const sosLeft = tid => { const gs = games.filter(g => g.state !== "post" && (g.home.id === tid || g.away.id === tid)); if (!gs.length) return null; return gs.reduce((t, g) => t + recs[g.home.id === tid ? g.away.id : g.home.id].pct, 0) / gs.length; };
-  const all = Object.keys(D.teams).map(t => [t, sosLeft(t)]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]);
-  const sRank = all.findIndex(x => x[0] === id) + 1, sVal = sosLeft(id);
+  // remaining strength of schedule: the same number the standings show
+  const SOS = sosLeft(), sVal = SOS && SOS.v[id] != null ? SOS.v[id] : null, sRank = SOS ? SOS.rank[id] : null;
   const seedRow = sim ? sim.seed[id] : null, po = sim ? sim.po[id] : null, dv = sim ? sim.div[id] : null;
   const bars = seedRow ? [...seedRow, 1 - po].map((p, i) => { const lab = i < 7 ? `#${i + 1}` : "Out"; return `<div class="sbar"><span class="sbv">${p >= .005 ? Math.round(p * 100) + "%" : p > 0 ? "<1%" : "–"}</span><i style="height:${Math.max(2, p * 100)}%;background:${i < 4 ? tcolor(id) : i < 7 ? `color-mix(in srgb, ${tcolor(id)} 55%, var(--chip))` : "var(--faint)"}"></i><span class="sbl">${lab}</span></div>`; }).join("") : "";
   const cur = P[conf] ? P[conf].seeds.indexOf(id) + 1 : null;
@@ -44,9 +42,10 @@ function outlookHTML(id) {
       <div class="kpis"><div class="kpi ${po == null ? "" : po >= .75 ? "h-g" : po >= .25 ? "h-y" : "h-r"}"><b class="num">${fmtP(po)}</b><span>Make the playoffs</span></div><div class="kpi"><b class="num">${fmtP(dv)}</b><span>Win the division</span></div>
       <div class="kpi"><b class="num">${(me.w + exp).toFixed(1)}–${(me.l + left.length - exp).toFixed(1)}</b><span>Projected record</span></div><div class="kpi"><b class="num">${cur ? "No. " + cur : "–"}</b><span>Seed if it ended today</span></div></div>
       ${bars ? `<div class="qh">Chance of each seed</div><div class="sbars">${bars}</div>` : spinner("Simulating the rest of the season…")}
+      ${oddsChartHTML(id, () => softRerender())}
       <p class="pmeta">Based on simulating the rest of the season, with NFL tiebreakers. Seeds 1–4 go to division winners.</p></div>
     <div class="card"><h3>What's left · ${left.length} game${left.length === 1 ? "" : "s"}</h3>
-      ${sVal != null ? `<p class="pmeta">Remaining opponents win ${(sVal * 100).toFixed(1)}% of their games: the ${ordinal(sRank)} toughest remaining schedule.</p>` : ""}
+      ${sVal != null ? `<p class="pmeta">${SOS.byRating ? `Remaining opponents average a ${sVal.toFixed(1)} rating` : `Remaining opponents win ${(sVal * 100).toFixed(1)}% of their games`}: the ${ordinal(sRank)} toughest schedule left.</p>` : ""}
       ${left.map(g => { const home = g.home.id === id, op = home ? g.away.id : g.home.id, p = pWin(g); return `<button class="srow" data-act="game" data-id="${esc(g.id)}"><span class="wk">W${g.wk}</span><span class="vs">${home ? "vs" : "@"}</span>${logo(op)}<b>${esc(tName(op))} <small class="rec">${esc(recStr(recs[op]))}</small></b><span class="pp ${p >= .6 ? "hi" : p <= .4 ? "lo" : "mid"}">${Math.round(p * 100)}%</span></button>`; }).join("") || `<p class="pmeta">Regular season complete.</p>`}
       ${left.length ? `<p class="pmeta">Win chance for each game, from the betting line where posted, otherwise both teams' scoring margins and home field.</p>` : ""}</div>`;
 }
@@ -146,26 +145,6 @@ function toast(msg) {
   el.textContent = msg; el.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("on"), 4000);
 }
 /* Duo dual view: two live games, one per screen */
-S.dual = false; S.dualA = null;
-function dualPanel() {
-  const w = D.weeks.find(x => x.week === S.week) || {};
-  const gs = w.games || [];
-  if (!S.dualA || !gs.some(g => g.id === S.dualA)) S.dualA = (gs.find(g => g.state === "in" && g.id !== S.sel) || gs.find(g => g.id !== S.sel) || {}).id;
-  const g = gs.find(x => x.id === S.dualA); if (!g) return `<p class="empty">No other game this week.</p>`;
-  const sm = D.summaries[g.id];
-  if (D.live) ensureSummary(g.id).then(ch => ch && S.dual && rerender()).catch(() => {});
-  const live = g.state === "in", pre = g.state === "pre";
-  const opts = gs.map(x => `<option value="${esc(x.id)}" ${x.id === g.id ? "selected" : ""}>${esc(x.away.abbr)} at ${esc(x.home.abbr)}${x.state === "in" ? " · LIVE" : x.state === "post" ? " · Final" : ""}</option>`).join("");
-  return `<div class="dualbar"><label class="sel">Left screen <select id="dualA">${opts}</select></label></div>
-    <section class="hero" style="background:linear-gradient(110deg, ${deep(g.away.id)} 0%, ${deep(g.away.id)} 38%, ${deep(g.home.id)} 62%, ${deep(g.home.id)} 100%)">
-      <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.42))"></div>
-      <div class="in"><div class="tm">${logo(g.away.id)}<b>${esc(g.away.name)}</b></div>
-      <div class="mid">${pre ? `<div class="score" style="font-size:28px">vs</div><div class="st">${esc(fmtTime(g.date))}</div>` : `<div class="score num"><span>${esc(g.away.score)}</span><span>${esc(g.home.score)}</span></div>${live ? `<span class="st live">${esc(g.detail)}</span>` : `<div class="st">${esc(g.detail)}</div>`}`}</div>
-      <div class="tm">${logo(g.home.id)}<b>${esc(g.home.name)}</b></div></div></section>
-    ${driveCard(g, sm)}${!live && g.lastPlay ? "" : ""}${leadersBlock(g, sm)}
-    <button class="cal" data-act="game" data-id="${esc(g.id)}">Open full game</button>`;
-}
-
 /* ---------- updating: the page asks Claude to pull fresh ESPN data and republish ---------- */
 const TRIGGER = "";
 const CCR = "Claude Code Remote";

@@ -66,7 +66,8 @@ function openSettings() {
     <div class="card"><h3>Live games</h3>
       ${sel("refresh", "Refresh during games", [[10, "Every 10 seconds"], [15, "Every 15 seconds"], [30, "Every 30 seconds"], [60, "Every minute (saves data)"]], PREF.refresh || 15)}
       ${tog("flash", "Flash a game when someone scores", PREF.flash !== false)}
-      ${tog("sound", "Sound when a score changes", !!PREF.sound, "Plays while the app is open.")}</div>
+      ${tog("sound", "Sound when a score changes", !!PREF.sound, "Plays while the app is open.")}
+      ${tog("badge", "Badge on the app icon while your team plays", PREF.badge !== false, "Shows how many of your teams are playing right now. iPhone shows badges once notifications are allowed.")}</div>
     ${pushCard(tog)}
     <div class="card"><h3>Content</h3>
       ${sel("startTab", "Open the app on", [["scores", "Scores"], ["standings", "Standings"], ["playoffs", "Playoffs"], ["stats", "Stats"], ["news", "News"], ["myteam", "My team"]], PREF.startTab || "scores")}

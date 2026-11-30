@@ -50,6 +50,7 @@ await screen("Team page", "#team-26", "#tbody .card");
 await screen("Player page", "#player-3139477", "#sheet .card");
 await screen("Settings", "#settings", "#seasonPick");
 await screen("My team hub", "#hub", "#sheet .hubhead");
+await screen("Team compare", "#tcmp-26-25", "#sheet .tcmp");
 await screen("Search start page", "#search", "#sres .qh, #sres .pmeta");
 await screen("Team rankings: advanced", "#stats", ".trank", tap('[data-act="stseg"][data-id="teams"]'));
 

@@ -79,8 +79,8 @@ function openHub(tid) {
   if (loaded && D.live) {
     const sim = simPlayoffs(seasonGames(), null, reopen);
     const sc = clinchScenarios()[id];
-    const cell = (l, p) => `<div><b>${p == null ? "…" : fmtP(p)}</b><span>${l}</span></div>`;
-    odds = `<div class="card"><h3>Playoff chances</h3><div class="hubodds">${cell("Make playoffs", sim && sim.po[id])}${cell("Win division", sim && sim.div[id])}${cell("Win Super Bowl", sim && sim.rounds.champ[id])}</div>${sc ? scenarioHTML(id, sc) : ""}<button class="cal" data-act="gopo" data-id="picture">Full playoff picture ›</button></div>`;
+    const cell = (l, p, k) => `<div><b>${p == null ? "…" : fmtP(p)}${k ? oddsTrend(id, p, k) : ""}</b><span>${l}</span></div>`;
+    odds = `<div class="card"><h3>Playoff chances</h3><div class="hubodds">${cell("Make playoffs", sim && sim.po[id], "po")}${cell("Win division", sim && sim.div[id], "dv")}${cell("Win Super Bowl", sim && sim.rounds.champ[id])}</div>${sc ? scenarioHTML(id, sc) : ""}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook">Odds by week and the full path ›</button></div>`;
   }
   // injured starters
   const inj = r ? `<div class="card"><h3>Injured starters<small>${r.inj.list.length ? "−" + r.inj.pts.toFixed(1) + " OVR" : "None"}</small></h3>${r.inj.list.length ? r.inj.list.map(p => `<div class="adj">${pbtn(p.id, `<span>${esc(p.name)} <em>${esc(p.pos)} · ${esc(p.role)}</em></span>`)}<em class="inj">${esc(shortInj(p.status))}</em></div>`).join("") : `<p class="pmeta">Every regular starter is available.</p>`}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="roster">Full injury report ›</button></div>` : "";
@@ -89,7 +89,7 @@ function openHub(tid) {
   if (D.live && (!nc || Date.now() - nc.at > 5 * 60e3)) cached(nk, 5 * 60e3, async () => { const l = X.news(await getJSON(`${API}/news?team=${encodeURIComponent(id)}&limit=24`)); return [...l.filter(x => x.nteams <= 3), ...l.filter(x => x.nteams > 3)]; }).then(reopen).catch(() => {});
   const stories = ((nc && nc.data) || []).slice(0, 4);
   const news = `<div class="card"><h3>Latest news</h3>${stories.length ? stories.map(s => { const u = safeUrl(s.link); return `<a class="hubnews" ${u ? `href="${esc(u)}" target="_blank" rel="noopener"` : ""}>${s.img ? `<img src="${esc(safeUrl(s.imgUrl) || "")}" alt="" loading="lazy" onerror="this.remove()">` : ""}<span>${esc(s.headline)}</span></a>`; }).join("") : spinner("Loading news…")}<button class="cal" data-act="newsfor" data-id="${esc(id)}">More ${esc(tName(id))} news ›</button></div>`;
-  sh.innerHTML = sheetBar("My team", [id]) + `<div class="wrap">${chips}${head}${panes(games + odds, inj + news)}<button class="cal" data-act="team" data-id="${esc(id)}">Full team page ›</button></div>`;
+  sh.innerHTML = sheetBar("My team", [id]) + `<div class="wrap">${chips}${head}${agendaHTML(id)}${panes(games + odds, inj + milestonesCard(id) + news)}<button class="cal" data-act="team" data-id="${esc(id)}">Full team page ›</button></div>`;
 }
 
 /* ---------- live strip: your teams' live games, on every screen but Scores ---------- */
@@ -104,6 +104,8 @@ function liveStripHTML(skipId) {
 }
 function updateLiveStrip() {
   const el = $("#livestrip"); if (!el) return;
+  try { const cw = D && D.live && !D.past ? curWeek() : null, n = cw && cw.games ? cw.games.filter(g => g.state === "in" && (isMine(g.home.id) || isMine(g.away.id))).length : 0;
+    if ("setAppBadge" in navigator && PREF.badge !== false && n) navigator.setAppBadge(n).catch(() => {}); else if ("clearAppBadge" in navigator) navigator.clearAppBadge().catch(() => {}); } catch (e) {}
   const h = ($("#view").dataset.tab || S.tab) === "scores" && !location.hash.match(/^#(team|player|hub|pickem|settings|search)/) ? "" : liveStripHTML();
   el.innerHTML = h; el.hidden = !h;
 }
@@ -184,7 +186,7 @@ function searchHome() {
   const rec = lsJSON(RECKEY, []);
   if (rec.length) out.push(`<div class="qh">Recent<button class="linkbtn" data-act="recclear" style="float:right;font-size:12px">Clear</button></div>${rec.map(x => `<button class="prow" data-act="${esc(x.act)}" data-id="${esc(x.id)}">${x.act === "team" ? logo(x.id) : headshot(x.id, x.name, x.tid)}<div class="txt"><b>${esc(x.name)}</b><span>${esc(x.sub || (x.act === "team" ? "Team" : ""))}</span></div></button>`).join("")}`);
   if (D.live) {
-    const pf = peek("pfeed");
+    const pf = peek("pfeed2");
     if (pf === undefined) loadPlayerFeed().then(() => { const el = $("#sres"), q = $("#q"); if (el && q && !q.value.trim()) el.innerHTML = searchHome(); }).catch(() => {});
     for (const tid of PREF.my.filter(t => D.teams[t]).slice(0, 2)) {
       const roles = pf && pf[tid] ? pf[tid].filter(p => p && p.roles && p.roles.some(r => /Starting QB|Lead back|target|Sack leader/.test(r))).slice(0, 6) : [];
@@ -209,6 +211,3 @@ document.addEventListener("click", e => {
   const tid = act === "team" ? b.dataset.id : (Object.keys(D.teams).find(t => sub.startsWith((D.teams[t] || {}).full || "~")) || "");
   lsPut(RECKEY, [{ act, id: b.dataset.id, name, sub, tid }, ...lsJSON(RECKEY, []).filter(x => !(x.act === act && x.id === b.dataset.id))].slice(0, 6));
 }, true);
-
-boot();
-})();

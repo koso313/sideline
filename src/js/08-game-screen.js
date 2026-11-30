@@ -21,6 +21,7 @@ function fieldSVG(g, sm) {
     <text x="575" y="66" fill="#fff" font-size="16" font-weight="800" text-anchor="middle" transform="rotate(90 575 60)">${esc(abbr(away))}</text>
     ${lines}
     ${startYl != null ? `<rect x="${Math.min(X(startYl), X(yl))}" y="44" width="${Math.abs(X(yl) - X(startYl))}" height="32" fill="${tcolor(poss)}" fill-opacity=".45"/>` : ""}
+    ${(dr && dr.plays || []).slice(0, -1).filter(p => p.yl != null).map(p => `<circle cx="${X(p.yl)}" cy="60" r="3.5" fill="#fff" fill-opacity=".8"/>`).join("")}
     <line x1="${X(yl)}" x2="${X(yl)}" y1="8" y2="112" stroke="#4FA3FF" stroke-width="3"/>
     ${fd ? `<line x1="${fd}" x2="${fd}" y1="8" y2="112" stroke="#FFD43B" stroke-width="3"/>` : ""}
     <g transform="translate(${X(yl)} 60) scale(${toward} 1)"><ellipse cx="0" cy="0" rx="13" ry="8" fill="#8B4A1F" stroke="#fff" stroke-width="1.5"/><path d="M-5 0h10" stroke="#fff" stroke-width="1.5"/><path d="M16 0l8 0m-4 -4l4 4l-4 4" stroke="#fff" stroke-width="2" fill="none"/></g>
@@ -56,7 +57,7 @@ function infoCard(g, sm) {
 function matchupCard(g, inner) {
   if (!D.live) return "";
   const bt = peek("byteam");
-  if (!bt) { ensureByTeam().then(() => { const sh = $("#sheet"); if (!sh.hidden && sh.dataset.game === g.id && S.gtab === "overview") { const t = sh.scrollTop; openGame(g.id); sh.scrollTop = t; } }).catch(() => {}); return inner ? spinner() : `<div class="card"><h3>Season matchup</h3>${spinner()}</div>`; }
+  if (!bt) { ensureByTeam().then(() => reGame(g)).catch(() => {}); return inner ? spinner() : `<div class="card"><h3>Season matchup</h3>${spinner()}</div>`; }
   const A = g.away.id, H = g.home.id;
   needTeamBoxes(); BOX = boxLines();
   const TL = teamLiveAdjust(bt), B = TL.bt;
@@ -68,7 +69,7 @@ function matchupCard(g, inner) {
   if (sched) {
     const met = schedEvents(sched).filter(e => e.opp === H && e.state === "post" && e.id !== g.id);
     if (met.length) h2h = `<div class="qh">Earlier this season</div>${met.map(e => `<button class="srow" data-act="game" data-id="${esc(e.id)}"><span class="wk">W${esc(e.week)}</span>${logo(e.win ? A : H)}<b>${esc(abbr(e.win ? A : H))} won ${esc(Math.max(+e.my, +e.their))}-${esc(Math.min(+e.my, +e.their))}</b></button>`).join("")}`;
-  } else teamSchedule(A).catch(() => {});
+  } else teamSchedule(A).then(() => reGame(g)).catch(() => {});
   const body = `<div class="mhead"><span>${logo(A)}${esc(g.away.abbr)}</span><span>${esc(g.home.abbr)}${logo(H)}</span></div>${rows}${h2h}<p class="pmeta">Season averages with each team's league rank.</p>`;
   return inner ? body : `<div class="card"><h3>Season matchup</h3>${body}</div>`;
 }
@@ -84,7 +85,7 @@ function h2hCard(g) {
       await Promise.all(years.map(async y => { try { const sc = y === D.season && peek("sched-" + A) ? peek("sched-" + A) : await getJSON(`${API}/teams/${A}/schedule?season=${y}&seasontype=2`); for (const e of schedEvents(sc)) if (e.opp === H && e.state === "post") out.push(Object.assign({ season: y }, e)); } catch (e) {}
         if (y < D.season) try { const po = await getJSON(`${API}/teams/${A}/schedule?season=${y}&seasontype=3`); for (const e of schedEvents(po)) if (e.opp === H && e.state === "post") out.push(Object.assign({ season: y, po: true }, e)); } catch (e) {} }));
       return out.filter((e, i, arr) => arr.findIndex(x => x.id === e.id) === i).sort((a, b) => a.date < b.date ? 1 : -1);
-    }).then(() => { const sh = $("#sheet"); if (!sh.hidden && sh.dataset.game === g.id && S.gtab === "overview") { const t = sh.scrollTop; openGame(g.id); sh.scrollTop = t; } }).catch(() => {});
+    }).then(() => reGame(g)).catch(() => {});
     return `<div class="card"><h3>Head to head</h3><p class="loading">Looking up past meetings…</p></div>`;
   }
   const met = (c || []).filter(e => e.id !== g.id);
@@ -134,4 +135,18 @@ function matchupCombined(g) {
   const tab = hasR && S.mtab !== "stats" ? "ratings" : "stats";
   const R = hasR ? ovrNow() : null, a = R && R.by[g.away.id], h = R && R.by[g.home.id];
   return `<div class="card mcomb"><h3>Matchup${tab === "ratings" && a && h ? `<small>No. ${a.rank} vs No. ${h.rank}</small>` : ""}</h3>${hasR ? `<div class="seg"><button data-act="mtab" data-id="ratings" aria-pressed="${tab === "ratings"}">Ratings</button><button data-act="mtab" data-id="stats" aria-pressed="${tab === "stats"}">Season stats</button></div>` : ""}${tab === "ratings" ? gameRatingsCard(g, true) : matchupCard(g, true)}</div>`;
+}
+
+/* ---------- the plays that swung win probability most, inside the Win probability card ---------- */
+function swingsHTML(g, sm) {
+  const sw = (sm.swings || []).filter(x => Math.abs(x.d) >= .04); if (!sw.length) return "";
+  const row = x => { const forH = x.d > 0, team = forH ? g.home : g.away, pct = Math.round(Math.abs(x.d) * 100), now = Math.round((forH ? x.after : 1 - x.after) * 100);
+    return `<div class="swing"><span class="swd" style="background:${tcolor(team.id)}">+${pct}</span><div><b>${esc(team.abbr)} ${now}% after</b><span>${x.q ? (x.q > 4 ? "OT" : "Q" + x.q) + " " + esc(x.c || "") + " · " : ""}${esc(x.t)}</span></div></div>`; };
+  return `<div class="qh" style="margin-top:12px">Biggest swings</div>${sw.map(row).join("")}`;
+}
+/* ---------- highlight clips: play right in the app ---------- */
+function highlightsHTML(sm) {
+  const v = (sm && sm.videos) || []; if (!v.length) return `<p class="empty">No highlights yet.</p>`;
+  const mmss = s => s ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : "";
+  return `<div class="vgrid">${v.map(x => { const src = safeUrl(x.mp4), img = safeUrl(x.img), web = safeUrl(x.web); return src ? `<div class="card vcard"><video controls playsinline preload="none" ${img ? `poster="${esc(img)}"` : ""} src="${esc(src)}"></video><div class="vt"><b>${esc(x.t)}</b><span>${esc(mmss(x.dur))}${web ? ` · <a href="${esc(web)}" target="_blank" rel="noopener">ESPN</a>` : ""}</span></div></div>` : ""; }).join("")}</div><p class="note">Video from ESPN.</p>`;
 }
