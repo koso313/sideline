@@ -515,6 +515,48 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .champ img{width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
 .champ small{display:block;opacity:.85;font-size:12px}
 .champ b{font-family:var(--display);font-weight:800;font-size:22px}
+.ovrb{display:inline-grid;place-items:center;min-width:34px;padding:3px 5px 2px;border-radius:8px;font-family:var(--display);font-weight:800;font-size:17px;line-height:1.05;color:#07110B}
+.ovrb.big{min-width:44px;font-size:23px;padding:5px 6px 4px;border-radius:10px}
+.ovrb.t5,.o.t5,.ovrtag.t5{background:linear-gradient(160deg,#EFD983,#C9A23A)} .ovrb.t4,.o.t4,.ovrtag.t4{background:#3FBF6E} .ovrb.t3,.o.t3,.ovrtag.t3{background:#9BD35A} .ovrb.t2,.o.t2,.ovrtag.t2{background:#E8C547} .ovrb.t1,.o.t1,.ovrtag.t1{background:#EE9A42} .ovrb.t0,.o.t0,.ovrtag.t0{background:#E5544B}
+:root{--t5:#9A7616;--t4:#16834A;--t3:#4D8A1E;--t2:#8F7300;--t1:#B25F0C;--t0:#B4232B}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--t5:#E3C463;--t4:#4CCB79;--t3:#A6DA66;--t2:#E8C547;--t1:#EE9A42;--t0:#FF6B6B}}
+:root[data-theme="dark"]{--t5:#E3C463;--t4:#4CCB79;--t3:#A6DA66;--t2:#E8C547;--t1:#EE9A42;--t0:#FF6B6B}
+.rsub.t5,b.t5,.v.t5,.cv.t5{color:var(--t5)} .rsub.t4,b.t4,.v.t4,.cv.t4{color:var(--t4)} .rsub.t3,b.t3,.v.t3,.cv.t3{color:var(--t3)} .rsub.t2,b.t2,.v.t2,.cv.t2{color:var(--t2)} .rsub.t1,b.t1,.v.t1,.cv.t1{color:var(--t1)} .rsub.t0,b.t0,.v.t0,.cv.t0{color:var(--t0)}
+.ubar i.t5,.rcmp .bar i.t5{background:#D9B54E} .ubar i.t4,.rcmp .bar i.t4{background:#3FBF6E} .ubar i.t3,.rcmp .bar i.t3{background:#9BD35A} .ubar i.t2,.rcmp .bar i.t2{background:#E8C547} .ubar i.t1,.rcmp .bar i.t1{background:#EE9A42} .ubar i.t0,.rcmp .bar i.t0{background:#E5544B}
+.rhdr,.rrow{display:grid;grid-template-columns:22px 26px 28px minmax(0,1fr) 30px 30px 30px 48px;gap:6px;align-items:center}
+.rhdr{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding:0 4px 6px} .rhdr span{text-align:center} .rhdr .l{text-align:left}
+.rrow{width:100%;text-align:left;padding:7px 4px;border-top:1px solid var(--line)}
+.rrow.mine{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 16%,transparent),transparent);border-radius:8px}
+.rrow .sn{font-family:var(--display);font-weight:700;font-size:17px;color:var(--muted);text-align:center} .rrow img{width:26px;height:26px;object-fit:contain}
+.rrow .txt{min-width:0} .rrow .txt b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .rrow .txt span{font-size:12px;color:var(--muted)} .injn{font-style:normal;color:var(--t1)}
+.rsub{font-family:var(--display);font-weight:700;font-size:16px;text-align:center}
+.rrules summary{list-style:none;cursor:pointer} .rrules summary::-webkit-details-marker{display:none} .rrules summary h3::after{content:" ›";color:var(--faint)} .rrules[open] summary h3::after{content:" ⌄"}
+.rrules p{font-size:13.5px;color:var(--muted);line-height:1.5} .rrules p b{color:var(--ink)}
+.wt2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0} .wt2 div{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:10px 12px} .wt2 b{font-family:var(--display);font-weight:800;font-size:24px;color:var(--accent)} .wt2 span{display:block;font-weight:700} .wt2 small{display:block;font-size:12px;color:var(--muted);line-height:1.35;margin-top:2px}
+.tiers{display:grid;gap:6px;margin:6px 0 4px} .tier{display:flex;gap:10px;align-items:center} .tier b{font-size:13.5px} .tier small{display:block;font-size:12px;color:var(--muted)}
+.ovrtag{display:inline-block;margin-top:3px;padding:2px 8px 1px;border-radius:7px;font-family:var(--display);font-weight:800;font-size:16px;color:#07110B;box-shadow:0 1px 4px rgba(0,0,0,.3)} .ovrtag small{font-size:11px;font-weight:700;letter-spacing:.06em;opacity:.8}
+.tovr{display:flex;align-items:center;gap:8px;margin-top:8px;color:#fff;font-size:12px;font-weight:600;flex-wrap:wrap} .tovr>span{font-family:var(--display);font-weight:700;letter-spacing:.08em;opacity:.85;margin-left:-4px} .tovr i{font-style:normal;opacity:.85} .tovr i b{font-family:var(--display);font-size:16px;color:#fff}
+.rshield{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.rshield .o{width:92px;height:100px;border-radius:14px 14px 46px 46px/14px 14px 28px 28px;color:#06120A;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.rshield .o b{font-family:var(--display);font-weight:800;font-size:50px;line-height:.9} .rshield .o small{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em}
+.rshield .s,.rshield .rk2{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:6px 10px;text-align:center;min-width:58px}
+.rshield .s b,.rshield .rk2 b{display:block;font-family:var(--display);font-weight:800;font-size:26px;line-height:1} .rshield small{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted)} .rshield .o small{color:#06120A;opacity:.75} .rshield .rk2{margin-left:auto}
+.unit{display:grid;grid-template-columns:50px 1fr 30px;gap:8px;align-items:center;padding:5px 0;font-size:12.5px;font-weight:700;color:var(--muted)}
+.ubar{height:8px;border-radius:5px;background:var(--chip);overflow:hidden} .ubar i{display:block;height:100%;border-radius:5px}
+.unit b{font-family:var(--display);font-size:19px;text-align:right}
+.rtrend{width:100%;height:auto} .rtrend path{fill:none;stroke-width:2.5;stroke-linejoin:round} .rtrend .avg{stroke:var(--line);stroke-dasharray:4 4} .rtrend text{font-family:var(--display);font-weight:800;font-size:14px;fill:var(--ink)}
+.rax{display:flex;justify-content:space-between;font-size:11px;color:var(--faint)}
+.comp{display:grid;grid-template-columns:1fr 36px 40px;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)} .comp:first-of-type{border-top:0}
+.ct b{font-size:14px} .ct small{display:block;font-size:11.5px;color:var(--muted);line-height:1.3} .comp .w{font-size:12px;color:var(--muted);text-align:right} .cv{font-family:var(--display);font-weight:800;font-size:24px;text-align:right}
+.total{display:flex;justify-content:space-between;align-items:center;margin-top:4px;padding-top:10px;border-top:2px solid var(--line)} .total b{font-family:var(--display);font-size:17px;letter-spacing:.05em;text-transform:uppercase}
+.adj{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)} .adj em{font-style:normal;color:var(--muted);font-size:12px} .adj b{font-family:var(--display);font-size:16px;color:var(--t0)} .adj .plink{text-align:left}
+.rgh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-bottom:6px} .rgh button{display:flex;align-items:center;gap:8px} .rgh button:last-child{justify-content:flex-end} .rgh img{width:32px;height:32px;object-fit:contain} .rgh b{font-family:var(--display);font-size:18px} .rgh>span{font-family:var(--display);font-weight:700;letter-spacing:.1em;color:var(--muted);font-size:13px}
+.rcmp{display:grid;grid-template-columns:30px 1fr 54px 1fr 30px;gap:6px;align-items:center;padding:3px 0}
+.rcmp .v{font-family:var(--display);font-weight:700;font-size:17px;text-align:center;opacity:.8} .rcmp .v.best{opacity:1;font-weight:800}
+.rcmp .lab{text-align:center;font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--muted)}
+.rcmp .bar{height:7px;border-radius:4px;background:var(--chip);overflow:hidden;display:flex} .rcmp .bar.l{justify-content:flex-end} .rcmp .bar i{display:block;height:100%;border-radius:4px}
+.redge{display:flex;gap:10px;align-items:center;padding:6px 0;font-size:13.5px} .redge img{width:26px;height:26px;object-fit:contain} .redge small{display:block;color:var(--accent);font-weight:600;font-size:12px}
+.card h3 small{float:right;font-family:var(--body);font-weight:500;font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);margin-top:3px}
 .lvchip{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink)}
 .prow2{border-bottom:1px solid var(--line)}
 .prow2:last-child{border-bottom:0}
@@ -831,7 +873,7 @@ function showSheet(key, onNew) {
   if (!same) {
     const st = S.restoreKey === key && PAGESTATE[key];
     if (st) { S.teamTab = st.teamTab || S.teamTab; S.plTab = st.plTab || S.plTab; S.pendingTop = st.top; }
-    else if (onNew) onNew();
+    else if (onNew && !S.keepTabs) onNew();
     sh.scrollTop = 0;
   }
   sheetMode(sh); sh.hidden = false; sh.dataset.key = key; delete sh.dataset.game; sh.classList.remove("root");
@@ -918,12 +960,13 @@ function openGame(id) {
   const [g, w] = findGame(id); if (!g) { goBack(); return; }
   const sh = $("#sheet");
   const same = !sh.hidden && sh.dataset.key === "game-" + id, keepTop = same ? sh.scrollTop : 0;
-  if (!same) { const st = S.restoreKey === "game-" + id && PAGESTATE["game-" + id]; if (st) { S.gtab = st.gtab || "overview"; S.boxTeam = st.boxTeam ?? 1; S.pendingTop = st.top; } else { S.gtab = "overview"; S.boxTeam = 1; } }
+  if (!same) { const st = S.restoreKey === "game-" + id && PAGESTATE["game-" + id]; if (st) { S.gtab = st.gtab || "overview"; S.boxTeam = st.boxTeam ?? 1; S.pendingTop = st.top; } else if (!S.keepTabs) { S.gtab = "overview"; S.boxTeam = 1; } }
   sheetMode(sh); sh.hidden = false; sh.dataset.game = id; sh.dataset.key = "game-" + id;
   sh.classList.toggle("root", wide() && S.tab === "scores" && S.stack.length === 0);
   const sm = D.summaries[id];
   const live = g.state === "in", pre = g.state === "pre", post = g.state === "post";
   const A = g.away, H = g.home;
+  const RR = D.live ? ovrNow(() => { const s2 = $("#sheet"); if (!s2.hidden && s2.dataset.game === id) { const tp = s2.scrollTop; openGame(id); s2.scrollTop = tp; } }) : null;
   const status = live ? `<span class="st live">${esc(g.detail)}</span>` : pre ? `<div class="st">${esc(fmtTime(g.date))}</div><div class="sub">${esc(fmtDay(g.date))}</div>` : `<div class="st">${esc(g.detail)}</div>`;
   const sc = pre ? `<div class="score" style="font-size:30px">vs</div>` :
     `<div class="score num"><span class="${post && !A.winner ? "dim" : ""}">${esc(A.score)}</span><span class="${post && !H.winner ? "dim" : ""}">${esc(H.score)}</span></div>`;
@@ -940,9 +983,9 @@ function openGame(id) {
       <section class="hero" style="background:linear-gradient(110deg, ${deep(A.id)} 0%, ${deep(A.id)} 38%, ${deep(H.id)} 62%, ${deep(H.id)} 100%)">
         <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.42))"></div>
         <div class="in">
-          <button class="tm" data-act="team" data-id="${esc(A.id)}">${logo(A.id)}<b>${esc(A.name)}</b><small>${esc(A.record || "")}</small></button>
+          <button class="tm" data-act="team" data-id="${esc(A.id)}">${logo(A.id)}<b>${esc(A.name)}</b><small>${esc(A.record || "")}</small>${ovrHeroTag(A.id, RR)}</button>
           <div class="mid">${sc}${status}${live && g.down ? `<div class="sub">${esc(abbr(g.poss))} ball · ${esc(g.down)}</div>` : ""}</div>
-          <button class="tm" data-act="team" data-id="${esc(H.id)}">${logo(H.id)}<b>${esc(H.name)}</b><small>${esc(H.record || "")}</small></button>
+          <button class="tm" data-act="team" data-id="${esc(H.id)}">${logo(H.id)}<b>${esc(H.name)}</b><small>${esc(H.record || "")}</small>${ovrHeroTag(H.id, RR)}</button>
         </div>
         ${foot.length ? `<div class="foot">${foot.map(f => `<span>${f}</span>`).join("")}</div>` : ""}
       </section>
@@ -975,6 +1018,7 @@ function renderGameBody(g, sm) {
     if (g.state === "pre") h += bettingCard(g, sm);
     h += leadersBlock(g, sm);
     if (sm && sm.teamStats && sm.teamStats.length === 2 && g.state !== "pre") h += teamStatsBlock(g, sm);
+    h += gameRatingsCard(g);
     h += matchupCard(g);
     if (g.state !== "post") h += injuryCard(g, sm);
     if (sm && sm.last5 && sm.last5.length) {
@@ -1105,8 +1149,8 @@ function lazyTab(tab) {
 /* ---------- standings ---------- */
 function renderStandings() {
   if (lazyTab("standings")) { $("#subnav").innerHTML = ""; return; }
-  const pw = `<button class="chip" data-act="stview" data-id="power" aria-pressed="${S.stView === "power"}">Power rankings</button>`;
-  if (S.stView === "power") { $("#subnav").innerHTML = `<button class="chip" data-act="stview" data-id="div">Divisions</button>` + pw; return renderPower(); }
+  const pw = `<button class="chip" data-act="stview" data-id="power" aria-pressed="${S.stView === "power"}">Power rankings</button><button class="chip" data-act="stview" data-id="ratings" aria-pressed="${S.stView === "ratings"}">Ratings</button>`;
+  if (S.stView === "power" || S.stView === "ratings") { $("#subnav").innerHTML = `<button class="chip" data-act="stview" data-id="div">Divisions</button>` + pw; return S.stView === "power" ? renderPower() : renderRatings(); }
   $("#subnav").innerHTML = (wide() ? `<button class="chip" data-act="stview" data-id="div" aria-pressed="true">AFC · NFC</button>` : D.standings.map(c => `<button class="chip" data-conf="${esc(c.name)}" aria-pressed="${c.name === S.conf}">${esc(c.name)}</button>`).join("")) + pw;
   if (wide()) { $("#view").innerHTML = panes(...D.standings.map(confHTML)) ; return; }
   $("#view").innerHTML = confHTML(D.standings.find(c => c.name === S.conf) || D.standings[0]);
@@ -1168,6 +1212,7 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]"); if (!t || !D) return;
   const a = t.dataset.act, id = t.dataset.id;
   if (a === "team") location.hash = "#team-" + id;
+  else if (a === "rteam") { S.teamTabNext = { id, tab: "ratings", at: Date.now() }; location.hash = "#team-" + id; }
   else if (a === "player") location.hash = "#player-" + id;
   else if (a === "pickcmp") { const other = S.cmpFor; S.cmpFor = null; const pair = S.cmpSlot === "a" ? [id, other] : [other, id]; location.replace("#compare-" + pair.join("-")); }
   else if (a === "game") { const hh = "#game-" + id; if (location.hash === hh) route(); else location.hash = hh; }
@@ -1217,7 +1262,7 @@ document.addEventListener("input", e => { if (e.target.id === "q") { clearTimeou
 const topH = () => document.documentElement.style.setProperty("--top-h", Math.round($(".top").getBoundingClientRect().bottom) + "px");
 new ResizeObserver(topH).observe($(".top"));
 addEventListener("resize", topH);
-mqWide.addEventListener("change", () => { if (!D) return; if (wide()) closeSheet(); route(); });
+mqWide.addEventListener("change", () => { if (!D) return; S.keepTabs = true; try { if (wide()) closeSheet(); route(); } finally { S.keepTabs = false; } });   // fold/unfold keeps the open screen on its tab
 try { if (window.viewport && "onsegmentschange" in window.viewport) window.viewport.addEventListener("segmentschange", () => D && route()); } catch (e) {}
 window.addEventListener("hashchange", () => { S.hadNav = true; route(); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => D && route());
@@ -2048,13 +2093,13 @@ function renderFantasy() {
 S.teamTab = S.teamTab || "schedule";
 function openTeam(id) {
   const t = D.teams[id]; if (!t) { goBack(); return; }
-  const sh = showSheet("team-" + id, () => { S.teamTab = "schedule"; });
+  const sh = showSheet("team-" + id, () => { const n = S.teamTabNext; S.teamTab = n && n.id === id && Date.now() - n.at < 3000 ? n.tab : "schedule"; });
   const sched = peek("sched-" + id);
   const tm = sched && sched.team || {};
   const head = `<section class="thero" style="background:linear-gradient(120deg, ${deep(id)}, ${deep(id)} 60%, rgba(0,0,0,.6)), ${deep(id)}">
-      ${logo(id)}<div class="ti"><div class="tn2">${esc(t.full || tName(id))}</div><div class="ts">${esc(tm.recordSummary || "")}${tm.standingSummary ? " · " + esc(tm.standingSummary) : ""}</div></div>
+      ${logo(id)}<div class="ti"><div class="tn2">${esc(t.full || tName(id))}</div><div class="ts">${esc(tm.recordSummary || "")}${tm.standingSummary ? " · " + esc(tm.standingSummary) : ""}</div>${(() => { const R = ovrNow(() => { const s2 = $("#sheet"); if (!s2.hidden && s2.dataset.key === "team-" + id && !s2.querySelector(".tovr")) { const tp = s2.scrollTop; openTeam(id); s2.scrollTop = tp; } }), r = R && R.by[id]; return r ? `<button class="tovr" data-act="teamtab" data-id="ratings">${ovrB(r.ovr)}<span>OVR</span><i>OFF <b>${r.off}</b></i><i>DEF <b>${r.def}</b></i><i>ST <b>${r.st}</b></i></button>` : ""; })()}</div>
       <button class="star${isMine(id) ? " on" : ""}" data-act="mine" data-id="${esc(id)}" aria-pressed="${isMine(id)}" aria-label="${isMine(id) ? "Remove from" : "Add to"} My Teams">${STAR}</button></section>`;
-  const tabs = [["schedule", "Schedule"], ...(D.past ? [] : [["outlook", "Playoff path"]]), ["roster", "Roster"], ["injuries", "Injuries"], ["depth", "Depth chart"], ["tstats", "Stats"]];
+  const tabs = [["schedule", "Schedule"], ["ratings", "Ratings"], ...(D.past ? [] : [["outlook", "Playoff path"]]), ["roster", "Roster"], ["injuries", "Injuries"], ["depth", "Depth chart"], ["tstats", "Stats"]];
   sh.innerHTML = sheetBar(t.name || abbr(id), [id]) + `<div class="wrap">${head}<div class="seg scroll">${tabs.map(([k, l]) => `<button data-act="teamtab" data-id="${k}" aria-pressed="${S.teamTab === k}">${l}</button>`).join("")}</div><div id="tbody"></div></div>`;
   renderTeamBody(id);
 }
@@ -2070,6 +2115,7 @@ function renderTeamBody(id) {
   else if (S.teamTab === "injuries") { if (need("roster-" + id, () => teamRoster(id))) return; el.innerHTML = injuriesHTML(peek("roster-" + id)); }
   else if (S.teamTab === "depth") { if (need("roster-" + id, () => teamRoster(id))) return; if (need("depth-" + id, () => teamDepth(id))) return; el.innerHTML = depthHTML(peek("depth-" + id), peek("roster-" + id)); }
   else if (S.teamTab === "outlook") el.innerHTML = outlookHTML(id);
+  else if (S.teamTab === "ratings") el.innerHTML = ratingsTabHTML(id);
   else { if (need("byteam", ensureByTeam)) return; el.innerHTML = teamStatsHTML(id, peek("byteam")); }
 }
 const STAR = `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="currentColor"/></svg>`;
@@ -2561,7 +2607,7 @@ async function loadFPI() {
     const d = await getJSON(`https://site.api.espn.com/apis/fitt/v3/sports/football/nfl/powerindex?season=${D.season}`);
     const names = ((d.categories || [])[0] || {}).names || [];
     const ix = n => names.indexOf(n), out = {};
-    for (const t of d.teams || []) { const c = (t.categories || []).find(x => x.name === "fpi") || {}; const v = c.values || []; out[t.team.id] = { fpi: v[ix("fpi")], off: v[ix("epaoffense")], def: v[ix("epadefense")], sor: v[ix("accomplishmentrank")], rank: v[ix("fpirank")] }; }
+    for (const t of d.teams || []) { const c = (t.categories || []).find(x => x.name === "fpi") || {}; const v = c.values || []; out[t.team.id] = { fpi: v[ix("fpi")], off: v[ix("epaoffense")], def: v[ix("epadefense")], st: v[ix("epaspecialteams")], sor: v[ix("accomplishmentrank")], rank: v[ix("fpirank")] }; }
     return out;
   });
 }
@@ -2651,6 +2697,207 @@ function renderPower() {
       ${bumpChart(P, focus)}<div class="bleg">${focus.map(id => `<span><i style="background:${tcolor(id)}"></i>${esc(tName(id))}</span>`).join("")}</div></div>` +
     panes(`<div class="card plist">${ids.slice(0, half).map(row).join("")}</div>`, `<div class="card plist">${ids.slice(half).map(row).join("")}</div>`) +
     `<p class="note">Tap a team to see how each source ranks it. OFF and DEF are opponent-adjusted points scored and allowed.</p>`;
+}
+
+
+/* =====================================================================
+   TEAM RATINGS: a Madden-style OVR from 62 to 99, rebuilt from data every week.
+   One scale for everything: 77 is league average, each standard deviation is 7.5.
+   OVR = 35% results + 30% units + 20% roster + 15% form, then injuries, the record
+   cap, the 99 rule and the weekly ±4 limit (injuries skip the limit).
+   ===================================================================== */
+const RSCALE = z => Math.round(Math.max(62, Math.min(99, 77 + 7.5 * z)));
+const tierOf = v => v >= 90 ? "t5" : v >= 85 ? "t4" : v >= 80 ? "t3" : v >= 75 ? "t2" : v >= 70 ? "t1" : "t0";
+const ovrB = (v, cls = "") => v == null ? "" : `<span class="ovrb ${tierOf(v)} ${cls}">${v}</span>`;
+const UNITS = ["QB", "RB", "WR/TE", "OL", "DL", "LB", "DB", "K/P"];
+const OVR_TIERS = [[90, "Elite", "A true favorite. 99 needs the No. 1 results score plus a top-3 offense and defense."], [85, "Contender", "Should win a playoff game."], [80, "Playoff team", "In the hunt."], [75, "Average", "League middle."], [70, "Below average", "Clear holes in at least one unit."], [62, "Rebuilding", "The floor is 62."]];
+const unitOfDef = pos => /^(DE|DT|NT|DL|EDGE)$/.test(pos) ? "DL" : /LB$/.test(pos) ? "LB" : "DB";
+// starters (from season usage) so an injury only counts when it hits a starter; weights are in OVR points
+async function loadPlayerFeed() {
+  return cached("pfeed", 60 * 60e3, async () => {
+    // ESPN only fills in the category asked for, so ask for each one (sorted by usage, so the starters are always included)
+    const Q = [["offense:passing", "passing.passingAttempts", 100], ["offense:rushing", "rushing.rushingAttempts", 200], ["offense:receiving", "receiving.receptions", 400], ["defense:defensive", "defensive.totalTackles", 600], ["specialTeams:kicking", "kicking.fieldGoalAttempts", 40]];
+    const pages = await Promise.all(Q.map(([c, so, n]) => getJSON(`${WAPI}/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=false&page=1&limit=${n}&category=${encodeURIComponent(c)}&sort=${encodeURIComponent(so + ":desc")}&season=${D.season}&seasontype=2`).catch(() => ({}))));
+    const ath = {};
+    for (const d of pages) {
+      const cats = {}; for (const c of d.categories || []) cats[c.name] = c.names || [];
+      for (const a of d.athletes || []) {
+        const at = a.athlete || {}, tid = String(at.teamId || ""); if (!tid) continue;
+        const o = ath[at.id] = ath[at.id] || { id: String(at.id), tid, name: at.shortName || at.displayName, pos: String((at.position || {}).abbreviation || "").toUpperCase(), s: {} };
+        for (const c of a.categories || []) (cats[c.name] || []).forEach((nm, i) => { const v = parseFloat(String((c.totals || [])[i] ?? "").replace(/,/g, "")); if (!isNaN(v)) o.s[c.name + "." + nm] = Math.max(v, o.s[c.name + "." + nm] || 0); });
+      }
+    }
+    const by = {}; for (const o of Object.values(ath)) (by[o.tid] = by[o.tid] || []).push(o);
+    const out = {};
+    for (const [tid, ps] of Object.entries(by)) {
+      const top = (re, key, n) => ps.filter(p => re.test(p.pos) && (p.s[key] || 0) > 0).sort((a, b) => b.s[key] - a.s[key]).slice(0, n);
+      const roles = {};
+      const add = (p, role, w, unit) => { if (!p) return; const r = roles[p.id] = roles[p.id] || { id: p.id, name: p.name, pos: p.pos, gp: p.s["general.gamesPlayed"] || 0, w: 0, roles: [], unit }; r.w += w; r.roles.push(role); };
+      add(top(/^QB$/, "passing.passingAttempts", 1)[0], "Starting QB", 4, "QB");
+      add(top(/^(RB|FB|HB)$/, "rushing.rushingAttempts", 1)[0], "Lead back", 1, "RB");
+      top(/^(WR|TE)$/, "receiving.receivingTargets", 3).forEach((p, i) => add(p, i ? "No. " + (i + 1) + " target" : "Top target", i ? .75 : 1.5, "WR/TE"));
+      top(/^(DE|DT|NT|DL|EDGE|LB|OLB|ILB|MLB|CB|S|FS|SS|DB)$/, "defensive.totalTackles", 7).forEach(p => add(p, "Defensive starter", .5, unitOfDef(p.pos)));
+      const sk = top(/^(DE|DT|NT|DL|EDGE|LB|OLB)$/, "defensive.sacks", 1)[0]; add(sk, "Sack leader", .75, sk ? unitOfDef(sk.pos) : "DL");
+      add(top(/^(CB|S|FS|SS|DB)$/, "defensive.passesDefended", 1)[0], "Top cover man", .5, "DB");
+      add(top(/^(K|PK)$/, "kicking.fieldGoalAttempts", 1)[0], "Kicker", .5, "K/P");
+      out[tid] = Object.values(roles);
+    }
+    return out;
+  });
+}
+const loadInjuries = () => cached("inj", 15 * 60e3, async () => {
+  const d = await getJSON(`${API}/injuries`), out = {};
+  for (const t of d.injuries || []) for (const e of t.injuries || []) {
+    const a = e.athlete || {}, m = JSON.stringify(a.links || []).match(/\/id\/(\d+)/); if (!m) continue;
+    out[m[1]] = { status: e.status || "", tid: String((a.team || {}).id || ""), what: ((e.details || {}).type) || "" };
+  }
+  return out;
+});
+const injSev = st => /out|reserve|doubtful|suspen|pup|non-football/i.test(st) ? 1 : /question/i.test(st) ? .25 : 0;
+let RLOAD = {}, RMEMO = {};
+function ovrNow(onReady) {
+  if (!D.live) return null;
+  const stale = RLOAD.at && Date.now() - RLOAD.at > 30 * 60e3;
+  if (RLOAD.key !== D.season || stale) {
+    const was = RLOAD.key === D.season && RLOAD.done;
+    RLOAD = { key: D.season, done: was, at: Date.now() };
+    RLOAD.p = Promise.all([ensureSeason(), loadFPI().catch(() => null), ensureByTeam().catch(() => null), loadPlayerFeed().catch(() => null), D.past ? null : loadInjuries().catch(() => null)]).then(() => { RLOAD.done = true; RMEMO = {}; });
+    if (was && onReady) RLOAD.p.then(onReady).catch(() => {});
+  }
+  if (!RLOAD.done) { if (onReady) RLOAD.p.then(onReady).catch(() => {}); return null; }
+  return computeOVR();
+}
+function computeOVR() {
+  const games = seasonGames(), ids = Object.keys(D.teams).filter(id => D.teams[id]);
+  const done = games.filter(g => g.state === "post");
+  const lastWk = Math.max(0, ...done.map(g => g.wk)); if (!lastWk) return null;
+  const fpi = peek("fpi") || null, bt = peek("byteam") || null, pf = peek("pfeed") || null, inj = D.past ? null : (peek("inj") || null);
+  const key = [D.season, done.length, !!fpi, !!bt, !!pf, !!inj].join("|");
+  if (RMEMO.key === key) return RMEMO.val;
+  const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+  const zN = f => { const raw = ids.map(f), ok = raw.filter(v => v != null && isFinite(v)); const m = mean(ok), sd = Math.sqrt(mean(ok.map(v => (v - m) ** 2))) || 1; const o = {}; ids.forEach((id, i) => o[id] = raw[i] != null && isFinite(raw[i]) ? (raw[i] - m) / sd : 0); return o; };
+  const blend = parts => { const live = parts.filter(p => p[1]); const tw = live.reduce((s, p) => s + p[0], 0) || 1; return zN(id => live.reduce((s, [w, z]) => s + w * z[id], 0) / tw); };
+  const val = (id, side, k) => { const x = bt && bt[id] && bt[id][side] && bt[id][side][k]; const n = x ? parseFloat(String(x.v).replace(/,/g, "")) : NaN; return isNaN(n) ? null : n; };
+  const per = (a, b) => a == null || !b ? null : a / b;
+  const M = powerModel(games, lastWk);
+  const gpOf = id => val(id, "own", "general.gamesPlayed") || M[id].gp || 1;
+  const F = k => fpi ? zN(id => fpi[id] ? +fpi[id][k] : null) : null;
+  const fOff = F("off"), fDef = F("def"), fSt = F("st");
+  // units: each is the average of a few team stats, all oriented so higher is better
+  const U = {
+    QB: [id => val(id, "own", "passing.QBRating"), id => val(id, "own", "passing.netYardsPerPassAttempt"), id => { const i = val(id, "own", "passing.interceptions"), a = val(id, "own", "passing.passingAttempts"); return a ? -i / a : null; }],
+    RB: [id => val(id, "own", "rushing.yardsPerRushAttempt"), id => val(id, "own", "rushing.rushingYardsPerGame"), id => per(val(id, "own", "rushing.rushingTouchdowns"), gpOf(id))],
+    "WR/TE": [id => val(id, "own", "receiving.yardsPerReception"), id => val(id, "own", "receiving.receivingYardsPerGame"), id => per(val(id, "own", "receiving.receivingTouchdowns"), gpOf(id))],
+    OL: [id => { const s = val(id, "own", "passing.sacks"), a = val(id, "own", "passing.passingAttempts"); return a ? -s / (a + s) : null; }, id => val(id, "own", "rushing.yardsPerRushAttempt")],
+    DL: [id => { const s = val(id, "opp", "passing.sacks"), a = val(id, "opp", "passing.passingAttempts"); return a ? s / (a + s) : null; }, id => { const v = val(id, "opp", "rushing.yardsPerRushAttempt"); return v == null ? null : -v; }],
+    LB: [id => { const v = val(id, "opp", "rushing.rushingYardsPerGame"); return v == null ? null : -v; }, id => { const v = val(id, "opp", "miscellaneous.thirdDownConvPct"); return v == null ? null : -v; }, id => per(val(id, "own", "miscellaneous.totalTakeaways"), gpOf(id))],
+    DB: [id => { const v = val(id, "opp", "passing.netYardsPerPassAttempt"); return v == null ? null : -v; }, id => { const v = val(id, "opp", "passing.QBRating"); return v == null ? null : -v; }, id => per(val(id, "own", "defensiveinterceptions.interceptions"), gpOf(id))],
+    "K/P": [id => val(id, "own", "kicking.fieldGoalPct"), id => val(id, "own", "punting.netAvgPuntYards")]
+  };
+  const uz = {};
+  for (const u of UNITS) {
+    if (bt) { const zs2 = U[u].map(f => zN(f)); uz[u] = zN(id => mean(zs2.map(z => z[id]))); }
+    else uz[u] = zN(id => /QB|RB|WR|OL/.test(u) ? M[id].off : u === "K/P" ? (fpi && fpi[id] ? +fpi[id].st : 0) : M[id].def);
+  }
+  if (fSt) uz["K/P"] = blend([[.6, fSt], [.4, uz["K/P"]]]);
+  // injuries to starters, scaled by how much of the season the player has played (long absences are already in the stats)
+  const injury = {};
+  for (const id of ids) {
+    const list = [], unitPen = {}; let pts = 0;
+    for (const p of (pf && pf[id]) || []) {
+      const i = inj && inj[p.id]; if (!i) continue; const sev = injSev(i.status); if (!sev) continue;
+      const share = Math.min(1, (p.gp || 0) / gpOf(id)); const hit = p.w * sev * share; if (hit < .05) continue;
+      pts += hit; unitPen[p.unit] = (unitPen[p.unit] || 0) + hit * 2.5;
+      list.push({ id: p.id, name: p.name, pos: p.pos, role: p.roles.join(", "), status: i.status, what: i.what, pts: hit });
+    }
+    injury[id] = { pts: Math.min(8, pts), list: list.sort((a, b) => b.pts - a.pts), unitPen };
+  }
+  const offUnits = zN(id => (1.5 * uz.QB[id] + uz.RB[id] + uz["WR/TE"][id] + uz.OL[id]) / 4.5), defUnits = zN(id => (uz.DL[id] + uz.LB[id] + uz.DB[id]) / 3);
+  const zOff = blend([[.5, zN(id => M[id].off)], [.3, fOff], [.2, offUnits]]), zDef = blend([[.5, zN(id => M[id].def)], [.3, fDef], [.2, defUnits]]), zSt = uz["K/P"];
+  const sorZ = fpi ? zN(id => fpi[id] && fpi[id].sor ? -fpi[id].sor : null) : null;
+  const cR = blend([[.5, zN(id => M[id].srs)], [.25, zN(id => M[id].pct)], [.25, sorZ]]);
+  const cU = blend([[.45, zOff], [.45, zDef], [.1, zSt]]);
+  const cRo = zN(id => (2 * uz.QB[id] + UNITS.slice(1).reduce((s, u) => s + uz[u][id], 0)) / 9);
+  const cF = zN(id => M[id].form);
+  const comp = blend([[.35, cR], [.30, cU], [.20, cRo], [.15, cF]]);
+  // week-by-week history from results only (team stats aren't available per week), shrunk early in the season
+  const hist = {}; ids.forEach(id => hist[id] = []);
+  const capRec = (v, m) => m.pct < .4 ? Math.min(79, v) : m.w < m.l ? Math.min(84, v) : v;
+  for (let w = 1; w < lastWk; w++) {
+    const Mw = powerModel(games, w);
+    const c = blend([[.35, blend([[.6, zN(id => Mw[id].srs)], [.4, zN(id => Mw[id].pct)]])], [.5, blend([[.5, zN(id => Mw[id].off)], [.5, zN(id => Mw[id].def)]])], [.15, zN(id => Mw[id].form)]]);
+    for (const id of ids) { const prev = hist[id][hist[id].length - 1]; let v = capRec(RSCALE(c[id] * Math.min(1, Mw[id].gp / 4)), Mw[id]); if (prev != null) v = Math.max(prev - 4, Math.min(prev + 4, v)); hist[id].push(v); }
+  }
+  const rRank = rankBy(ids, cR), oRank = rankBy(ids, zOff), dRank = rankBy(ids, zDef);
+  const by = {};
+  for (const id of ids) {
+    const prev = hist[id][hist[id].length - 1], formula = RSCALE(comp[id]);
+    const limited = prev != null ? Math.max(prev - 4, Math.min(prev + 4, formula)) : formula;
+    let ovr = Math.round(limited - injury[id].pts); const notes = [];
+    if (limited !== formula) notes.push(["Weekly limit (±4)", `Formula says ${formula}, held to ${limited}`]);
+    if (M[id].pct < .4 && ovr > 79) { ovr = 79; notes.push(["Record cap (under .400 → max 79)", "Applied"]); }
+    else if (M[id].w < M[id].l && ovr > 84) { ovr = 84; notes.push(["Record cap (losing record → max 84)", "Applied"]); }
+    if (ovr >= 99 && !(rRank[id] === 1 && oRank[id] <= 3 && dRank[id] <= 3)) { ovr = 98; notes.push(["99 rule", "Held to 98"]); }
+    ovr = Math.max(62, Math.min(99, ovr));
+    const units = {}; for (const u of UNITS) units[u] = Math.max(55, Math.min(99, Math.round(RSCALE(uz[u][id]) - (injury[id].unitPen[u] || 0))));
+    by[id] = { ovr, formula, off: RSCALE(zOff[id]), def: RSCALE(zDef[id]), st: RSCALE(zSt[id]), units, inj: injury[id], notes,
+      comp: { results: RSCALE(cR[id]), units: RSCALE(cU[id]), roster: RSCALE(cRo[id]), form: RSCALE(cF[id]) }, hist: [...hist[id], ovr], rec: M[id], score: comp[id] };
+  }
+  const order = [...ids].sort((a, b) => by[b].ovr - by[a].ovr || by[b].score - by[a].score);
+  order.forEach((id, i) => by[id].rank = i + 1);
+  if (lastWk > 1) { const po = [...ids].sort((a, b) => by[b].hist[lastWk - 2] - by[a].hist[lastWk - 2] || by[b].score - by[a].score); po.forEach((id, i) => by[id].prevRank = i + 1); }
+  const val2 = { by, order, lastWk, partial: !bt || !fpi };
+  RMEMO = { key, val: val2 };
+  return val2;
+}
+function renderRatings() {
+  if (!D.live) { $("#view").innerHTML = liveOnly("Team ratings"); return; }
+  const R = ovrNow(() => { if ($("#view").dataset.tab === "standings" && S.stView === "ratings") rerender(); });
+  if (!R) { $("#view").innerHTML = spinner("Building team ratings…"); return; }
+  const row = id => { const r = R.by[id], mv = r.prevRank ? r.prevRank - r.rank : 0;
+    return `<button class="rrow${isMine(id) ? " mine" : ""}" data-act="rteam" data-id="${esc(id)}"><span class="sn">${r.rank}</span><span class="mv2 ${mv > 0 ? "up" : mv < 0 ? "dn" : ""}">${mv > 0 ? "▲" + mv : mv < 0 ? "▼" + -mv : "–"}</span>${logo(id)}<div class="txt"><b>${esc(tName(id))}</b><span>${recStr(r.rec)}${r.inj.pts >= 1 ? ` · <em class="injn">${r.inj.list.length} injured</em>` : ""}</span></div><span class="rsub ${tierOf(r.off)}">${r.off}</span><span class="rsub ${tierOf(r.def)}">${r.def}</span><span class="rsub ${tierOf(r.st)}">${r.st}</span>${ovrB(r.ovr, "big")}</button>`; };
+  const head = `<div class="rhdr"><span>#</span><span></span><span></span><span class="l">Team</span><span>Off</span><span>Def</span><span>ST</span><span>OVR</span></div>`;
+  const half = Math.ceil(R.order.length / 2);
+  $("#view").innerHTML = `<div class="card"><h3>Team ratings · after Week ${R.lastWk}</h3><p class="pmeta">Madden-style overall ratings from 62 to 99, rebuilt after every game from results, offense and defense efficiency, roster and injuries, and recent form. Tap a team for its breakdown.</p></div>` +
+    panes(`<div class="card rlist">${head}${R.order.slice(0, half).map(row).join("")}</div>`, `<div class="card rlist">${head}${R.order.slice(half).map(row).join("")}</div>`) + ovrRulesHTML();
+}
+function ovrRulesHTML() {
+  return `<details class="card rrules"><summary><h3>How ratings work</h3></summary>
+    <div class="wt2"><div><b>35%</b><span>Results</span><small>Opponent-adjusted point margin, record and ESPN's strength of record.</small></div><div><b>30%</b><span>Units</span><small>Offense and defense (opponent-adjusted points and ESPN's EPA per play) plus special teams.</small></div><div><b>20%</b><span>Roster</span><small>Position-unit grades from team stats, with the quarterback counted double.</small></div><div><b>15%</b><span>Form</span><small>Opponent-adjusted margin over the last four games.</small></div></div>
+    <p><b>One scale.</b> Every rating is league-relative: 77 is exactly average and each standard deviation is worth 7.5 points, from a floor of 62 to 99.</p>
+    <p><b>Injuries.</b> Starters (found from season usage) who are out, doubtful or on IR cost points, weighted by role: starting QB 4, top target 1.5, lead back 1, sack leader 0.75, other targets 0.75, defensive starters and kicker 0.5. Questionable counts a quarter. A player who has missed much of the season counts less, because his absence is already in the stats. Linemen aren't counted because ESPN has no per-lineman stats.</p>
+    <p><b>Record caps.</b> A losing record caps OVR at 84, and a win rate under .400 caps it at 79. <b>99 rule.</b> A 99 needs the No. 1 results score plus a top-3 offense and defense. <b>Weekly limit.</b> OVR moves at most ±4 a week; injuries apply right away.</p>
+    <div class="tiers">${OVR_TIERS.map(([v, n, d], i) => `<div class="tier">${ovrB(v)}<div><b>${v}${i ? "–" + (OVR_TIERS[i - 1][0] - 1) : "–99"} · ${n}</b><small>${d}</small></div></div>`).join("")}</div>
+    <p class="pmeta">All inputs are ESPN data the app already loads. Nothing comes from EA or Madden.</p></details>`;
+}
+function ovrHeroTag(id, R) { const r = R && R.by[id]; return r ? `<span class="ovrtag ${tierOf(r.ovr)}">${r.ovr} <small>OVR</small></span>` : ""; }
+function ratingsTabHTML(id) {
+  const R = ovrNow(() => { const sh = $("#sheet"); if (!sh.hidden && sh.dataset.key === "team-" + id) { const t = sh.scrollTop; openTeam(id); sh.scrollTop = t; } });
+  if (!R) return spinner("Building team ratings…");
+  const r = R.by[id]; if (!r) return `<p class="empty">No rating yet.</p>`;
+  const shield = `<div class="rshield" style="--pc:${deep(id)}"><div class="o ${tierOf(r.ovr)}"><b>${r.ovr}</b><small>OVR</small></div>${[["OFF", r.off], ["DEF", r.def], ["ST", r.st]].map(([l, v]) => `<div class="s"><b class="${tierOf(v)}">${v}</b><small>${l}</small></div>`).join("")}<div class="rk2"><b>No. ${r.rank}</b><small>of 32</small></div></div>`;
+  const units = `<div class="card"><h3>Unit ratings<small>Injury-adjusted</small></h3>${UNITS.map(u => `<div class="unit"><span>${u}</span><div class="ubar"><i class="${tierOf(r.units[u])}" style="width:${Math.max(4, (r.units[u] - 50) * 2)}%"></i></div><b class="${tierOf(r.units[u])}">${r.units[u]}</b></div>`).join("")}</div>`;
+  const h = r.hist, W = 320, H = 96, lo = Math.min(70, ...h) - 2, hi = Math.max(88, ...h) + 2;
+  const x = i => 10 + i * (W - 20) / Math.max(1, h.length - 1), y = v => H - 12 - (v - lo) / (hi - lo) * (H - 22);
+  const chart = h.length > 1 ? `<div class="card"><h3>OVR by week<small>Moves at most ±4 a week</small></h3><svg viewBox="0 0 ${W} ${H}" class="rtrend" role="img" aria-label="OVR by week, now ${r.ovr}"><line x1="0" x2="${W}" y1="${y(77)}" y2="${y(77)}" class="avg"/><path d="M${h.map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join("L")}" style="stroke:${tcolor(id)}"/>${h.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${i === h.length - 1 ? 4 : 2.4}" style="fill:${tcolor(id)}"/>`).join("")}<text x="${x(h.length - 1) - 4}" y="${y(r.ovr) - 8}" text-anchor="end">${r.ovr}</text></svg><div class="rax"><span>Wk 1</span><span>average 77</span><span>Wk ${h.length}</span></div></div>` : "";
+  const comps = [["Results", "Adjusted point margin, record, strength of record", r.comp.results, 35], ["Units", "Offense, defense and special teams", r.comp.units, 30], ["Roster", "Position-unit grades, QB counted double", r.comp.roster, 20], ["Form", "Last four games", r.comp.form, 15]];
+  const notes = [...r.notes]; if (!r.notes.length) notes.push(["Caps and limits", "None applied"]);
+  const inj = r.inj.list.length ? r.inj.list.map(p => `<div class="adj">${pbtn(p.id, `<span>${esc(p.name)} <em>${esc(p.pos)} · ${esc(p.role)} · ${esc(p.status)}${p.what ? " (" + esc(p.what) + ")" : ""}</em></span>`)}<b>−${p.pts.toFixed(1)}</b></div>`).join("") : `<div class="adj"><span>No injured starters</span><b>0</b></div>`;
+  const built = `<div class="card"><h3>How ${r.ovr} is built</h3>${comps.map(([n, d, v, w]) => `<div class="comp"><div class="ct"><b>${n}</b><small>${d}</small></div><span class="w">${w}%</span><b class="cv ${tierOf(v)}">${v}</b></div>`).join("")}
+    <div class="total"><b>Formula score</b>${ovrB(r.formula)}</div><div class="qh" style="margin-top:10px">Injured starters · −${r.inj.pts.toFixed(1)}</div>${inj}<div class="qh" style="margin-top:10px">Caps and limits</div>${notes.map(([a, b]) => `<div class="adj"><span>${esc(a)}</span><em>${esc(b)}</em></div>`).join("")}</div>`;
+  return `<div class="card">${shield}</div>` + panes(units + chart, built) + ovrRulesHTML();
+}
+function gameRatingsCard(g) {
+  const A = g.away.id, H = g.home.id;
+  const R = ovrNow();
+  if (!R) return D.live ? `<div class="card"><h3>Team ratings</h3><p class="loading">Building ratings…</p></div>` : "";
+  const a = R.by[A], h = R.by[H]; if (!a || !h) return "";
+  const row = (label, va, vh) => `<div class="rcmp"><span class="v ${tierOf(va)}${va > vh ? " best" : ""}">${va}</span><div class="bar l"><i class="${tierOf(va)}" style="width:${Math.max(4, (va - 50) * 2)}%"></i></div><span class="lab">${label}</span><div class="bar"><i class="${tierOf(vh)}" style="width:${Math.max(4, (vh - 50) * 2)}%"></i></div><span class="v ${tierOf(vh)}${vh > va ? " best" : ""}">${vh}</span></div>`;
+  const edge = (o, d) => { const diff = R.by[o].off - R.by[d].def; return `<div class="redge">${logo(o)}<span><b>${esc(abbr(o))} offense ${R.by[o].off}</b> vs <b>${esc(abbr(d))} defense ${R.by[d].def}</b><small>${Math.abs(diff) < 3 ? "Even matchup" : "Edge: " + esc(abbr(diff > 0 ? o : d)) + (diff > 0 ? " offense" : " defense") + " by " + Math.abs(diff)}</small></span></div>`; };
+  return `<div class="card rgame"><h3>Team ratings<small>No. ${a.rank} vs No. ${h.rank}</small></h3>
+    <div class="rgh"><button data-act="rteam" data-id="${esc(A)}">${logo(A)}<b>${esc(abbr(A))}</b>${ovrB(a.ovr, "big")}</button><span>OVR</span><button data-act="rteam" data-id="${esc(H)}">${ovrB(h.ovr, "big")}<b>${esc(abbr(H))}</b>${logo(H)}</button></div>
+    ${row("OFF", a.off, h.off)}${row("DEF", a.def, h.def)}${row("ST", a.st, h.st)}<div class="qh" style="margin-top:8px">Units</div>${UNITS.map(u => row(u, a.units[u], h.units[u])).join("")}
+    <div class="qh" style="margin-top:8px">Key matchups</div>${edge(A, H)}${edge(H, A)}${[[A, a], [H, h]].filter(([, r]) => r.inj.pts >= 1).map(([id, r]) => `<p class="pmeta">${esc(abbr(id))} rating includes −${r.inj.pts.toFixed(1)} for injured starters (${r.inj.list.slice(0, 3).map(p => esc(p.name)).join(", ")}).</p>`).join("")}</div>`;
 }
 
 
@@ -2804,7 +3051,7 @@ function openCompare(a, b) {
 }
 
 /* read-only hook for automated checks */
-window.__sideline = { pages: () => PAGESTATE, playoffPicture: (...a) => playoffPicture(...a), actualWinner, seasonGames: () => seasonGames(), abbr: id => abbr(id), get D() { return D; } };
+window.__sideline = { ovr: () => computeOVR(), pages: () => PAGESTATE, playoffPicture: (...a) => playoffPicture(...a), actualWinner, seasonGames: () => seasonGames(), abbr: id => abbr(id), get D() { return D; } };
 let searchTimer = null;
 function openSearch() {
   const sh = showSheet("search");
