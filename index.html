@@ -561,7 +561,7 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .rcmp .lab{text-align:center;font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--muted)}
 .rcmp .bar{height:7px;border-radius:4px;background:var(--chip);overflow:hidden;display:flex} .rcmp .bar.l{justify-content:flex-end} .rcmp .bar i{display:block;height:100%;border-radius:4px}
 .redge{display:flex;gap:10px;align-items:center;padding:6px 0;font-size:13.5px} .redge img{width:26px;height:26px;object-fit:contain} .redge small{display:block;color:var(--accent);font-weight:600;font-size:12px}
-.card h3 small{float:right;font-family:var(--body);font-weight:500;font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);margin-top:3px}
+.card h3{display:flow-root} .card h3 small{float:right;font-family:var(--body);font-weight:500;font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);margin-top:3px}
 #ptr{position:fixed;left:50%;top:calc(var(--top-h,96px) - 30px);z-index:70;width:36px;height:36px;margin-top:0;border-radius:50%;background:var(--surface);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.25);display:grid;place-items:center;opacity:0;transform:translate(-50%,0);transition:opacity .15s;pointer-events:none;color:var(--muted);font-weight:800}
 #ptr.ready{color:var(--accent)} #ptr.ready i{transform:rotate(180deg)} #ptr i{font-style:normal;transition:transform .15s;display:block}
 #ptr.spin{opacity:1!important;transition:transform .2s} #ptr.spin i{opacity:0} #ptr.spin::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--accent);border-top-color:transparent;animation:ptrspin .7s linear infinite}
@@ -586,6 +586,13 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .rodds.rh{border-top:0;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);padding-bottom:2px}
 .rodds span{text-align:right} .rodds .win{font-weight:800;color:var(--accent)} .rodds.mine{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 14%,transparent),transparent);border-radius:8px}
 .rodds .tlink{display:flex;align-items:center;gap:8px;min-width:0} .rodds img{width:24px;height:24px;object-fit:contain} .rodds b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bteam.pwin{background:color-mix(in srgb,var(--accent) 9%,var(--surface));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent);border-style:dashed}
+.bteam.pwin b{font-style:italic} .projtag{font-style:normal;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.mbk .qh{margin:6px 0 2px} .mbr{display:grid;gap:3px;margin:4px 0} .mbr>small{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
+.mbg{display:grid;grid-template-columns:1fr 18px 1fr;align-items:center;gap:4px;padding:3px 4px;border-radius:8px;background:var(--raised)} .mbg em{font-style:normal;font-size:10px;color:var(--faint);text-align:center}
+.mbt{display:flex;align-items:center;gap:5px;min-width:0;padding:2px 4px;border-radius:6px} .mbt img{width:18px;height:18px;object-fit:contain} .mbt i{font-style:normal;font-size:11px;font-weight:700;color:var(--faint);width:10px}
+.mbt b{font-family:var(--display);font-size:15px} .mbt.w{background:color-mix(in srgb,var(--accent) 20%,var(--surface))} .mbt.pw{background:color-mix(in srgb,var(--accent) 9%,var(--surface))} .mbt.pw b{font-style:italic;opacity:.85} .mbt.l{opacity:.45}
+.sbr{margin-top:8px}
 .lvchip{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink)}
 .prow2{border-bottom:1px solid var(--line)}
 .prow2:last-child{border-bottom:0}
@@ -2004,7 +2011,7 @@ function pmGames(games, remaining, picks, P, base, pct) {
     return `<div class="pickrow3${isMine(g.home.id) || isMine(g.away.id) ? " mine" : ""}">${side(g, g.away.id, ph)}<button class="tie${pk === "T" ? " on" : ""}" data-act="pick" data-id="${esc(g.id)}" data-team="T" aria-label="Tie">${g.state === "in" ? '<i class="lv">LIVE</i>' : "TIE"}</button>${side(g, g.home.id, ph)}<span class="pkwhen">${g.state === "in" ? esc(g.away.abbr + " " + g.away.score + ", " + g.home.abbr + " " + g.home.score + " · " + g.detail) : esc(fmtShortDay(g.date) + " · " + fmtTime(g.date))}${g.tv ? " · " + esc(g.tv) : ""}</span></div>`; }).join("");
   const mini = ["AFC", "NFC"].map(c => `<div><div class="qh">${c} seeds<span class="hpp">Playoffs</span></div>${seedRows(c, P, { pct, base, upto: 7 })}</div>`).join("");
   return panes(`<div class="card"><h3>Week ${S.pwk}</h3>${chips}<p class="pmeta">Tap the winner, or TIE. Tap again to undo. Percentages are each team's chance to win.</p>${tools}<div class="picks">${list}</div></div>`,
-    `<div class="card"><h3>Seeds with your picks</h3><div class="pgrid">${mini}</div><button class="cal" data-act="pmview" data-id="standings">Full standings and tiebreakers ›</button></div>`);
+    miniBracket(P) + `<div class="card"><h3>Seeds with your picks</h3><div class="pgrid">${mini}</div><button class="cal" data-act="pmview" data-id="standings">Full standings and tiebreakers ›</button></div>`);
 }
 function pmStandings(P, base, pct, marks) {
   const conf = c => {
@@ -2020,36 +2027,52 @@ function pmStandings(P, base, pct, marks) {
   const tbHTML = tb.length ? `<div class="card"><h3>Tiebreakers used</h3>${tb.slice(0, 14).map(t => `<div class="tbrow">${logo(t.winner)}<span><b>${esc(abbr(t.winner))}</b> over ${t.over.map(x => esc(abbr(x))).join(", ")} ${t.mode === "div" ? `in the ${esc(t.div)}` : "for seeding"}<small>${esc(t.how)}</small></span></div>`).join("")}</div>` : "";
   return panes(conf("AFC"), conf("NFC")) + tbHTML + `<p class="note">x clinched playoffs · z clinched division · out eliminated, counting your picks as results.</p>`;
 }
+/* your bracket picks win; any round you haven't picked shows the projected winner (team ratings, home field for the higher seed) */
+function pickedBracket(P) {
+  const B = getBracket(), OV = ovrNow(), R = teamRatings(seasonGames()), proj = new Set();
+  const str = id => OV && OV.by[id] ? OV.by[id].ovr * .8 : (R[id] || 0);
+  const br = runBracket(P, (c, rd, a, b) => {
+    const key = `${c}-${rd}-${a}-${b}`, w = B[key];
+    if (w === a || w === b) return w;
+    proj.add(key);
+    return str(a) + (c === "SB" ? 0 : 1.5) >= str(b) ? a : b;
+  });
+  return { br, proj };
+}
 function pmBracket(P) {
-  const B = getBracket();
+  const { br, proj } = pickedBracket(P);
   const seedOf = (c, id) => P[c].seeds.indexOf(id) + 1;
-  const pickFor = (key, a, b) => { const w = B[key]; return w === a || w === b ? w : null; };
-  const game = (c, round, a, b) => {
-    if (!a || !b) return `<div class="bgame tbd"><div class="bteam">TBD</div><div class="bteam">TBD</div></div>`;
-    const key = `${c}-${round}-${a}-${b}`, w = pickFor(key, a, b);
-    const t = id => `<button class="bteam${w === id ? " win" : w ? " lose" : ""}${isMine(id) ? " minepk" : ""}" data-act="bpick" data-id="${esc(key)}" data-team="${esc(id)}"><span class="bs">${c === "SB" ? esc(abbr(id)) : seedOf(c, id)}</span>${logo(id)}<b>${esc(tName(id))}</b></button>`;
-    return `<div class="bgame">${t(a)}${t(b)}</div>`;
+  const game = (c, round, m) => {
+    if (!m.a || !m.b) return `<div class="bgame tbd"><div class="bteam">TBD</div><div class="bteam">TBD</div></div>`;
+    const key = `${c}-${round}-${m.a}-${m.b}`, isProj = proj.has(key);
+    const t = id => `<button class="bteam${m.w === id ? (isProj ? " pwin" : " win") : " lose"}${isMine(id) ? " minepk" : ""}" data-act="bpick" data-id="${esc(key)}" data-team="${esc(id)}"><span class="bs">${c === "SB" ? esc(abbr(id)) : seedOf(c, id)}</span>${logo(id)}<b>${esc(tName(id))}</b>${m.w === id && isProj ? '<i class="projtag">projected</i>' : ""}</button>`;
+    return `<div class="bgame">${t(m.a)}${t(m.b)}</div>`;
   };
-  const champs = {}, out = {};
+  const out = {};
   for (const c of ["AFC", "NFC"]) {
-    const s = P[c].seeds.slice(0, 7);
-    const wc = [[s[1], s[6]], [s[2], s[5]], [s[3], s[4]]];
-    const wcW = wc.map(([a, b]) => pickFor(`${c}-WC-${a}-${b}`, a, b));
-    let div = [[null, null], [null, null]];
-    if (wcW.every(Boolean)) { const rem = [s[0], ...wcW].sort((x, y) => seedOf(c, x) - seedOf(c, y)); div = [[rem[0], rem[3]], [rem[1], rem[2]]]; }   // top seed hosts the lowest left
-    const divW = div.map(([a, b]) => a && b ? pickFor(`${c}-DIV-${a}-${b}`, a, b) : null);
-    const cc = divW.every(Boolean) ? divW.sort((x, y) => seedOf(c, x) - seedOf(c, y)) : [null, null];
-    const ccW = cc[0] ? pickFor(`${c}-CONF-${cc[0]}-${cc[1]}`, cc[0], cc[1]) : null;
-    champs[c] = ccW;
+    const b = br[c];
     out[c] = `<div class="card bconf"><h3>${c}</h3>
-      <div class="bround"><div class="qh">Wild Card</div><div class="bye2">${logo(s[0])}<b>${esc(tName(s[0]))}</b> has the bye</div>${wc.map(([a, b]) => game(c, "WC", a, b)).join("")}</div>
-      <div class="bround"><div class="qh">Divisional</div>${div.map(([a, b]) => game(c, "DIV", a, b)).join("")}</div>
-      <div class="bround"><div class="qh">Conference Championship</div>${game(c, "CONF", cc[0], cc[1])}</div></div>`;
+      <div class="bround"><div class="qh">Wild Card</div><div class="bye2">${logo(b.bye)}<b>${esc(tName(b.bye))}</b> has the bye</div>${b.wc.map(m => game(c, "WC", m)).join("")}</div>
+      <div class="bround"><div class="qh">Divisional</div>${b.div.map(m => game(c, "DIV", m)).join("")}</div>
+      <div class="bround"><div class="qh">Conference Championship</div>${game(c, "CONF", b.conf)}</div></div>`;
   }
-  const sbW = champs.AFC && champs.NFC ? pickFor(`SB-SB-${champs.AFC}-${champs.NFC}`, champs.AFC, champs.NFC) : null;
-  const sb = `<div class="card bsb"><h3>Super Bowl</h3>${game("SB", "SB", champs.AFC, champs.NFC)}${sbW ? `<div class="champ" style="--pc:${deep(sbW)}">${logo(sbW)}<div><small>Your Super Bowl champion</small><b>${esc(D.teams[sbW].full || tName(sbW))}</b></div></div>` : `<p class="pmeta">Pick each round to crown a champion.</p>`}</div>`;
+  const sbW = br.SB.w, sbProj = proj.has(`SB-SB-${br.SB.a}-${br.SB.b}`);
+  const sb = `<div class="card bsb"><h3>Super Bowl</h3>${game("SB", "SB", br.SB)}${sbW ? `<div class="champ" style="--pc:${deep(sbW)}">${logo(sbW)}<div><small>${sbProj ? "Projected champion" : "Your Super Bowl champion"}</small><b>${esc(D.teams[sbW].full || tName(sbW))}</b></div></div>` : ""}</div>`;
   const tools = `<div class="tools"><button class="chip" data-act="bfill">Pick higher seeds</button><button class="chip" data-act="bsim">🎲 Simulate playoffs</button><button class="chip" data-act="bclear">Clear bracket</button></div>`;
-  return `<p class="pmeta">Seeds come from your picks. The NFL reseeds after each round, so the top seed left always hosts the lowest seed left.</p>${tools}` + panes(out.AFC, out.NFC) + sb;
+  return `<p class="pmeta">Seeds come from your game picks and update as you change them. Tap a team to pick it; rounds you haven't picked show the projected winner from team ratings.</p>${tools}` + panes(out.AFC, out.NFC) + sb;
+}
+/* compact bracket beside the weekly picks, updating with every pick */
+function miniBracket(P) {
+  const { br, proj } = pickedBracket(P);
+  const seedOf = (c, id) => c === "SB" ? "" : P[c].seeds.indexOf(id) + 1;
+  const side = (c, id, w, isProj) => `<span class="mbt${w === id ? (isProj ? " pw" : " w") : w ? " l" : ""}">${id ? `<i>${seedOf(c, id)}</i>${logo(id)}<b>${esc(abbr(id))}</b>` : "<b>TBD</b>"}</span>`;
+  const row = (c, rd, m) => { const isProj = m.a && m.b && proj.has(`${c}-${rd}-${m.a}-${m.b}`); return `<div class="mbg">${side(c, m.a, m.w, isProj)}<em>vs</em>${side(c, m.b, m.w, isProj)}</div>`; };
+  const conf = c => { const b = br[c]; return `<div class="mbc"><div class="qh">${c}</div><div class="mbr"><small>Bye</small><span class="mbt w"><i>1</i>${logo(b.bye)}<b>${esc(abbr(b.bye))}</b></span></div>
+    <div class="mbr"><small>Wild Card</small>${b.wc.map(m => row(c, "WC", m)).join("")}</div><div class="mbr"><small>Divisional</small>${b.div.map(m => row(c, "DIV", m)).join("")}</div><div class="mbr"><small>Conference</small>${row(c, "CONF", b.conf)}</div></div>`; };
+  const sbW = br.SB.w;
+  return `<div class="card mbk"><h3>Bracket with your picks<small>Updates as you pick</small></h3><div class="pgrid">${conf("AFC")}${conf("NFC")}</div>
+    <div class="mbr sbr"><small>Super Bowl</small>${row("SB", "SB", br.SB)}</div>${sbW ? `<p class="pmeta">${proj.has(`SB-SB-${br.SB.a}-${br.SB.b}`) ? "Projected champion" : "Your champion"}: <b>${esc(D.teams[sbW].full || tName(sbW))}</b>. Faded teams are projected; open the Bracket to pick them.</p>` : ""}
+    <button class="cal" data-act="pmview" data-id="bracket">Open the full bracket ›</button></div>`;
 }
 function bracketAuto(P, how) {
   const B = getBracket(), games = seasonGames(), R = teamRatings(games);
@@ -3543,7 +3566,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "f49fc2aa7cfe";   // set by make_web.py
+const BUILD = "22217a54b8da";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
