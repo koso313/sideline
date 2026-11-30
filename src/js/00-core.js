@@ -534,6 +534,7 @@ document.addEventListener("click", e => {
   else if (a === "injstart") { S.injStarters = !S.injStarters; rerender(); }
   else if (a === "sharegame") shareGame(id).catch(() => toast("Couldn't share"));
   else if (a === "sharerating") shareRating(id).catch(() => toast("Couldn't share"));
+  else if (a === "pushtest") pushSync(true).then(() => toast("Test alert sent")).catch(() => toast("Couldn't reach the notification service"));
   else if (a === "pickem") { S.pkWeek = +id || null; location.hash = "#pickem"; }
   else if (a === "pkwk") { S.pkWeek = +id; openPickem(); $("#sheet").scrollTop = 0; }
   else if (a === "pkset") { const [g] = findGame(id); if (!g || g.state !== "pre") { toast("That game has started; picks are locked"); openPickem(); return; } const PE = lsJSON(PEKEY(), {}); if (PE[id] === t.dataset.team) delete PE[id]; else PE[id] = t.dataset.team; lsPut(PEKEY(), PE); const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; }
@@ -563,6 +564,8 @@ document.addEventListener("change", e => {
   else if (t.id === "sound") { PREF.sound = t.checked; savePref(); if (t.checked) beep(); }
   else if (["flash", "odds", "h24", "teamBars", "heat", "slpick", "ovrCards"].includes(t.id)) { PREF[t.id] = t.checked; savePref(); rerender(); }
   else if (t.id === "seasonPick" && t.value) viewSeason(t.value).catch(() => toast("Couldn't load that season"));
+  else if (t.id === "pushOn") { (t.checked ? pushOn() : pushOff()).finally(() => { if (!$("#sheet").hidden && $("#sheet").dataset.key === "settings") openSettings(); }); }
+  else if (/^pp-/.test(t.id)) { PREF.pushPrefs = Object.assign(pushPrefs(), { [t.id.slice(3)]: t.checked }); savePref(); pushSync().then(() => toast("Saved")).catch(() => toast("Couldn't reach the notification service")); }
   else if (t.id === "spoil") { PREF.spoil = t.value; savePref(); toast(t.value === "off" ? "Spoiler mode off" : "Spoiler mode on"); rerender(); }
   else if (t.id === "startTab" || t.id === "refresh") { PREF[t.id] = t.value; savePref(); if (t.id === "refresh") liveSchedule(); toast("Saved"); }
 });

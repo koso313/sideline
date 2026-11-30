@@ -1375,6 +1375,7 @@ document.addEventListener("click", e => {
   else if (a === "injstart") { S.injStarters = !S.injStarters; rerender(); }
   else if (a === "sharegame") shareGame(id).catch(() => toast("Couldn't share"));
   else if (a === "sharerating") shareRating(id).catch(() => toast("Couldn't share"));
+  else if (a === "pushtest") pushSync(true).then(() => toast("Test alert sent")).catch(() => toast("Couldn't reach the notification service"));
   else if (a === "pickem") { S.pkWeek = +id || null; location.hash = "#pickem"; }
   else if (a === "pkwk") { S.pkWeek = +id; openPickem(); $("#sheet").scrollTop = 0; }
   else if (a === "pkset") { const [g] = findGame(id); if (!g || g.state !== "pre") { toast("That game has started; picks are locked"); openPickem(); return; } const PE = lsJSON(PEKEY(), {}); if (PE[id] === t.dataset.team) delete PE[id]; else PE[id] = t.dataset.team; lsPut(PEKEY(), PE); const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; }
@@ -1404,6 +1405,8 @@ document.addEventListener("change", e => {
   else if (t.id === "sound") { PREF.sound = t.checked; savePref(); if (t.checked) beep(); }
   else if (["flash", "odds", "h24", "teamBars", "heat", "slpick", "ovrCards"].includes(t.id)) { PREF[t.id] = t.checked; savePref(); rerender(); }
   else if (t.id === "seasonPick" && t.value) viewSeason(t.value).catch(() => toast("Couldn't load that season"));
+  else if (t.id === "pushOn") { (t.checked ? pushOn() : pushOff()).finally(() => { if (!$("#sheet").hidden && $("#sheet").dataset.key === "settings") openSettings(); }); }
+  else if (/^pp-/.test(t.id)) { PREF.pushPrefs = Object.assign(pushPrefs(), { [t.id.slice(3)]: t.checked }); savePref(); pushSync().then(() => toast("Saved")).catch(() => toast("Couldn't reach the notification service")); }
   else if (t.id === "spoil") { PREF.spoil = t.value; savePref(); toast(t.value === "off" ? "Spoiler mode off" : "Spoiler mode on"); rerender(); }
   else if (t.id === "startTab" || t.id === "refresh") { PREF[t.id] = t.value; savePref(); if (t.id === "refresh") liveSchedule(); toast("Saved"); }
 });
@@ -1670,7 +1673,7 @@ const PREF = (() => { try { return JSON.parse(localStorage.getItem("sideline-pre
 PREF.my = Array.isArray(PREF.my) ? PREF.my : [];
 const savePref = () => { try { localStorage.setItem("sideline-prefs", JSON.stringify(PREF)); } catch (e) {} };
 const isMine = id => PREF.my.includes(String(id));
-function toggleMine(id) { id = String(id); PREF.my = isMine(id) ? PREF.my.filter(x => x !== id) : [...PREF.my, id]; savePref(); }
+function toggleMine(id) { id = String(id); PREF.my = isMine(id) ? PREF.my.filter(x => x !== id) : [...PREF.my, id]; savePref(); if (PREF.push && typeof pushSync === "function") pushSync().catch(() => {}); }   // alerts follow your teams
 
 /* ---------- shared data loaders ---------- */
 function teamMeta() {
@@ -2804,6 +2807,46 @@ function applyTheme() {
   const dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.setAttribute("content", dark ? "#0A110D" : "#EDF1EE"); m.removeAttribute("media"); });
 }
+/* ---------- notifications while the app is closed (web push through the Sideline worker) ---------- */
+const PUSH_URL = "";   // the worker's address, set when it's installed on Cloudflare
+const PUSH_KEY = "BADl4HflncXT5H9rSnftu4_6UlyDSj6T0y0OYLyKu_h11TziobyWWEce3vmL5-pqMh7KXiB7UtcdATVN0rTO-No";
+const pushPrefs = () => Object.assign({ start: true, score: true, final: true, close: true, closeAll: false, hideScores: PREF.spoil && PREF.spoil !== "off" }, PREF.pushPrefs || {});
+const pushSupport = () => {
+  if (!PUSH_URL) return "Notifications are almost ready: they switch on once the Sideline notification service is installed.";
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return (navigator.standalone === false || !matchMedia("(display-mode: standalone)").matches) ? "Open Sideline from its Home Screen icon to turn on notifications (iPhone allows them only for Home Screen apps, iOS 16.4 or later)." : "This device doesn't support web notifications.";
+  return "";
+};
+const keyBytes = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+async function pushSync(test) {
+  if (!PREF.push || pushSupport()) return false;
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(PUSH_KEY) });
+  const r = await fetch(PUSH_URL + "/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subscription: sub.toJSON(), teams: PREF.my, prefs: pushPrefs(), test: !!test }) });
+  if (!r.ok) throw new Error("subscribe " + r.status);
+  return true;
+}
+async function pushOn() {
+  const why = pushSupport(); if (why) { toast(why); return false; }
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") { toast("Notifications are blocked. Allow them in iPhone Settings › Notifications › Sideline."); return false; }
+  PREF.push = true; savePref();
+  try { await pushSync(true); toast("Notifications on. A test alert is on its way."); return true; }
+  catch (e) { PREF.push = false; savePref(); toast("Couldn't reach the notification service. Try again in a minute."); return false; }
+}
+async function pushOff() {
+  PREF.push = false; savePref();
+  try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub) { if (PUSH_URL) await fetch(PUSH_URL + "/unsubscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {}); await sub.unsubscribe(); } } catch (e) {}
+  toast("Notifications off");
+}
+function pushCard(tog) {
+  const why = pushSupport(), pp = pushPrefs(), on = !!PREF.push && !why;
+  const opt = (k, label, help) => tog("pp-" + k, label, pp[k], help);
+  return `<div class="card"><h3>Notifications</h3>${why ? `<p class="pmeta">${esc(why)}</p>` : ""}
+    ${why ? "" : tog("pushOn", "Alerts when the app is closed", on, PREF.my.length ? `For ${PREF.my.map(tName).join(", ")}. Change your teams under My Teams.` : "Pick a favorite team first under My Teams.")}
+    ${on ? `${opt("start", "Kickoffs")}${opt("score", "Scoring plays")}${opt("final", "Final scores")}${opt("close", "Close games late in the 4th", "Within one score with five minutes or less left.")}${opt("closeAll", "Close games for every team, not just mine")}${opt("hideScores", "Keep scores out of alerts", "Spoiler-safe: alerts say something happened without the score.")}
+      <button class="cal" data-act="pushtest">Send a test alert</button>` : ""}</div>`;
+}
 function openSettings() {
   const sh = showSheet("settings");
   const keepY = sh.scrollTop;
@@ -2823,6 +2866,7 @@ function openSettings() {
       ${sel("refresh", "Refresh during games", [[10, "Every 10 seconds"], [15, "Every 15 seconds"], [30, "Every 30 seconds"], [60, "Every minute (saves data)"]], PREF.refresh || 15)}
       ${tog("flash", "Flash a game when someone scores", PREF.flash !== false)}
       ${tog("sound", "Sound when a score changes", !!PREF.sound, "Plays while the app is open.")}</div>
+    ${pushCard(tog)}
     <div class="card"><h3>Content</h3>
       ${sel("startTab", "Open the app on", [["scores", "Scores"], ["standings", "Standings"], ["playoffs", "Playoffs"], ["stats", "Stats"], ["news", "News"], ["myteam", "My team's page"]], PREF.startTab || "scores")}
       ${tog("odds", "Show betting lines and odds", PREF.odds !== false)}
@@ -3976,7 +4020,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "cd0de9b103ea";   // set by make_web.py
+const BUILD = "5bb5fe3584d6";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();

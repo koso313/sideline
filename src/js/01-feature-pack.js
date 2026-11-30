@@ -43,7 +43,7 @@ const PREF = (() => { try { return JSON.parse(localStorage.getItem("sideline-pre
 PREF.my = Array.isArray(PREF.my) ? PREF.my : [];
 const savePref = () => { try { localStorage.setItem("sideline-prefs", JSON.stringify(PREF)); } catch (e) {} };
 const isMine = id => PREF.my.includes(String(id));
-function toggleMine(id) { id = String(id); PREF.my = isMine(id) ? PREF.my.filter(x => x !== id) : [...PREF.my, id]; savePref(); }
+function toggleMine(id) { id = String(id); PREF.my = isMine(id) ? PREF.my.filter(x => x !== id) : [...PREF.my, id]; savePref(); if (PREF.push && typeof pushSync === "function") pushSync().catch(() => {}); }   // alerts follow your teams
 
 /* ---------- shared data loaders ---------- */
 function teamMeta() {

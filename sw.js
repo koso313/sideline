@@ -1,7 +1,7 @@
 /* Sideline service worker: opens the app with no signal and keeps logos handy.
    The page itself is network-first (so updates arrive right away) with the saved
    copy as the fallback; scores and stats are saved by the app in IndexedDB. */
-const BUILD = "cd0de9b103ea", SHELL = "sideline-shell-" + BUILD, IMG = "sideline-img-v1";
+const BUILD = "5bb5fe3584d6", SHELL = "sideline-shell-" + BUILD, IMG = "sideline-img-v1";
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(["./", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png"])).then(() => self.skipWaiting()));
 });
@@ -31,4 +31,17 @@ self.addEventListener("fetch", e => {
     return;
   }
   if (u.origin === location.origin && /\.(png|webmanifest)$/.test(u.pathname)) e.respondWith(caches.match(r).then(h => h || fetch(r)));
+});
+/* notifications sent by the Sideline push worker while the app is closed */
+self.addEventListener("push", e => {
+  let m = {}; try { m = e.data ? e.data.json() : {}; } catch (err) { m = { title: "Sideline", body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(m.title || "Sideline", { body: m.body || "", tag: m.tag || "sideline", icon: "icon-192.png", badge: "icon-192.png", data: { url: m.url || "./" } }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "./";
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    for (const c of list) if (c.url.startsWith(self.registration.scope)) { c.focus(); return c.navigate ? c.navigate(url) : null; }
+    return self.clients.openWindow(url);
+  }));
 });
