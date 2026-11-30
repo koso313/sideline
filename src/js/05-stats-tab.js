@@ -186,6 +186,7 @@ function renderTeamRankings() {
 /* fantasy points from box scores */
 S.fwk = S.fwk || null; S.fpos = S.fpos || ""; S.fppr = S.fppr == null ? 1 : S.fppr;
 function boxNum(row, labels, label) { const i = labels.indexOf(label); if (i < 0) return 0; const v = String(row[3][i] || "0"); if (v.includes("/")) return +v.split("/")[1] || 0; if (v.includes("-")) return +v.split("-")[0] || 0; return parseFloat(v.replace(/,/g, "")) || 0; }
+let RPOS = null;
 function fantasyFrom(sm, g) {
   const P = {};
   for (const t of sm.players || []) for (const gr of t.groups || []) for (const row of gr.rows) {
@@ -199,17 +200,24 @@ function fantasyFrom(sm, g) {
   }
   return Object.values(P).map(p => {
     const base = p.pass / 25 + p.ptd * 4 - p.int * 2 + p.rush / 10 + p.rtd * 6 + p.ryd / 10 + p.rctd * 6 - p.fum * 2;
-    const pos = p.patt >= 5 ? "QB" : p.car > p.rec ? "RB" : (p.rec || p.ryd) ? "WR/TE" : "";
+    // the roster position when we have it; otherwise a guess from how the player was used
+    const known = RPOS && RPOS[String(p.id)], guess = p.patt >= 5 ? "QB" : p.car > p.rec ? "RB" : (p.rec || p.ryd) ? "WR" : "";
+    const pos = known ? (FPOS.includes(known) ? known : "") : guess;
     return Object.assign(p, { pos, std: base, ppr: base + p.rec, game: g });
   }).filter(p => p.pos);
 }
+const FPOS = ["QB", "RB", "WR", "TE"];
+const posBadge = (p, inner) => `<span class="hsw">${inner}${FPOS.includes(p.pos) ? `<span class="posb p${p.pos}" aria-label="${p.pos}">${p.pos}</span>` : ""}</span>`;
 function renderFantasy() {
+  if (S.fpos === "WR/TE") S.fpos = "";
+  RPOS = peek("rpos") || null;
+  if (!RPOS && !D.past) loadRosterInjuries().then(() => { if (peek("rpos") && S.stSeg === "fantasy" && S.tab === "stats") rerender(); }).catch(() => {});
   const reg = D.weeks.filter(w => w.type === 2 && w.games !== undefined);
   if (!S.fwk) S.fwk = (D.weeks[D.week - 1] || {}).week || 1;
   const w = D.weeks.find(x => x.week === S.fwk) || D.weeks[D.week - 1];
   const head = `<div class="filters"><label class="sel">Week <select id="fwk">${D.weeks.filter(x => x.week <= D.week).map(x => `<option value="${x.week}" ${x.week === w.week ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select></label>
-    <label class="sel">Position <select id="fpos">${["", "QB", "RB", "WR/TE"].map(p => `<option value="${p}" ${S.fpos === p ? "selected" : ""}>${p || "All"}</option>`).join("")}</select></label>
-    <div class="seg mini"><button data-act="fppr" data-id="1" aria-pressed="${S.fppr === 1}">PPR</button><button data-act="fppr" data-id="0" aria-pressed="${S.fppr === 0}">Standard</button></div></div>`;
+    <div class="seg mini"><button data-act="fppr" data-id="1" aria-pressed="${S.fppr === 1}">PPR</button><button data-act="fppr" data-id="0" aria-pressed="${S.fppr === 0}">Standard</button></div></div>
+    <div class="fchips" role="group" aria-label="Position">${["", "QB", "RB", "WR", "TE", "FLEX"].map(p => `<button class="chip${FPOS.includes(p) ? " p" + p : ""}" data-act="fpos" data-id="${p}" aria-pressed="${S.fpos === p}">${FPOS.includes(p) ? '<i class="pd"></i>' : ""}${p || "All"}</button>`).join("")}</div>`;
   if (!w.games) { $("#view").innerHTML = head + spinner(); ensureWeek(w).then(() => S.stSeg === "fantasy" && rerender()).catch(() => {}); return; }
   const done = w.games.filter(g => g.state !== "pre");
   const missing = done.filter(g => !D.summaries[g.id]);
@@ -218,15 +226,15 @@ function renderFantasy() {
     (async () => { for (let i = 0; i < missing.length; i += 6) await Promise.all(missing.slice(i, i + 6).map(g => ensureSummary(g.id).catch(() => {}))); if (S.stSeg === "fantasy") rerender(); })();
     return;
   }
-  const all = done.flatMap(g => fantasyFrom(D.summaries[g.id], g)).filter(p => !S.fpos || p.pos === S.fpos);
+  const all = done.flatMap(g => fantasyFrom(D.summaries[g.id], g)).filter(p => !S.fpos || p.pos === S.fpos || (S.fpos === "FLEX" && p.pos !== "QB"));
   const key = S.fppr ? "ppr" : "std";
   all.sort((a, b) => b[key] - a[key]);
   const line = p => [p.pos === "QB" ? `${p.pass} pass yds, ${p.ptd} TD${p.int ? ", " + p.int + " INT" : ""}` : "", p.car ? `${p.rush} rush yds${p.rtd ? ", " + p.rtd + " TD" : ""}` : "", p.rec ? `${p.rec} rec, ${p.ryd} yds${p.rctd ? ", " + p.rctd + " TD" : ""}` : ""].filter(Boolean).join(" · ");
   const fpin = PREF.my.length ? all.map((p, i) => [p, i]).filter(([p]) => isMine(p.team)).slice(0, 8) : [];
-  const fpinHTML = fpin.length ? `<div class="card yt"><h3>${PREF.my.length > 1 ? "Your teams" : "Your team"}</h3>${fpin.map(([p, i]) => `<button class="ytrow" data-act="player" data-id="${esc(p.id)}"><span class="sn">${i + 1}</span>${headshot(p.id, p.name, p.team)}<b>${esc(p.name)} <small>${esc(p.pos)}</small></b><span class="v num">${p[key].toFixed(1)}</span></button>`).join("")}<p class="pmeta">Rank among all players this week.</p></div>` : "";
-  const rows = all.slice(0, 40).map((p, i) => `<button class="lrow${isMine(p.team) ? " mine" : ""}" data-act="player" data-id="${esc(p.id)}"><span class="r">${i + 1}</span>${headshot(p.id, p.name, p.team)}<div class="pl"><div class="txt"><b>${esc(p.name)}</b><span>${esc(abbr(p.team))} · ${esc(p.pos)} · ${esc(line(p))}</span></div></div><span class="v num fpts ${fantHeat(p.pos, p[key], S.fppr)}">${p[key].toFixed(1)}</span></button>`);
+  const fpinHTML = fpin.length ? `<div class="card yt"><h3>${PREF.my.length > 1 ? "Your teams" : "Your team"}</h3>${fpin.map(([p, i]) => `<button class="ytrow" data-act="player" data-id="${esc(p.id)}"><span class="sn">${i + 1}</span>${posBadge(p, headshot(p.id, p.name, p.team))}<b>${esc(p.name)}</b><span class="v num">${p[key].toFixed(1)}</span></button>`).join("")}<p class="pmeta">Rank among all players this week.</p></div>` : "";
+  const rows = all.slice(0, 40).map((p, i) => `<button class="lrow fr${isMine(p.team) ? " mine" : ""}" data-act="player" data-id="${esc(p.id)}"><span class="r">${i + 1}</span>${posBadge(p, headshot(p.id, p.name, p.team))}<div class="pl"><div class="txt"><b>${esc(p.name)}</b><span>${esc(abbr(p.team))} · ${esc(line(p))}</span></div></div><span class="v num fpts ${fantHeat(p.pos, p[key], S.fppr)}">${p[key].toFixed(1)}</span></button>`);
   const half = Math.ceil(rows.length / 2);
   $("#view").innerHTML = head + fpinHTML + (rows.length ? panes(`<div class="llist">${rows.slice(0, half).join("")}</div>`, `<div class="llist">${rows.slice(half).join("")}</div>`) : `<p class="empty">No games played yet this week.</p>`) +
-    `<p class="note">Points worked out from box scores: 1 per 25 passing yards, 4 per passing TD, −2 per interception, 1 per 10 rushing or receiving yards, 6 per rushing or receiving TD, −2 per lost fumble${S.fppr ? ", 1 per catch (PPR)" : ""}. Positions are estimated from how each player was used.</p>`;
+    `<p class="note">Points worked out from box scores: 1 per 25 passing yards, 4 per passing TD, −2 per interception, 1 per 10 rushing or receiving yards, 6 per rushing or receiving TD, −2 per lost fumble${S.fppr ? ", 1 per catch (PPR)" : ""}.${RPOS ? "" : " Positions are estimated until team rosters load."} FLEX is running backs, receivers and tight ends.</p>`;
 }
 

@@ -87,7 +87,7 @@ function openCompare(a, b) {
   const fpRow = `<div class="crow big"><div class="${fp[0] != null && fp[1] != null && fp[0] > fp[1] ? "win" : ""}"><span class="cv">${fp[0] != null ? fp[0].toFixed(1) : "–"}</span></div><em>Fantasy points per game (PPR)</em><div class="${fp[0] != null && fp[1] != null && fp[1] > fp[0] ? "win" : ""}"><span class="cv">${fp[1] != null ? fp[1].toFixed(1) : "–"}</span></div></div>`;
   const lastCol = p => p.last.map(({ e, m }) => { const nm = p.names; const g = k => { const i = nm.findIndex(n => groupKey(n, nm) === k); return i < 0 ? 0 : numOf(e.stats[i]) || 0; };
     const pts = g("passing.passingYards") / 25 + g("passing.passingTouchdowns") * 4 - g("passing.interceptions") * 2 + g("rushing.rushingYards") / 10 + g("rushing.rushingTouchdowns") * 6 + g("receiving.receptions") + g("receiving.receivingYards") / 10 + g("receiving.receivingTouchdowns") * 6;
-    const pos = posGroup((p.bio.position || {}).abbreviation), fpos = pos === "QB" ? "QB" : pos === "RB" ? "RB" : "WR/TE";
+    const pos = posGroup((p.bio.position || {}).abbreviation), fpos = pos === "DEF" || !pos ? "WR" : pos;
     return `<div class="lastg"><span>W${esc(m.week || "")} ${esc(m.atVs || "")} ${esc((m.opponent || {}).abbreviation || "")}</span><b class="fpts ${fantHeat(fpos, pts, 1)}">${pts.toFixed(1)}</b></div>`; }).join("") || `<p class="pmeta">No games yet.</p>`;
   sh.innerHTML = sheetBar("Compare") + `<div class="wrap"><div class="chead">${head}</div>
     <div class="card"><h3>${esc(D.season)} season</h3>${fpRow}${season || `<p class="pmeta">No stats yet this season.</p>`}</div>

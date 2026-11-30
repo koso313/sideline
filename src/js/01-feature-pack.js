@@ -19,7 +19,7 @@ const IDB = (() => {
     all: () => open().then(db => new Promise((res, rej) => { const out = {}, t = db.transaction("kv"), c = t.objectStore("kv").openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } }; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }))
   };
 })();
-const PERSIST = /(^|:)(byteam|fpi|pfeed|inj|rinj|nfv|sched-|tnews-|roster-|plist-)/;
+const PERSIST = /(^|:)(byteam|fpi|pfeed|inj|rinj|rpos|nfv|sched-|tnews-|roster-|plist-)/;
 async function cached(key, ttl, fn) {
   key = ckey(key);
   const c = CACHE.get(key);

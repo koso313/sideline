@@ -532,6 +532,7 @@ document.addEventListener("click", e => {
   else if (a === "pstat") { S.pstat = id; rerender(); }
   else if (a === "tstat") { S.tstat = id; rerender(); }
   else if (a === "fppr") { S.fppr = +id; rerender(); }
+  else if (a === "fpos") { S.fpos = id; rerender(); }
   else if (a === "teamtab") { S.teamTab = id; rerender(); }
   else if (a === "mtab") { S.mtab = id; const sh = $("#sheet"), mm = (sh.dataset.key || "").match(/^tcmp-(\d+)-(\d+)$/); if (mm) { const tp = sh.scrollTop; openTeamCompare(mm[1], mm[2]); sh.scrollTop = tp; } else { const gid = sh.dataset.game; const [g] = findGame(gid); if (g) renderGameBody(g, D.summaries[gid]); } }
   else if (a === "rosinj") { S.rosterInj = id === "inj"; rerender(); }
@@ -580,7 +581,6 @@ document.addEventListener("change", e => {
   else if (t.id === "pteam") { S.pteam = t.value; rerender(); }
   else if (t.id === "ppos") { S.ppos = t.value; rerender(); }
   else if (t.id === "fwk") { S.fwk = +t.value; rerender(); }
-  else if (t.id === "fpos") { S.fpos = t.value; rerender(); }
   else if (t.id === "sound") { PREF.sound = t.checked; savePref(); if (t.checked) beep(); }
   else if (["flash", "odds", "h24", "teamBars", "heat", "slpick", "ovrCards", "badge"].includes(t.id)) { PREF[t.id] = t.checked; savePref(); rerender(); }
   else if (t.id === "seasonPick" && t.value) viewSeason(t.value).catch(() => toast("Couldn't load that season"));

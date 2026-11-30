@@ -2,15 +2,16 @@
 :root{
   --bg:#EDF1EE; --surface:#FFFFFF; --raised:#F6F8F6; --ink:#0D1913; --muted:#4E5D55; --faint:#5F6E65;
   --line:#D5DDD7; --chip:#E1E8E3; --accent:#0F6A3B; --accent-ink:#FFFFFF; --live:#D11F2A; --win:#0F6A3B; --loss:#B4232B;
+  --pQB:#C2385C; --pRB:#0D7F6A; --pWR:#2766C2; --pTE:#A85A0A;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif; --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
   --r:14px; --tab-h:62px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0A110D; --surface:#121C16; --raised:#17231C; --ink:#E7EFEA; --muted:#93A59A; --faint:#7E9086;
-  --line:#22322A; --chip:#1B2921; --accent:#47B874; --accent-ink:#07150D; --live:#FF4A52; --win:#47B874; --loss:#FF6B6B; color-scheme:dark}}
+  --line:#22322A; --chip:#1B2921; --accent:#47B874; --accent-ink:#07150D; --live:#FF4A52; --win:#47B874; --loss:#FF6B6B; --pQB:#F07894; --pRB:#45D0B5; --pWR:#6AB0FF; --pTE:#F5A957; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0A110D; --surface:#121C16; --raised:#17231C; --ink:#E7EFEA; --muted:#93A59A; --faint:#7E9086;
-  --line:#22322A; --chip:#1B2921; --accent:#47B874; --accent-ink:#07150D; --live:#FF4A52; --win:#47B874; --loss:#FF6B6B; color-scheme:dark}
+  --line:#22322A; --chip:#1B2921; --accent:#47B874; --accent-ink:#07150D; --live:#FF4A52; --win:#47B874; --loss:#FF6B6B; --pQB:#F07894; --pRB:#45D0B5; --pWR:#6AB0FF; --pTE:#F5A957; color-scheme:dark}
 *{box-sizing:border-box}
 html,body{background:var(--bg)}
 body{color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased;
@@ -959,3 +960,21 @@ body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!importa
 .h2h .srow b{flex:none} .h2h .srow .res{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tcs>span:not(.ovrb){font-size:12.5px;color:var(--muted)}
 .tcmp+.srow2{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;border-bottom:0}
+
+/* fantasy: real positions, one badge style everywhere (centered on the photo, team logo moves to the top) */
+.pQB{--pc:var(--pQB)} .pRB{--pc:var(--pRB)} .pWR{--pc:var(--pWR)} .pTE{--pc:var(--pTE)}
+.hsw{position:relative;flex:none;display:inline-flex}
+.hsw .hs{overflow:visible}
+.hsw .hs .ph{border-radius:50%;clip-path:circle(50%)}
+.yt .ytrow .hsw .hs{width:42px;height:42px}
+.lrow.fr{grid-template-columns:30px auto 1fr auto}
+.lrow.fr .r{text-align:center}
+.hsw .hs .tb{bottom:auto;top:-3px;right:-3px}
+.posb{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);width:28px;height:16px;display:grid;place-items:center;border-radius:5px;
+  font:800 10px/1 var(--display);letter-spacing:.05em;color:var(--pc);background:var(--surface);border:1.5px solid var(--pc);box-sizing:border-box}
+.lrow.mine .posb{background:var(--surface)}
+.fchips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin:2px 0 10px;padding-bottom:2px}
+.fchips::-webkit-scrollbar{display:none}
+.fchips .chip{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:6px 10px;font-size:14px}
+.fchips .pd{width:7px;height:7px;border-radius:50%;background:var(--pc)}
+.yt .ytrow .sn{width:30px;flex:none;text-align:center}

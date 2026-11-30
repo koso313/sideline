@@ -82,13 +82,15 @@ const NFV_W = { QB: 4, T: 1, OT: 1, G: .6, OG: .6, C: .6, OL: .6, RB: .75, FB: .
 const nfvUnit = pos => pos === "QB" ? "QB" : /^(RB|FB)$/.test(pos) ? "RB" : /^(WR|TE)$/.test(pos) ? "WR/TE" : /^(T|OT|G|OG|C|OL)$/.test(pos) ? "OL" : /^(DE|DT|NT|DL)$/.test(pos) ? "DL" : /LB$/.test(pos) ? "LB" : "DB";
 // the league feed only carries recent updates, so long-term injured reserve comes from each team's roster
 const loadRosterInjuries = () => cached("rinj", 60 * 60e3, async () => {
-  const ids = Object.keys(D.teams), out = {}; let ok = 0;
+  const ids = Object.keys(D.teams), out = {}, pos = {}; let ok = 0;
   for (let i = 0; i < ids.length; i += 8) await Promise.all(ids.slice(i, i + 8).map(async tid => {
     try { const d = await getJSON(`${API}/teams/${tid}/roster`, 15000); ok++;
-      for (const g of d.athletes || []) for (const a of g.items || []) { const j = (a.injuries || [])[0]; if (j && j.status) out[String(a.id)] = { status: j.status, tid: String(tid), what: ((j.details || {}).type) || "", name: a.displayName, pos: (a.position || {}).abbreviation || "", ret: (j.details || {}).returnDate || "", date: j.date || "" }; }
+      for (const g of d.athletes || []) for (const a of g.items || []) { const pa = (a.position || {}).abbreviation; if (pa) pos[String(a.id)] = posGroup(pa) || "X"; const j = (a.injuries || [])[0]; if (j && j.status) out[String(a.id)] = { status: j.status, tid: String(tid), what: ((j.details || {}).type) || "", name: a.displayName, pos: (a.position || {}).abbreviation || "", ret: (j.details || {}).returnDate || "", date: j.date || "" }; }
     } catch (e) {}
   }));
   if (ok < 24) throw new Error("rosters unavailable");
+  // every player's real position, from the same roster download (Fantasy uses it; box scores carry no positions)
+  const e = { at: Date.now(), data: pos }; CACHE.set("rpos", e); if (!D.past) IDB.set("c:rpos", e).catch(() => {});
   return out;
 });
 /* one merged injury list for the ratings and the Injuries tab: each team's roster (long-term IR),
@@ -365,7 +367,7 @@ const BOXNAME = {
   defensive: { TOT: "totalTackles", SOLO: "soloTackles", SACKS: "sacks", TFL: "tacklesForLoss", PD: "passesDefended", "QB HTS": "QBHits" },
   interceptions: { INT: "interceptions" }
 };
-const FANT = { QB: [[22, 14], [22, 14]], RB: [[18, 9], [15, 7]], "WR/TE": [[16, 8], [12, 6]] };
+const FANT = { QB: [[22, 14], [22, 14]], RB: [[18, 9], [15, 7]], WR: [[16, 8], [12, 6]], TE: [[13, 6], [9, 4]] };
 const fantHeat = (pos, pts, ppr) => { if (!heatOn() || !FANT[pos]) return ""; const [g, y] = FANT[pos][ppr ? 0 : 1]; return pts >= g ? "h-g" : pts >= y ? "h-y" : "h-r"; };
 
 

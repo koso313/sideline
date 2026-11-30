@@ -26,15 +26,16 @@
 :root{
   --bg:#EDF1EE; --surface:#FFFFFF; --raised:#F6F8F6; --ink:#0D1913; --muted:#4E5D55; --faint:#5F6E65;
   --line:#D5DDD7; --chip:#E1E8E3; --accent:#0F6A3B; --accent-ink:#FFFFFF; --live:#D11F2A; --win:#0F6A3B; --loss:#B4232B;
+  --pQB:#C2385C; --pRB:#0D7F6A; --pWR:#2766C2; --pTE:#A85A0A;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif; --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
   --r:14px; --tab-h:62px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0A110D; --surface:#121C16; --raised:#17231C; --ink:#E7EFEA; --muted:#93A59A; --faint:#7E9086;
-  --line:#22322A; --chip:#1B2921; --accent:#47B874; --accent-ink:#07150D; --live:#FF4A52; --win:#47B874; --loss:#FF6B6B; color-scheme:dark}}
+  --line:#22322A; --chip:#1B2921; --accent:#47B874; --accent-ink:#07150D; --live:#FF4A52; --win:#47B874; --loss:#FF6B6B; --pQB:#F07894; --pRB:#45D0B5; --pWR:#6AB0FF; --pTE:#F5A957; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0A110D; --surface:#121C16; --raised:#17231C; --ink:#E7EFEA; --muted:#93A59A; --faint:#7E9086;
-  --line:#22322A; --chip:#1B2921; --accent:#47B874; --accent-ink:#07150D; --live:#FF4A52; --win:#47B874; --loss:#FF6B6B; color-scheme:dark}
+  --line:#22322A; --chip:#1B2921; --accent:#47B874; --accent-ink:#07150D; --live:#FF4A52; --win:#47B874; --loss:#FF6B6B; --pQB:#F07894; --pRB:#45D0B5; --pWR:#6AB0FF; --pTE:#F5A957; color-scheme:dark}
 *{box-sizing:border-box}
 html,body{background:var(--bg)}
 body{color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased;
@@ -983,6 +984,24 @@ body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!importa
 .h2h .srow b{flex:none} .h2h .srow .res{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tcs>span:not(.ovrb){font-size:12.5px;color:var(--muted)}
 .tcmp+.srow2{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;border-bottom:0}
+
+/* fantasy: real positions, one badge style everywhere (centered on the photo, team logo moves to the top) */
+.pQB{--pc:var(--pQB)} .pRB{--pc:var(--pRB)} .pWR{--pc:var(--pWR)} .pTE{--pc:var(--pTE)}
+.hsw{position:relative;flex:none;display:inline-flex}
+.hsw .hs{overflow:visible}
+.hsw .hs .ph{border-radius:50%;clip-path:circle(50%)}
+.yt .ytrow .hsw .hs{width:42px;height:42px}
+.lrow.fr{grid-template-columns:30px auto 1fr auto}
+.lrow.fr .r{text-align:center}
+.hsw .hs .tb{bottom:auto;top:-3px;right:-3px}
+.posb{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);width:28px;height:16px;display:grid;place-items:center;border-radius:5px;
+  font:800 10px/1 var(--display);letter-spacing:.05em;color:var(--pc);background:var(--surface);border:1.5px solid var(--pc);box-sizing:border-box}
+.lrow.mine .posb{background:var(--surface)}
+.fchips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin:2px 0 10px;padding-bottom:2px}
+.fchips::-webkit-scrollbar{display:none}
+.fchips .chip{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:6px 10px;font-size:14px}
+.fchips .pd{width:7px;height:7px;border-radius:50%;background:var(--pc)}
+.yt .ytrow .sn{width:30px;flex:none;text-align:center}
 </style>
 
 <header class="top">
@@ -1548,6 +1567,7 @@ document.addEventListener("click", e => {
   else if (a === "pstat") { S.pstat = id; rerender(); }
   else if (a === "tstat") { S.tstat = id; rerender(); }
   else if (a === "fppr") { S.fppr = +id; rerender(); }
+  else if (a === "fpos") { S.fpos = id; rerender(); }
   else if (a === "teamtab") { S.teamTab = id; rerender(); }
   else if (a === "mtab") { S.mtab = id; const sh = $("#sheet"), mm = (sh.dataset.key || "").match(/^tcmp-(\d+)-(\d+)$/); if (mm) { const tp = sh.scrollTop; openTeamCompare(mm[1], mm[2]); sh.scrollTop = tp; } else { const gid = sh.dataset.game; const [g] = findGame(gid); if (g) renderGameBody(g, D.summaries[gid]); } }
   else if (a === "rosinj") { S.rosterInj = id === "inj"; rerender(); }
@@ -1596,7 +1616,6 @@ document.addEventListener("change", e => {
   else if (t.id === "pteam") { S.pteam = t.value; rerender(); }
   else if (t.id === "ppos") { S.ppos = t.value; rerender(); }
   else if (t.id === "fwk") { S.fwk = +t.value; rerender(); }
-  else if (t.id === "fpos") { S.fpos = t.value; rerender(); }
   else if (t.id === "sound") { PREF.sound = t.checked; savePref(); if (t.checked) beep(); }
   else if (["flash", "odds", "h24", "teamBars", "heat", "slpick", "ovrCards", "badge"].includes(t.id)) { PREF[t.id] = t.checked; savePref(); rerender(); }
   else if (t.id === "seasonPick" && t.value) viewSeason(t.value).catch(() => toast("Couldn't load that season"));
@@ -1853,7 +1872,7 @@ const IDB = (() => {
     all: () => open().then(db => new Promise((res, rej) => { const out = {}, t = db.transaction("kv"), c = t.objectStore("kv").openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } }; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }))
   };
 })();
-const PERSIST = /(^|:)(byteam|fpi|pfeed|inj|rinj|nfv|sched-|tnews-|roster-|plist-)/;
+const PERSIST = /(^|:)(byteam|fpi|pfeed|inj|rinj|rpos|nfv|sched-|tnews-|roster-|plist-)/;
 async function cached(key, ttl, fn) {
   key = ckey(key);
   const c = CACHE.get(key);
@@ -2675,6 +2694,7 @@ function renderTeamRankings() {
 /* fantasy points from box scores */
 S.fwk = S.fwk || null; S.fpos = S.fpos || ""; S.fppr = S.fppr == null ? 1 : S.fppr;
 function boxNum(row, labels, label) { const i = labels.indexOf(label); if (i < 0) return 0; const v = String(row[3][i] || "0"); if (v.includes("/")) return +v.split("/")[1] || 0; if (v.includes("-")) return +v.split("-")[0] || 0; return parseFloat(v.replace(/,/g, "")) || 0; }
+let RPOS = null;
 function fantasyFrom(sm, g) {
   const P = {};
   for (const t of sm.players || []) for (const gr of t.groups || []) for (const row of gr.rows) {
@@ -2688,17 +2708,24 @@ function fantasyFrom(sm, g) {
   }
   return Object.values(P).map(p => {
     const base = p.pass / 25 + p.ptd * 4 - p.int * 2 + p.rush / 10 + p.rtd * 6 + p.ryd / 10 + p.rctd * 6 - p.fum * 2;
-    const pos = p.patt >= 5 ? "QB" : p.car > p.rec ? "RB" : (p.rec || p.ryd) ? "WR/TE" : "";
+    // the roster position when we have it; otherwise a guess from how the player was used
+    const known = RPOS && RPOS[String(p.id)], guess = p.patt >= 5 ? "QB" : p.car > p.rec ? "RB" : (p.rec || p.ryd) ? "WR" : "";
+    const pos = known ? (FPOS.includes(known) ? known : "") : guess;
     return Object.assign(p, { pos, std: base, ppr: base + p.rec, game: g });
   }).filter(p => p.pos);
 }
+const FPOS = ["QB", "RB", "WR", "TE"];
+const posBadge = (p, inner) => `<span class="hsw">${inner}${FPOS.includes(p.pos) ? `<span class="posb p${p.pos}" aria-label="${p.pos}">${p.pos}</span>` : ""}</span>`;
 function renderFantasy() {
+  if (S.fpos === "WR/TE") S.fpos = "";
+  RPOS = peek("rpos") || null;
+  if (!RPOS && !D.past) loadRosterInjuries().then(() => { if (peek("rpos") && S.stSeg === "fantasy" && S.tab === "stats") rerender(); }).catch(() => {});
   const reg = D.weeks.filter(w => w.type === 2 && w.games !== undefined);
   if (!S.fwk) S.fwk = (D.weeks[D.week - 1] || {}).week || 1;
   const w = D.weeks.find(x => x.week === S.fwk) || D.weeks[D.week - 1];
   const head = `<div class="filters"><label class="sel">Week <select id="fwk">${D.weeks.filter(x => x.week <= D.week).map(x => `<option value="${x.week}" ${x.week === w.week ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select></label>
-    <label class="sel">Position <select id="fpos">${["", "QB", "RB", "WR/TE"].map(p => `<option value="${p}" ${S.fpos === p ? "selected" : ""}>${p || "All"}</option>`).join("")}</select></label>
-    <div class="seg mini"><button data-act="fppr" data-id="1" aria-pressed="${S.fppr === 1}">PPR</button><button data-act="fppr" data-id="0" aria-pressed="${S.fppr === 0}">Standard</button></div></div>`;
+    <div class="seg mini"><button data-act="fppr" data-id="1" aria-pressed="${S.fppr === 1}">PPR</button><button data-act="fppr" data-id="0" aria-pressed="${S.fppr === 0}">Standard</button></div></div>
+    <div class="fchips" role="group" aria-label="Position">${["", "QB", "RB", "WR", "TE", "FLEX"].map(p => `<button class="chip${FPOS.includes(p) ? " p" + p : ""}" data-act="fpos" data-id="${p}" aria-pressed="${S.fpos === p}">${FPOS.includes(p) ? '<i class="pd"></i>' : ""}${p || "All"}</button>`).join("")}</div>`;
   if (!w.games) { $("#view").innerHTML = head + spinner(); ensureWeek(w).then(() => S.stSeg === "fantasy" && rerender()).catch(() => {}); return; }
   const done = w.games.filter(g => g.state !== "pre");
   const missing = done.filter(g => !D.summaries[g.id]);
@@ -2707,16 +2734,16 @@ function renderFantasy() {
     (async () => { for (let i = 0; i < missing.length; i += 6) await Promise.all(missing.slice(i, i + 6).map(g => ensureSummary(g.id).catch(() => {}))); if (S.stSeg === "fantasy") rerender(); })();
     return;
   }
-  const all = done.flatMap(g => fantasyFrom(D.summaries[g.id], g)).filter(p => !S.fpos || p.pos === S.fpos);
+  const all = done.flatMap(g => fantasyFrom(D.summaries[g.id], g)).filter(p => !S.fpos || p.pos === S.fpos || (S.fpos === "FLEX" && p.pos !== "QB"));
   const key = S.fppr ? "ppr" : "std";
   all.sort((a, b) => b[key] - a[key]);
   const line = p => [p.pos === "QB" ? `${p.pass} pass yds, ${p.ptd} TD${p.int ? ", " + p.int + " INT" : ""}` : "", p.car ? `${p.rush} rush yds${p.rtd ? ", " + p.rtd + " TD" : ""}` : "", p.rec ? `${p.rec} rec, ${p.ryd} yds${p.rctd ? ", " + p.rctd + " TD" : ""}` : ""].filter(Boolean).join(" · ");
   const fpin = PREF.my.length ? all.map((p, i) => [p, i]).filter(([p]) => isMine(p.team)).slice(0, 8) : [];
-  const fpinHTML = fpin.length ? `<div class="card yt"><h3>${PREF.my.length > 1 ? "Your teams" : "Your team"}</h3>${fpin.map(([p, i]) => `<button class="ytrow" data-act="player" data-id="${esc(p.id)}"><span class="sn">${i + 1}</span>${headshot(p.id, p.name, p.team)}<b>${esc(p.name)} <small>${esc(p.pos)}</small></b><span class="v num">${p[key].toFixed(1)}</span></button>`).join("")}<p class="pmeta">Rank among all players this week.</p></div>` : "";
-  const rows = all.slice(0, 40).map((p, i) => `<button class="lrow${isMine(p.team) ? " mine" : ""}" data-act="player" data-id="${esc(p.id)}"><span class="r">${i + 1}</span>${headshot(p.id, p.name, p.team)}<div class="pl"><div class="txt"><b>${esc(p.name)}</b><span>${esc(abbr(p.team))} · ${esc(p.pos)} · ${esc(line(p))}</span></div></div><span class="v num fpts ${fantHeat(p.pos, p[key], S.fppr)}">${p[key].toFixed(1)}</span></button>`);
+  const fpinHTML = fpin.length ? `<div class="card yt"><h3>${PREF.my.length > 1 ? "Your teams" : "Your team"}</h3>${fpin.map(([p, i]) => `<button class="ytrow" data-act="player" data-id="${esc(p.id)}"><span class="sn">${i + 1}</span>${posBadge(p, headshot(p.id, p.name, p.team))}<b>${esc(p.name)}</b><span class="v num">${p[key].toFixed(1)}</span></button>`).join("")}<p class="pmeta">Rank among all players this week.</p></div>` : "";
+  const rows = all.slice(0, 40).map((p, i) => `<button class="lrow fr${isMine(p.team) ? " mine" : ""}" data-act="player" data-id="${esc(p.id)}"><span class="r">${i + 1}</span>${posBadge(p, headshot(p.id, p.name, p.team))}<div class="pl"><div class="txt"><b>${esc(p.name)}</b><span>${esc(abbr(p.team))} · ${esc(line(p))}</span></div></div><span class="v num fpts ${fantHeat(p.pos, p[key], S.fppr)}">${p[key].toFixed(1)}</span></button>`);
   const half = Math.ceil(rows.length / 2);
   $("#view").innerHTML = head + fpinHTML + (rows.length ? panes(`<div class="llist">${rows.slice(0, half).join("")}</div>`, `<div class="llist">${rows.slice(half).join("")}</div>`) : `<p class="empty">No games played yet this week.</p>`) +
-    `<p class="note">Points worked out from box scores: 1 per 25 passing yards, 4 per passing TD, −2 per interception, 1 per 10 rushing or receiving yards, 6 per rushing or receiving TD, −2 per lost fumble${S.fppr ? ", 1 per catch (PPR)" : ""}. Positions are estimated from how each player was used.</p>`;
+    `<p class="note">Points worked out from box scores: 1 per 25 passing yards, 4 per passing TD, −2 per interception, 1 per 10 rushing or receiving yards, 6 per rushing or receiving TD, −2 per lost fumble${S.fppr ? ", 1 per catch (PPR)" : ""}.${RPOS ? "" : " Positions are estimated until team rosters load."} FLEX is running backs, receivers and tight ends.</p>`;
 }
 
 /* =====================================================================
@@ -3544,13 +3571,15 @@ const NFV_W = { QB: 4, T: 1, OT: 1, G: .6, OG: .6, C: .6, OL: .6, RB: .75, FB: .
 const nfvUnit = pos => pos === "QB" ? "QB" : /^(RB|FB)$/.test(pos) ? "RB" : /^(WR|TE)$/.test(pos) ? "WR/TE" : /^(T|OT|G|OG|C|OL)$/.test(pos) ? "OL" : /^(DE|DT|NT|DL)$/.test(pos) ? "DL" : /LB$/.test(pos) ? "LB" : "DB";
 // the league feed only carries recent updates, so long-term injured reserve comes from each team's roster
 const loadRosterInjuries = () => cached("rinj", 60 * 60e3, async () => {
-  const ids = Object.keys(D.teams), out = {}; let ok = 0;
+  const ids = Object.keys(D.teams), out = {}, pos = {}; let ok = 0;
   for (let i = 0; i < ids.length; i += 8) await Promise.all(ids.slice(i, i + 8).map(async tid => {
     try { const d = await getJSON(`${API}/teams/${tid}/roster`, 15000); ok++;
-      for (const g of d.athletes || []) for (const a of g.items || []) { const j = (a.injuries || [])[0]; if (j && j.status) out[String(a.id)] = { status: j.status, tid: String(tid), what: ((j.details || {}).type) || "", name: a.displayName, pos: (a.position || {}).abbreviation || "", ret: (j.details || {}).returnDate || "", date: j.date || "" }; }
+      for (const g of d.athletes || []) for (const a of g.items || []) { const pa = (a.position || {}).abbreviation; if (pa) pos[String(a.id)] = posGroup(pa) || "X"; const j = (a.injuries || [])[0]; if (j && j.status) out[String(a.id)] = { status: j.status, tid: String(tid), what: ((j.details || {}).type) || "", name: a.displayName, pos: (a.position || {}).abbreviation || "", ret: (j.details || {}).returnDate || "", date: j.date || "" }; }
     } catch (e) {}
   }));
   if (ok < 24) throw new Error("rosters unavailable");
+  // every player's real position, from the same roster download (Fantasy uses it; box scores carry no positions)
+  const e = { at: Date.now(), data: pos }; CACHE.set("rpos", e); if (!D.past) IDB.set("c:rpos", e).catch(() => {});
   return out;
 });
 /* one merged injury list for the ratings and the Injuries tab: each team's roster (long-term IR),
@@ -3827,7 +3856,7 @@ const BOXNAME = {
   defensive: { TOT: "totalTackles", SOLO: "soloTackles", SACKS: "sacks", TFL: "tacklesForLoss", PD: "passesDefended", "QB HTS": "QBHits" },
   interceptions: { INT: "interceptions" }
 };
-const FANT = { QB: [[22, 14], [22, 14]], RB: [[18, 9], [15, 7]], "WR/TE": [[16, 8], [12, 6]] };
+const FANT = { QB: [[22, 14], [22, 14]], RB: [[18, 9], [15, 7]], WR: [[16, 8], [12, 6]], TE: [[13, 6], [9, 4]] };
 const fantHeat = (pos, pts, ppr) => { if (!heatOn() || !FANT[pos]) return ""; const [g, y] = FANT[pos][ppr ? 0 : 1]; return pts >= g ? "h-g" : pts >= y ? "h-y" : "h-r"; };
 
 
@@ -3920,7 +3949,7 @@ function openCompare(a, b) {
   const fpRow = `<div class="crow big"><div class="${fp[0] != null && fp[1] != null && fp[0] > fp[1] ? "win" : ""}"><span class="cv">${fp[0] != null ? fp[0].toFixed(1) : "–"}</span></div><em>Fantasy points per game (PPR)</em><div class="${fp[0] != null && fp[1] != null && fp[1] > fp[0] ? "win" : ""}"><span class="cv">${fp[1] != null ? fp[1].toFixed(1) : "–"}</span></div></div>`;
   const lastCol = p => p.last.map(({ e, m }) => { const nm = p.names; const g = k => { const i = nm.findIndex(n => groupKey(n, nm) === k); return i < 0 ? 0 : numOf(e.stats[i]) || 0; };
     const pts = g("passing.passingYards") / 25 + g("passing.passingTouchdowns") * 4 - g("passing.interceptions") * 2 + g("rushing.rushingYards") / 10 + g("rushing.rushingTouchdowns") * 6 + g("receiving.receptions") + g("receiving.receivingYards") / 10 + g("receiving.receivingTouchdowns") * 6;
-    const pos = posGroup((p.bio.position || {}).abbreviation), fpos = pos === "QB" ? "QB" : pos === "RB" ? "RB" : "WR/TE";
+    const pos = posGroup((p.bio.position || {}).abbreviation), fpos = pos === "DEF" || !pos ? "WR" : pos;
     return `<div class="lastg"><span>W${esc(m.week || "")} ${esc(m.atVs || "")} ${esc((m.opponent || {}).abbreviation || "")}</span><b class="fpts ${fantHeat(fpos, pts, 1)}">${pts.toFixed(1)}</b></div>`; }).join("") || `<p class="pmeta">No games yet.</p>`;
   sh.innerHTML = sheetBar("Compare") + `<div class="wrap"><div class="chead">${head}</div>
     <div class="card"><h3>${esc(D.season)} season</h3>${fpRow}${season || `<p class="pmeta">No stats yet this season.</p>`}</div>
@@ -4328,7 +4357,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "847cf63163e4";   // set by make_web.py
+const BUILD = "848e55bfca77";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
