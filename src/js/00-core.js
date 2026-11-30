@@ -1,5 +1,6 @@
 (() => {
 "use strict";
+const SCR = () => document.getElementById("scroller") || document.scrollingElement;   // the page content scrolls here, between the header and the tab bar
 const PUBLIC = false; // set to true by make_web.py for the public site
 let D = null;
 const S = { week: null, conf: "AFC", lcat: 0, gtab: "overview", boxTeam: 1, sel: null, overlay: false, tab: "scores", stack: [], eventWeek: {} };
@@ -111,8 +112,8 @@ function goBack() {
   if (location.hash === target) route(); else location.replace(target);
 }
 function sheetMode(sh) {
-  if (!wide()) { if (!S.overlay) lastScroll = window.scrollY; S.overlay = true; document.body.style.overflow = "hidden"; }
-  else { S.overlay = false; document.body.style.overflow = ""; }
+  if (!wide()) { if (!S.overlay) lastScroll = SCR().scrollTop; S.overlay = true; document.body.style.overflow = "hidden"; SCR().style.overflow = "hidden"; }
+  else { S.overlay = false; document.body.style.overflow = ""; SCR().style.overflow = ""; }
 }
 function showSheet(key, onNew) {
   const sh = $("#sheet");
@@ -213,7 +214,7 @@ function findGame(id) { for (const w of D.weeks) { const g = (w.games || []).fin
 function closeSheet() {
   const s = $("#sheet"); if (s.hidden) return;
   s.hidden = true; s.innerHTML = ""; document.body.style.overflow = "";
-  if (S.overlay) window.scrollTo(0, lastScroll);
+  SCR().style.overflow = ""; if (S.overlay) SCR().scrollTop = lastScroll;
   S.overlay = false;
 }
 function openGame(id) {
@@ -488,7 +489,7 @@ function renderNews() {
 /* ---------- events ---------- */
 document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t) return;
-  if (t.dataset.week) { S.week = +t.dataset.week; $("#view").dataset.tab = "scores"; renderScores(); window.scrollTo(0, 0); if (wide()) { S.sel = defaultSel(S.week); if (S.sel) openGame(S.sel); markSel(); } }
+  if (t.dataset.week) { S.week = +t.dataset.week; $("#view").dataset.tab = "scores"; renderScores(); SCR().scrollTop = 0; if (wide()) { S.sel = defaultSel(S.week); if (S.sel) openGame(S.sel); markSel(); } }
   else if (t.dataset.game) { const hsh = "#game-" + t.dataset.game; if (location.hash === hsh) route(); else location.hash = hsh; }
   else if (t.hasAttribute("data-close")) goBack();
   else if (t.dataset.conf) { S.conf = t.dataset.conf; save(); renderStandings(); }
@@ -497,7 +498,7 @@ document.addEventListener("click", e => {
   else if (t.dataset.boxteam) { S.boxTeam = +t.dataset.boxteam; const id = $("#sheet").dataset.game; const [g] = findGame(id); renderGameBody(g, D.summaries[id]); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#sheet").hidden) goBack(); });
-document.addEventListener("change", e => { const t = e.target; if (t.matches && t.matches("select[data-newspick]") && t.value) { S.newsTeam = t.value; renderNews(); window.scrollTo(0, 0); }
+document.addEventListener("change", e => { const t = e.target; if (t.matches && t.matches("select[data-newspick]") && t.value) { S.newsTeam = t.value; renderNews(); SCR().scrollTop = 0; }
   if (t.matches && t.matches("select[data-ratcmp]")) { S.ratCmp = S.ratCmp || {}; S.ratCmp[t.dataset.ratcmp] = t.value || null; const sh = $("#sheet"), tp = sh.scrollTop; openTeam(t.dataset.ratcmp); sh.scrollTop = tp; } });
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]"); if (!t || !D) return;
@@ -541,9 +542,9 @@ document.addEventListener("click", e => {
   else if (a === "pkcopy" || a === "pkfav" || a === "pkclear") { const w = D.weeks.find(x => x.type === 2 && x.num === +id); const PE = lsJSON(PEKEY(), {}), R = ovrPeek(); for (const g of (w && w.games) || []) { if (g.state !== "pre") continue; if (a === "pkclear") delete PE[g.id]; else { const pick = a === "pkcopy" ? (slPick(g, R) || {}).id : favFromOdds(g); if (pick) PE[g.id] = pick; } } lsPut(PEKEY(), PE); const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; }
   else if (a === "reloadapp") { saveSnap(); setTimeout(() => location.reload(), 300); }
   else if (a === "dismissver") { const b = $("#newver"); if (b) b.remove(); }
-  else if (a === "newsteam") { S.newsTeam = id; renderNews(); window.scrollTo(0, 0); }
+  else if (a === "newsteam") { S.newsTeam = id; renderNews(); SCR().scrollTop = 0; }
   else if (a === "poseg") { S.poSegChosen = true; }
-  if (a === "pmview") { S.pmView = id; try { localStorage.setItem("sideline-pmview", id); } catch (e) {} rerender(); window.scrollTo(0, 0); }
+  if (a === "pmview") { S.pmView = id; try { localStorage.setItem("sideline-pmview", id); } catch (e) {} rerender(); SCR().scrollTop = 0; }
   else if (a === "pickfavall" || a === "pmsim") { const p = getPicks(), gs = seasonGames(), R0 = buildRecords(gs, teamMeta(), actualWinner), R = teamRatings(gs); for (const g of gs) if (g.state !== "post" && (a === "pmsim" ? !p[g.id] : true)) p[g.id] = a === "pmsim" ? (Math.random() < homeWinProb(g, R) ? g.home.id : g.away.id) : favoriteOf(g, R0); savePicks(); toast(a === "pmsim" ? "Simulated every unpicked game" : "Picked the favorite in every game"); rerender(); }
   else if (a === "bpick") { const B = getBracket(); if (B[id] === t.dataset.team) delete B[id]; else B[id] = t.dataset.team; saveBracket(); rerender(); }
   else if (a === "bfill" || a === "bsim") { const gs = seasonGames(), picks = getPicks(); const P = playoffPicture(g => g.state === "post" ? actualWinner(g) : (picks[g.id] || null), gs); BRACKET = {}; bracketAuto(P, a === "bfill" ? "seed" : "sim"); rerender(); }
@@ -730,9 +731,9 @@ async function ensureTab(tab, force) {
   LV.at[tab] = Date.now(); return true;
 }
 function rerender() {
-  const y = scrollY, row = $("#subnav"), sx = row.scrollLeft, sh = $("#sheet"), st = sh.scrollTop;
+  const y = SCR().scrollTop, row = $("#subnav"), sx = row.scrollLeft, sh = $("#sheet"), st = sh.scrollTop;
   $("#view").dataset.tab = ""; route();
-  row.scrollLeft = sx; scrollTo(0, y); sh.scrollTop = st;
+  row.scrollLeft = sx; SCR().scrollTop = y; sh.scrollTop = st;
 }
 const curWeek = () => D.weeks[D.week - 1];
 function liveInterval() {

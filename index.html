@@ -810,6 +810,36 @@ tr.proj td{color:var(--muted)}
 }
 
 .note{font-size:12px;color:var(--faint);margin-top:18px;text-align:center}
+
+/* ===== app shell: the header and tab bar sit in the layout and only the content scrolls =====
+   (iPhone Home Screen apps can misplace bars pinned with position:fixed while the page scrolls) */
+html,body{height:100%}
+html{padding:0!important}
+body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!important}
+.top{position:relative;top:auto;flex:none;padding-top:env(safe-area-inset-top,0px)}
+#scroller{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+.tabs{position:relative;flex:none}
+
+/* ===== wide screens (open Duo, iPad): a one-line header, a slimmer tab bar, compact summary strips ===== */
+@media (min-width:600px){
+  .top .wrap{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:16px;row-gap:6px;padding-block:8px}
+  .top .brand{display:contents}
+  .top .brand h1{order:1;flex:none}
+  .top #subnav{order:2;flex:1;min-width:0;margin:0}
+  .top .stamp{order:3;flex:none;text-align:right}
+  .top .hb{order:4;flex:none}
+  .top .upd{order:5;flex-basis:100%}
+  :root{--tab-h:54px}
+  .tabs a{flex-direction:row;gap:8px;font-size:13px}
+  .tabs a svg{width:21px;height:21px}
+  #view.duo>.yt{display:flex;flex-wrap:wrap;align-items:center;column-gap:14px;row-gap:6px;padding:10px 14px}
+  #view.duo>.yt h3{margin:0;font-size:15px;flex:none}
+  #view.duo>.yt .ytrow{width:auto;flex:0 1 auto;border:0;padding:5px 12px;border-radius:12px;background:var(--raised);gap:10px;flex-wrap:nowrap}
+  #view.duo>.yt .ytseed,#view.duo>.yt .ytpk{width:auto;flex-basis:auto;padding-left:0;margin:0;order:0;white-space:nowrap}
+  #view.duo>.yt .pmeta{margin:0 0 0 auto;font-size:12px;max-width:42ch}
+  #view.duo>.aibtn{flex-direction:row;align-items:center;gap:12px;padding:10px 14px}
+}
+@media (min-width:600px){ #view.duo>:not(.pane):not(.chips){margin-left:16px;margin-right:16px} }
 </style>
 
 <header class="top">
@@ -824,7 +854,7 @@ tr.proj td{color:var(--muted)}
   </div>
 </header>
 
-<main class="wrap" id="view" aria-live="polite"><p class="empty">Loading the league…</p></main>
+<div id="scroller"><main class="wrap" id="view" aria-live="polite"><p class="empty">Loading the league…</p></main></div>
 
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="Game details"></div>
 
@@ -841,6 +871,7 @@ tr.proj td{color:var(--muted)}
 <script>
 (() => {
 "use strict";
+const SCR = () => document.getElementById("scroller") || document.scrollingElement;   // the page content scrolls here, between the header and the tab bar
 const PUBLIC = true; // set to true by make_web.py for the public site
 let D = null;
 const S = { week: null, conf: "AFC", lcat: 0, gtab: "overview", boxTeam: 1, sel: null, overlay: false, tab: "scores", stack: [], eventWeek: {} };
@@ -952,8 +983,8 @@ function goBack() {
   if (location.hash === target) route(); else location.replace(target);
 }
 function sheetMode(sh) {
-  if (!wide()) { if (!S.overlay) lastScroll = window.scrollY; S.overlay = true; document.body.style.overflow = "hidden"; }
-  else { S.overlay = false; document.body.style.overflow = ""; }
+  if (!wide()) { if (!S.overlay) lastScroll = SCR().scrollTop; S.overlay = true; document.body.style.overflow = "hidden"; SCR().style.overflow = "hidden"; }
+  else { S.overlay = false; document.body.style.overflow = ""; SCR().style.overflow = ""; }
 }
 function showSheet(key, onNew) {
   const sh = $("#sheet");
@@ -1054,7 +1085,7 @@ function findGame(id) { for (const w of D.weeks) { const g = (w.games || []).fin
 function closeSheet() {
   const s = $("#sheet"); if (s.hidden) return;
   s.hidden = true; s.innerHTML = ""; document.body.style.overflow = "";
-  if (S.overlay) window.scrollTo(0, lastScroll);
+  SCR().style.overflow = ""; if (S.overlay) SCR().scrollTop = lastScroll;
   S.overlay = false;
 }
 function openGame(id) {
@@ -1329,7 +1360,7 @@ function renderNews() {
 /* ---------- events ---------- */
 document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t) return;
-  if (t.dataset.week) { S.week = +t.dataset.week; $("#view").dataset.tab = "scores"; renderScores(); window.scrollTo(0, 0); if (wide()) { S.sel = defaultSel(S.week); if (S.sel) openGame(S.sel); markSel(); } }
+  if (t.dataset.week) { S.week = +t.dataset.week; $("#view").dataset.tab = "scores"; renderScores(); SCR().scrollTop = 0; if (wide()) { S.sel = defaultSel(S.week); if (S.sel) openGame(S.sel); markSel(); } }
   else if (t.dataset.game) { const hsh = "#game-" + t.dataset.game; if (location.hash === hsh) route(); else location.hash = hsh; }
   else if (t.hasAttribute("data-close")) goBack();
   else if (t.dataset.conf) { S.conf = t.dataset.conf; save(); renderStandings(); }
@@ -1338,7 +1369,7 @@ document.addEventListener("click", e => {
   else if (t.dataset.boxteam) { S.boxTeam = +t.dataset.boxteam; const id = $("#sheet").dataset.game; const [g] = findGame(id); renderGameBody(g, D.summaries[id]); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#sheet").hidden) goBack(); });
-document.addEventListener("change", e => { const t = e.target; if (t.matches && t.matches("select[data-newspick]") && t.value) { S.newsTeam = t.value; renderNews(); window.scrollTo(0, 0); }
+document.addEventListener("change", e => { const t = e.target; if (t.matches && t.matches("select[data-newspick]") && t.value) { S.newsTeam = t.value; renderNews(); SCR().scrollTop = 0; }
   if (t.matches && t.matches("select[data-ratcmp]")) { S.ratCmp = S.ratCmp || {}; S.ratCmp[t.dataset.ratcmp] = t.value || null; const sh = $("#sheet"), tp = sh.scrollTop; openTeam(t.dataset.ratcmp); sh.scrollTop = tp; } });
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]"); if (!t || !D) return;
@@ -1382,9 +1413,9 @@ document.addEventListener("click", e => {
   else if (a === "pkcopy" || a === "pkfav" || a === "pkclear") { const w = D.weeks.find(x => x.type === 2 && x.num === +id); const PE = lsJSON(PEKEY(), {}), R = ovrPeek(); for (const g of (w && w.games) || []) { if (g.state !== "pre") continue; if (a === "pkclear") delete PE[g.id]; else { const pick = a === "pkcopy" ? (slPick(g, R) || {}).id : favFromOdds(g); if (pick) PE[g.id] = pick; } } lsPut(PEKEY(), PE); const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; }
   else if (a === "reloadapp") { saveSnap(); setTimeout(() => location.reload(), 300); }
   else if (a === "dismissver") { const b = $("#newver"); if (b) b.remove(); }
-  else if (a === "newsteam") { S.newsTeam = id; renderNews(); window.scrollTo(0, 0); }
+  else if (a === "newsteam") { S.newsTeam = id; renderNews(); SCR().scrollTop = 0; }
   else if (a === "poseg") { S.poSegChosen = true; }
-  if (a === "pmview") { S.pmView = id; try { localStorage.setItem("sideline-pmview", id); } catch (e) {} rerender(); window.scrollTo(0, 0); }
+  if (a === "pmview") { S.pmView = id; try { localStorage.setItem("sideline-pmview", id); } catch (e) {} rerender(); SCR().scrollTop = 0; }
   else if (a === "pickfavall" || a === "pmsim") { const p = getPicks(), gs = seasonGames(), R0 = buildRecords(gs, teamMeta(), actualWinner), R = teamRatings(gs); for (const g of gs) if (g.state !== "post" && (a === "pmsim" ? !p[g.id] : true)) p[g.id] = a === "pmsim" ? (Math.random() < homeWinProb(g, R) ? g.home.id : g.away.id) : favoriteOf(g, R0); savePicks(); toast(a === "pmsim" ? "Simulated every unpicked game" : "Picked the favorite in every game"); rerender(); }
   else if (a === "bpick") { const B = getBracket(); if (B[id] === t.dataset.team) delete B[id]; else B[id] = t.dataset.team; saveBracket(); rerender(); }
   else if (a === "bfill" || a === "bsim") { const gs = seasonGames(), picks = getPicks(); const P = playoffPicture(g => g.state === "post" ? actualWinner(g) : (picks[g.id] || null), gs); BRACKET = {}; bracketAuto(P, a === "bfill" ? "seed" : "sim"); rerender(); }
@@ -1571,9 +1602,9 @@ async function ensureTab(tab, force) {
   LV.at[tab] = Date.now(); return true;
 }
 function rerender() {
-  const y = scrollY, row = $("#subnav"), sx = row.scrollLeft, sh = $("#sheet"), st = sh.scrollTop;
+  const y = SCR().scrollTop, row = $("#subnav"), sx = row.scrollLeft, sh = $("#sheet"), st = sh.scrollTop;
   $("#view").dataset.tab = ""; route();
-  row.scrollLeft = sx; scrollTo(0, y); sh.scrollTop = st;
+  row.scrollLeft = sx; SCR().scrollTop = y; sh.scrollTop = st;
 }
 const curWeek = () => D.weeks[D.week - 1];
 function liveInterval() {
@@ -3712,8 +3743,8 @@ function applyData(d, fresh) {
   if (fresh) {
     U.busy = false; showUpd("ok", "Scores updated");
     setTimeout(() => { if (!U.busy) $("#upd").hidden = true; }, 2500);
-    const y = scrollY, sh = $("#sheet"), st = sh.scrollTop;
-    $("#view").dataset.tab = ""; route(); scrollTo(0, y); sh.scrollTop = st;
+    const y = SCR().scrollTop, sh = $("#sheet"), st = sh.scrollTop;
+    $("#view").dataset.tab = ""; route(); SCR().scrollTop = y; sh.scrollTop = st;
   }
   stamp();
 }
@@ -3992,12 +4023,12 @@ async function pullRefresh() {
 (() => {
   const ind = document.createElement("div"); ind.id = "ptr"; ind.setAttribute("aria-hidden", "true"); ind.innerHTML = "<i>↓</i>"; document.body.appendChild(ind);
   let y0 = null, x0 = 0, pull = 0, sc = null, busy = false;
-  const top = el => el === document.scrollingElement ? scrollY : el.scrollTop;
+  const top = el => el.scrollTop;
   document.addEventListener("touchstart", e => {
     if (busy || e.touches.length !== 1 || !D || !D.live) return;
     const t = e.target, sh = $("#sheet");
     if (t.closest("input,select,textarea,.scroll-x,.chips,#subnav,.seg,.tabs")) return;
-    sc = !sh.hidden && sh.contains(t) ? sh : document.scrollingElement;
+    sc = !sh.hidden && sh.contains(t) ? sh : SCR();
     if (top(sc) > 0) { y0 = null; return; }
     y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; pull = 0;
   }, { passive: true });
@@ -4020,7 +4051,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "e82369188d8a";   // set by make_web.py
+const BUILD = "c6cf20e31d7a";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();

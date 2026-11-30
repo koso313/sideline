@@ -170,12 +170,12 @@ async function pullRefresh() {
 (() => {
   const ind = document.createElement("div"); ind.id = "ptr"; ind.setAttribute("aria-hidden", "true"); ind.innerHTML = "<i>↓</i>"; document.body.appendChild(ind);
   let y0 = null, x0 = 0, pull = 0, sc = null, busy = false;
-  const top = el => el === document.scrollingElement ? scrollY : el.scrollTop;
+  const top = el => el.scrollTop;
   document.addEventListener("touchstart", e => {
     if (busy || e.touches.length !== 1 || !D || !D.live) return;
     const t = e.target, sh = $("#sheet");
     if (t.closest("input,select,textarea,.scroll-x,.chips,#subnav,.seg,.tabs")) return;
-    sc = !sh.hidden && sh.contains(t) ? sh : document.scrollingElement;
+    sc = !sh.hidden && sh.contains(t) ? sh : SCR();
     if (top(sc) > 0) { y0 = null; return; }
     y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; pull = 0;
   }, { passive: true });

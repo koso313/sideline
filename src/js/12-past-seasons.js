@@ -216,8 +216,8 @@ function applyData(d, fresh) {
   if (fresh) {
     U.busy = false; showUpd("ok", "Scores updated");
     setTimeout(() => { if (!U.busy) $("#upd").hidden = true; }, 2500);
-    const y = scrollY, sh = $("#sheet"), st = sh.scrollTop;
-    $("#view").dataset.tab = ""; route(); scrollTo(0, y); sh.scrollTop = st;
+    const y = SCR().scrollTop, sh = $("#sheet"), st = sh.scrollTop;
+    $("#view").dataset.tab = ""; route(); SCR().scrollTop = y; sh.scrollTop = st;
   }
   stamp();
 }

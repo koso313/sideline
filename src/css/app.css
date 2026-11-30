@@ -786,3 +786,33 @@ tr.proj td{color:var(--muted)}
 }
 
 .note{font-size:12px;color:var(--faint);margin-top:18px;text-align:center}
+
+/* ===== app shell: the header and tab bar sit in the layout and only the content scrolls =====
+   (iPhone Home Screen apps can misplace bars pinned with position:fixed while the page scrolls) */
+html,body{height:100%}
+html{padding:0!important}
+body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!important}
+.top{position:relative;top:auto;flex:none;padding-top:env(safe-area-inset-top,0px)}
+#scroller{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+.tabs{position:relative;flex:none}
+
+/* ===== wide screens (open Duo, iPad): a one-line header, a slimmer tab bar, compact summary strips ===== */
+@media (min-width:600px){
+  .top .wrap{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:16px;row-gap:6px;padding-block:8px}
+  .top .brand{display:contents}
+  .top .brand h1{order:1;flex:none}
+  .top #subnav{order:2;flex:1;min-width:0;margin:0}
+  .top .stamp{order:3;flex:none;text-align:right}
+  .top .hb{order:4;flex:none}
+  .top .upd{order:5;flex-basis:100%}
+  :root{--tab-h:54px}
+  .tabs a{flex-direction:row;gap:8px;font-size:13px}
+  .tabs a svg{width:21px;height:21px}
+  #view.duo>.yt{display:flex;flex-wrap:wrap;align-items:center;column-gap:14px;row-gap:6px;padding:10px 14px}
+  #view.duo>.yt h3{margin:0;font-size:15px;flex:none}
+  #view.duo>.yt .ytrow{width:auto;flex:0 1 auto;border:0;padding:5px 12px;border-radius:12px;background:var(--raised);gap:10px;flex-wrap:nowrap}
+  #view.duo>.yt .ytseed,#view.duo>.yt .ytpk{width:auto;flex-basis:auto;padding-left:0;margin:0;order:0;white-space:nowrap}
+  #view.duo>.yt .pmeta{margin:0 0 0 auto;font-size:12px;max-width:42ch}
+  #view.duo>.aibtn{flex-direction:row;align-items:center;gap:12px;padding:10px 14px}
+}
+@media (min-width:600px){ #view.duo>:not(.pane):not(.chips){margin-left:16px;margin-right:16px} }
