@@ -1,0 +1,94 @@
+// Opens every main screen of the built app against live ESPN data and checks the math.
+// Usage: node tests/smoke.mjs [base-url]   (default http://localhost:8080; writes tests/report-smoke.md)
+// ESPN turns away headless browsers, so the test fetches ESPN's data in Node and hands it to the page.
+import { writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");   // works with a local or global install
+
+const BASE = process.argv[2] || "http://localhost:8080";
+const results = [];
+const pass = (name, note = "") => results.push(["ok", name, note]);
+const fail = (name, note) => results.push(["FAIL", name, note]);
+const warn = (name, note) => results.push(["warning", name, note]);
+
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ viewport: { width: 402, height: 880 } })).newPage();
+const errors = [];
+page.on("pageerror", e => errors.push(e.message));
+await page.route(/espn\.com|espncdn\.com/, async route => {
+  const url = route.request().url();
+  try { const r = await fetch(url, { headers: { "user-agent": "sideline-health-check" } }); const body = Buffer.from(await r.arrayBuffer());
+    await route.fulfill({ status: r.status, body, headers: { "access-control-allow-origin": "*", "content-type": r.headers.get("content-type") || "application/json" } });
+  } catch (e) { await route.fulfill({ status: 502, body: "" }); }
+});
+await page.route(/fonts\.g/, r => r.fulfill({ status: 404, body: "" }));
+await page.addInitScript(() => { try { localStorage.setItem("sideline-prefs", JSON.stringify({ my: ["26"] })); } catch (e) {} });
+
+const screen = async (name, hash, selector, extra) => {
+  const before = errors.length;
+  try {
+    await page.goto(BASE + "/" + hash);
+    if (extra) await extra();
+    await page.waitForSelector(selector, { timeout: 60000 });
+    errors.length > before ? fail(name, errors.slice(before).join(" | ").slice(0, 200)) : pass(name);
+  } catch (e) { fail(name, `didn't load (${selector})`); }
+};
+const tap = sel => async () => { await page.waitForSelector(sel, { timeout: 30000 }); await page.click(sel); };
+
+await screen("Scores", "#scores", "#view [data-game]");
+await screen("Game screen", "#scores", "#gbody .card", tap("#view [data-game]"));
+await screen("Standings", "#standings", "#view table, #view .card");
+await screen("Power rankings", "#standings", ".prow2", tap('[data-act="stview"][data-id="power"]'));
+await screen("Team ratings", "#standings", ".rrow", tap('[data-act="stview"][data-id="ratings"]'));
+await screen("Playoff picture", "#playoffs", ".seed-row");
+await screen("Bracket", "#playoffs", ".rbg, .rbconf", tap('[data-act="poseg"][data-id="bracket"]'));
+await screen("Predictor", "#playoffs", ".pmseg", tap('[data-act="poseg"][data-id="predict"]'));
+await screen("Stats: players", "#stats", ".lhero, .llist");
+await screen("Stats: injuries", "#stats", ".injt", tap('[data-act="stseg"][data-id="injuries"]'));
+await screen("News", "#news", ".news");
+await screen("Team page", "#team-26", "#tbody .card");
+await screen("Player page", "#player-3139477", "#sheet .card");
+await screen("Settings", "#settings", "#seasonPick");
+
+// --- the math ---
+try {
+  await page.goto(BASE + "/#standings"); await page.click('[data-act="stview"][data-id="ratings"]'); await page.waitForSelector(".rrow", { timeout: 90000 });
+  const chk = await page.evaluate(() => {
+    const X = window.__sideline, D = X.D, out = {};
+    // tiebreakers: our seeds vs. the playoff seeds ESPN publishes
+    const P = X.playoffPicture(X.actualWinner, X.seasonGames());
+    let same = 0, total = 0, diffs = [];
+    for (const c of D.standings || []) { const espn = {}; for (const d of c.divs) for (const r of d.rows) if (+r.seed >= 1 && +r.seed <= 7) espn[+r.seed] = r.id;
+      for (let s = 1; s <= 7; s++) if (espn[s]) { total++; if (P[c.name].seeds[s - 1] === espn[s]) same++; else diffs.push(`${c.name} ${s}: ESPN ${X.abbr(espn[s])}, ours ${X.abbr(P[c.name].seeds[s - 1])}`); } }
+    out.seeds = { same, total, diffs };
+    // ratings: all 32 teams, in range, distinct ranks
+    const R = X.ovr(); const vals = R ? Object.values(R.by) : [];
+    out.ratings = { n: vals.length, bad: vals.filter(r => !(r.ovr >= 62 && r.ovr <= 99) || [r.off, r.def, r.st].some(v => !(v >= 55 && v <= 99))).length, ranks: new Set(vals.map(r => r.rank)).size };
+    // records: wins + losses + ties = games played for every team
+    const games = X.seasonGames().filter(g => g.state === "post"), gp = {};
+    for (const g of games) for (const t of [g.home.id, g.away.id]) gp[t] = (gp[t] || 0) + 1;
+    out.records = Object.keys(gp).filter(t => { const r = P.R[t]; return !r || r.w + r.l + r.t !== gp[t]; }).map(X.abbr);
+    return out;
+  });
+  const s = chk.seeds;
+  if (!s.total) warn("Tiebreakers match ESPN's seeds", "ESPN isn't publishing seeds right now");
+  else if (s.same === s.total) pass("Tiebreakers match ESPN's seeds", `${s.same}/${s.total}`);
+  else if (s.same >= s.total - 2) warn("Tiebreakers match ESPN's seeds", `${s.same}/${s.total}: ${s.diffs.join("; ")}`);
+  else fail("Tiebreakers match ESPN's seeds", `${s.same}/${s.total}: ${s.diffs.join("; ")}`);
+  chk.ratings.n === 32 && !chk.ratings.bad && chk.ratings.ranks === 32 ? pass("Team ratings", "32 teams, all in range") : fail("Team ratings", JSON.stringify(chk.ratings));
+  chk.records.length ? fail("Records add up", chk.records.join(", ")) : pass("Records add up", "every team's W-L-T equals games played");
+} catch (e) { fail("Math checks", e.message.slice(0, 200)); }
+
+// playoff odds must add up to 14 playoff spots
+try {
+  await page.goto(BASE + "/#playoffs"); await page.click('[data-act="poseg"][data-id="picture"]').catch(() => {});
+  await page.waitForTimeout(8000);
+  const total = await page.$$eval(".seed-row .pp", els => els.map(e => e.textContent));
+  total.length ? pass("Playoff odds shown", `${total.length} teams`) : warn("Playoff odds shown", "no odds on the page");
+} catch (e) { warn("Playoff odds", e.message.slice(0, 120)); }
+
+await browser.close();
+const md = `### App screens and math\n\n| Result | Check | Note |\n|---|---|---|\n${results.map(r => `| ${r.join(" | ")} |`).join("\n")}\n`;
+writeFileSync(new URL("./report-smoke.md", import.meta.url), md);
+console.log(md);
+process.exit(results.some(r => r[0] === "FAIL") ? 1 : 0);

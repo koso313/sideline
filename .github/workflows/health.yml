@@ -1,0 +1,60 @@
+name: Daily health check
+
+# Tests every ESPN feed Sideline uses and opens each screen of the app against live data.
+# If something breaks, it opens (or updates) an issue in this repository, which GitHub
+# emails to the owner; the issue closes itself once everything passes again.
+on:
+  schedule:
+    - cron: "37 15 * * *"   # every day
+  push:
+    branches: [main]
+    paths: ["src/**", "tests/**", "tools/build.py", ".github/workflows/health.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: health
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: The published page matches src/
+        run: python3 tools/build.py --check
+      - name: ESPN feeds
+        id: feeds
+        continue-on-error: true
+        run: node tests/feeds.mjs
+      - name: Install a browser for the screen test
+        run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Screens and math
+        id: smoke
+        continue-on-error: true
+        run: |
+          python3 -m http.server 8080 >/dev/null 2>&1 &
+          sleep 2
+          node tests/smoke.mjs http://localhost:8080
+      - name: Report
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILED: ${{ steps.feeds.outcome == 'failure' || steps.smoke.outcome == 'failure' }}
+        run: |
+          TITLE="Sideline health check failed"
+          OPEN=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
+          if [ "$FAILED" = "true" ]; then
+            { echo "The daily check found a problem on $(date -u +%F). Details:"; echo; cat tests/report-feeds.md 2>/dev/null; echo; cat tests/report-smoke.md 2>/dev/null; echo; echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"; } > body.md
+            if [ -n "$OPEN" ]; then gh issue comment "$OPEN" --body-file body.md; else gh issue create --title "$TITLE" --body-file body.md; fi
+            exit 1
+          elif [ -n "$OPEN" ]; then
+            gh issue close "$OPEN" --comment "Everything passes again as of $(date -u +%F)."
+          fi
