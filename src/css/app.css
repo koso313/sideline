@@ -747,6 +747,9 @@ tr.proj td{color:var(--muted)}
   main.duo{max-width:none;padding-left:0;padding-right:0;display:grid;grid-template-columns:var(--pane-l) 1fr;column-gap:var(--hinge);align-items:start}
   main.duo>.pane{min-width:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:16px}
   main.duo>.pane+.pane{padding-left:16px;padding-right:max(16px,env(safe-area-inset-right,0px));border-left:1px solid var(--line);min-height:60vh}
+  /* each side of the open Duo scrolls on its own; anything full-width above them scrolls away first */
+  main.duo>.pane{position:sticky;top:0;max-height:var(--scr-h,100vh);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:20px;scrollbar-width:thin}
+  main.duo>.pane+.pane{min-height:0}
   main.duo .sgrid{grid-template-columns:1fr}
   main.duo .ngrid{grid-template-columns:1fr}
 }

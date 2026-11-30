@@ -761,9 +761,15 @@ async function ensureTab(tab, force) {
 }
 function rerender() {
   const y = SCR().scrollTop, row = $("#subnav"), sx = row.scrollLeft, sh = $("#sheet"), st = sh.scrollTop;
+  const pane = () => [...document.querySelectorAll("#view>.pane")], py = pane().map(p => p.scrollTop);   // the open Duo's sides scroll separately
   $("#view").dataset.tab = ""; route();
   row.scrollLeft = sx; SCR().scrollTop = y; sh.scrollTop = st;
+  const now = pane(); if (now.length === py.length) now.forEach((p, i) => p.scrollTop = py[i]);
 }
+// how tall each side of the open Duo can be: the visible height between the header and the tab bar
+(() => { const set = () => { const el = document.getElementById("scroller"); if (el) document.documentElement.style.setProperty("--scr-h", el.clientHeight + "px"); };
+  const go = () => { set(); const el = document.getElementById("scroller"); if (el && window.ResizeObserver) new ResizeObserver(set).observe(el); else addEventListener("resize", set); };
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go(); })();
 const curWeek = () => D.weeks[D.week - 1];
 function liveInterval() {
   const w = curWeek(), gs = (w && w.games) || [], now = Date.now();

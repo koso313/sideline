@@ -161,20 +161,21 @@ async function pullRefresh() {
 }
 (() => {
   const ind = document.createElement("div"); ind.id = "ptr"; ind.setAttribute("aria-hidden", "true"); ind.innerHTML = "<i>↓</i>"; document.body.appendChild(ind);
-  let y0 = null, x0 = 0, pull = 0, sc = null, busy = false;
+  let y0 = null, x0 = 0, pull = 0, sc = null, pn = null, busy = false;
   const top = el => el.scrollTop;
   document.addEventListener("touchstart", e => {
     if (busy || e.touches.length !== 1 || !D || !D.live) return;
     const t = e.target, sh = $("#sheet");
     if (t.closest("input,select,textarea,.scroll-x,.chips,#subnav,.seg,.tabs")) return;
     sc = !sh.hidden && sh.contains(t) ? sh : SCR();
-    if (top(sc) > 0) { y0 = null; return; }
+    pn = sc === sh ? null : t.closest("#view.duo>.pane");   // a scrolled-down side of the open Duo isn't at the top
+    if (top(sc) > 0 || (pn && pn.scrollTop > 0)) { y0 = null; return; }
     y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; pull = 0;
   }, { passive: true });
   document.addEventListener("touchmove", e => {
     if (y0 == null) return;
     const dy = e.touches[0].clientY - y0, dx = Math.abs(e.touches[0].clientX - x0);
-    if (dy <= 0 || dx > dy || top(sc) > 0) { pull = 0; ind.style.opacity = 0; return; }
+    if (dy <= 0 || dx > dy || top(sc) > 0 || (pn && pn.scrollTop > 0)) { pull = 0; ind.style.opacity = 0; return; }
     pull = Math.min(110, dy * .5);
     ind.style.opacity = Math.min(1, pull / 60); ind.style.transform = `translate(-50%, ${pull}px) rotate(${pull * 3}deg)`;
     ind.classList.toggle("ready", pull > 64);
