@@ -774,6 +774,7 @@ tr.proj td{color:var(--muted)}
   /* each side of the open Duo scrolls on its own; anything full-width above them scrolls away first */
   main.duo>.pane{position:sticky;top:0;max-height:var(--scr-h,100vh);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:20px;scrollbar-width:thin}
   main.duo>.pane+.pane{min-height:0}
+  main.duo>.pane.flow{position:static;max-height:none;overflow:visible;padding-bottom:0}
   main.duo .sgrid{grid-template-columns:1fr}
   main.duo .ngrid{grid-template-columns:1fr}
 }
@@ -1191,7 +1192,8 @@ function renderTab(tab) {
   ({ scores: renderScores, standings: renderStandings, playoffs: renderPlayoffs, stats: renderStats, news: renderNews })[tab]();
   if (tab !== "scores") { const on = sub.querySelector('[aria-pressed="true"]'); sub.scrollLeft = 0; if (on && on.offsetLeft + on.offsetWidth > sub.clientWidth) centerChip(sub); }
 }
-const panes = (a, b) => wide() && !document.body.classList.contains("duo-detail") ? `<div class="pane">${a}</div><div class="pane">${b}</div>` : a + b;
+// flow: one list split into two columns (news, injuries) scrolls as one page; other split screens scroll each side
+const panes = (a, b, flow) => wide() && !document.body.classList.contains("duo-detail") ? `<div class="pane${flow ? " flow" : ""}">${a}</div><div class="pane${flow ? " flow" : ""}">${b}</div>` : a + b;
 
 const centerChip = row => { const c = row.querySelector('[aria-pressed="true"]:not(.gdchip)'); if (c) row.scrollLeft = Math.max(0, c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2); };
 /* ---------- scores ---------- */
@@ -1526,7 +1528,7 @@ function renderNews() {
     return `<${tag} class="news" ${u ? `href="${esc(u)}" target="_blank" rel="noopener"` : ""}>${n.img ? `<img src="${esc(D.live ? (safeUrl(n.imgUrl) || "") : "news/" + n.id + ".jpg")}" alt="" loading="lazy" onerror="this.remove()">` : ""}<div class="b"><small>${esc(n.type === "Media" ? "Video" : "Story")} · ${esc(ago(n.pub))}</small><h3>${esc(n.headline)}</h3>${n.desc ? `<p>${esc(n.desc)}</p>` : ""}</div></${tag}>`;
   };
   const col = list => `<div class="ngrid">${list.map(card).join("")}</div>`;
-  $("#view").innerHTML = (list.length ? (wide() ? panes(col(list.filter((_, i) => i % 2 === 0)), col(list.filter((_, i) => i % 2 === 1))) : col(list)) : `<p class="empty">No stories right now.</p>`) + `<p class="note">Stories open on ESPN.com.</p>`;
+  $("#view").innerHTML = (list.length ? (wide() ? panes(col(list.filter((_, i) => i % 2 === 0)), col(list.filter((_, i) => i % 2 === 1)), true) : col(list)) : `<p class="empty">No stories right now.</p>`) + `<p class="note">Stories open on ESPN.com.</p>`;
 }
 
 /* ---------- events ---------- */
@@ -2869,7 +2871,7 @@ function renderInjuries() {
   const cards = teams.map(team).filter(Boolean);
   const half = Math.ceil(cards.length / 2);
   $("#view").innerHTML = chips + `<p class="pmeta">Everyone listed out, doubtful, questionable or on injured reserve, from each team's roster and ESPN's injury feed. Teams are sorted by how much their injured starters cost their rating.</p>` +
-    (cards.length ? (wide() ? panes(cards.slice(0, half).join(""), cards.slice(half).join("")) : cards.join("")) : `<p class="empty">${S.injScope === "mine" ? "No injuries on your teams right now, or you haven't picked a favorite yet." : "No injuries listed."}</p>`);
+    (cards.length ? (wide() ? panes(cards.slice(0, half).join(""), cards.slice(half).join(""), true) : cards.join("")) : `<p class="empty">${S.injScope === "mine" ? "No injuries on your teams right now, or you haven't picked a favorite yet." : "No injuries listed."}</p>`);
 }
 
 /* ---------- snap counts and usage (nflverse, optional) ---------- */
@@ -4367,7 +4369,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "22d547a4f5b4";   // set by make_web.py
+const BUILD = "480a7640d1c6";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();

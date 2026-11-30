@@ -112,7 +112,7 @@ function renderInjuries() {
   const cards = teams.map(team).filter(Boolean);
   const half = Math.ceil(cards.length / 2);
   $("#view").innerHTML = chips + `<p class="pmeta">Everyone listed out, doubtful, questionable or on injured reserve, from each team's roster and ESPN's injury feed. Teams are sorted by how much their injured starters cost their rating.</p>` +
-    (cards.length ? (wide() ? panes(cards.slice(0, half).join(""), cards.slice(half).join("")) : cards.join("")) : `<p class="empty">${S.injScope === "mine" ? "No injuries on your teams right now, or you haven't picked a favorite yet." : "No injuries listed."}</p>`);
+    (cards.length ? (wide() ? panes(cards.slice(0, half).join(""), cards.slice(half).join(""), true) : cards.join("")) : `<p class="empty">${S.injScope === "mine" ? "No injuries on your teams right now, or you haven't picked a favorite yet." : "No injuries listed."}</p>`);
 }
 
 /* ---------- snap counts and usage (nflverse, optional) ---------- */

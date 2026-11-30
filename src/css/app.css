@@ -750,6 +750,7 @@ tr.proj td{color:var(--muted)}
   /* each side of the open Duo scrolls on its own; anything full-width above them scrolls away first */
   main.duo>.pane{position:sticky;top:0;max-height:var(--scr-h,100vh);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:20px;scrollbar-width:thin}
   main.duo>.pane+.pane{min-height:0}
+  main.duo>.pane.flow{position:static;max-height:none;overflow:visible;padding-bottom:0}
   main.duo .sgrid{grid-template-columns:1fr}
   main.duo .ngrid{grid-template-columns:1fr}
 }

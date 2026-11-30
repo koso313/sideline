@@ -153,7 +153,8 @@ function renderTab(tab) {
   ({ scores: renderScores, standings: renderStandings, playoffs: renderPlayoffs, stats: renderStats, news: renderNews })[tab]();
   if (tab !== "scores") { const on = sub.querySelector('[aria-pressed="true"]'); sub.scrollLeft = 0; if (on && on.offsetLeft + on.offsetWidth > sub.clientWidth) centerChip(sub); }
 }
-const panes = (a, b) => wide() && !document.body.classList.contains("duo-detail") ? `<div class="pane">${a}</div><div class="pane">${b}</div>` : a + b;
+// flow: one list split into two columns (news, injuries) scrolls as one page; other split screens scroll each side
+const panes = (a, b, flow) => wide() && !document.body.classList.contains("duo-detail") ? `<div class="pane${flow ? " flow" : ""}">${a}</div><div class="pane${flow ? " flow" : ""}">${b}</div>` : a + b;
 
 const centerChip = row => { const c = row.querySelector('[aria-pressed="true"]:not(.gdchip)'); if (c) row.scrollLeft = Math.max(0, c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2); };
 /* ---------- scores ---------- */
@@ -488,7 +489,7 @@ function renderNews() {
     return `<${tag} class="news" ${u ? `href="${esc(u)}" target="_blank" rel="noopener"` : ""}>${n.img ? `<img src="${esc(D.live ? (safeUrl(n.imgUrl) || "") : "news/" + n.id + ".jpg")}" alt="" loading="lazy" onerror="this.remove()">` : ""}<div class="b"><small>${esc(n.type === "Media" ? "Video" : "Story")} · ${esc(ago(n.pub))}</small><h3>${esc(n.headline)}</h3>${n.desc ? `<p>${esc(n.desc)}</p>` : ""}</div></${tag}>`;
   };
   const col = list => `<div class="ngrid">${list.map(card).join("")}</div>`;
-  $("#view").innerHTML = (list.length ? (wide() ? panes(col(list.filter((_, i) => i % 2 === 0)), col(list.filter((_, i) => i % 2 === 1))) : col(list)) : `<p class="empty">No stories right now.</p>`) + `<p class="note">Stories open on ESPN.com.</p>`;
+  $("#view").innerHTML = (list.length ? (wide() ? panes(col(list.filter((_, i) => i % 2 === 0)), col(list.filter((_, i) => i % 2 === 1)), true) : col(list)) : `<p class="empty">No stories right now.</p>`) + `<p class="note">Stories open on ESPN.com.</p>`;
 }
 
 /* ---------- events ---------- */
