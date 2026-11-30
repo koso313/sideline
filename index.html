@@ -628,6 +628,9 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .injr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 0;border-top:1px solid var(--line)} .injr .txt{flex:1;min-width:0} .injr .txt b{display:block;font-weight:600} .injr .txt span{display:block;font-size:12px;color:var(--muted)}
 .injr .injst{color:var(--accent)!important;font-weight:600} .injb{font-size:11px;font-weight:800;padding:3px 7px;border-radius:7px;border:1.5px solid currentColor;white-space:nowrap}
 .injb.o{color:var(--loss)} .injb.d{color:var(--t1)} .injb.q{color:var(--t2)}
+.h2hs{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px} .h2hs span{display:flex;align-items:center;gap:8px} .h2hs img{width:30px;height:30px;object-fit:contain}
+.h2hs b{font-family:var(--display);font-weight:800;font-size:28px} .h2hs em{font-style:normal;font-size:13px;font-weight:600;color:var(--muted);text-align:center}
+.sharebtn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:8px 14px;border-radius:999px;background:var(--chip);font-weight:700;font-size:13.5px;color:var(--ink)}
 .lvchip{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink)}
 .prow2{border-bottom:1px solid var(--line)}
 .prow2:last-child{border-bottom:0}
@@ -1074,6 +1077,7 @@ function openGame(id) {
         </div>
         ${foot.length ? `<div class="foot">${foot.map(f => `<span>${f}</span>`).join("")}</div>` : ""}
       </section>
+      ${hide ? "" : `<button class="sharebtn" data-act="sharegame" data-id="${esc(id)}">${SHAREICON} Share this game</button>`}
       ${tabs.length > 1 ? `<div class="seg" role="tablist">${tabs.map(([k, l]) => `<button data-gtab="${k}" aria-pressed="${S.gtab === k}">${l}</button>`).join("")}</div>` : ""}
       <div id="gbody"></div>
     </div>`;
@@ -1111,6 +1115,7 @@ function renderGameBody(g, sm) {
     if (sm && sm.teamStats && sm.teamStats.length === 2 && g.state !== "pre") h += teamStatsBlock(g, sm);
     h += gameRatingsCard(g);
     h += matchupCard(g);
+    h += h2hCard(g);
     if (g.state !== "post") h += injuryCard(g, sm);
     if (sm && sm.last5 && sm.last5.length) {
       h += `<div class="card"><h3>Last five games</h3>${sm.last5.map(t => `<div class="tcell" style="margin:8px 0">${logo(t.id)}<b style="width:3em">${esc(abbr(t.id))}</b><div class="f5">${t.games.map(x => `<span class="${esc(x.res)}" title="${esc(x.at)} ${esc(x.opp)} ${esc(x.score)}">${esc(x.res || "–")}</span>`).join("")}</div></div>`).join("")}</div>`;
@@ -1353,6 +1358,8 @@ document.addEventListener("click", e => {
   else if (a === "aiclose") { S.aiRes = null; rerender(); }
   else if (a === "injscope") { S.injScope = id; rerender(); }
   else if (a === "injstart") { S.injStarters = !S.injStarters; rerender(); }
+  else if (a === "sharegame") shareGame(id).catch(() => toast("Couldn't share"));
+  else if (a === "sharerating") shareRating(id).catch(() => toast("Couldn't share"));
   else if (a === "pickem") { S.pkWeek = +id || null; location.hash = "#pickem"; }
   else if (a === "pkwk") { S.pkWeek = +id; openPickem(); $("#sheet").scrollTop = 0; }
   else if (a === "pkset") { const [g] = findGame(id); if (!g || g.state !== "pre") { toast("That game has started; picks are locked"); openPickem(); return; } const PE = lsJSON(PEKEY(), {}); if (PE[id] === t.dataset.team) delete PE[id]; else PE[id] = t.dataset.team; lsPut(PEKEY(), PE); const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; }
@@ -2429,6 +2436,7 @@ function renderTeamBody(id) {
   else if (S.teamTab === "ratings") el.innerHTML = ratingsTabHTML(id);
   else { if (need("byteam", ensureByTeam)) return; el.innerHTML = teamStatsHTML(id, peek("byteam")); }
 }
+const SHAREICON = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>`;
 const STAR = `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="currentColor"/></svg>`;
 function schedEvents(sched) {
   return (sched.events || []).map(e => {
@@ -2739,6 +2747,29 @@ function matchupCard(g) {
     if (met.length) h2h = `<div class="qh">Earlier this season</div>${met.map(e => `<button class="srow" data-act="game" data-id="${esc(e.id)}"><span class="wk">W${esc(e.week)}</span>${logo(e.win ? A : H)}<b>${esc(abbr(e.win ? A : H))} won ${esc(Math.max(+e.my, +e.their))}-${esc(Math.min(+e.my, +e.their))}</b></button>`).join("")}`;
   } else teamSchedule(A).catch(() => {});
   return `<div class="card"><h3>Season matchup</h3><div class="mhead"><span>${logo(A)}${esc(g.away.abbr)}</span><span>${esc(g.home.abbr)}${logo(H)}</span></div>${rows}${h2h}</div>`;
+}
+/* ---------- head-to-head: every meeting over the last six seasons ---------- */
+function h2hCard(g) {
+  if (!D.live) return "";
+  const A = g.away.id, H = g.home.id, key = "h2h-" + [A, H].sort().join("-") + "-" + D.season;
+  const c = peek(key);
+  if (c === undefined) {
+    cached(key, 6 * 3600e3, async () => {
+      const years = Array.from({ length: 6 }, (_, i) => D.season - i);
+      const out = [];
+      await Promise.all(years.map(async y => { try { const sc = y === D.season && peek("sched-" + A) ? peek("sched-" + A) : await getJSON(`${API}/teams/${A}/schedule?season=${y}&seasontype=2`); for (const e of schedEvents(sc)) if (e.opp === H && e.state === "post") out.push(Object.assign({ season: y }, e)); } catch (e) {}
+        if (y < D.season) try { const po = await getJSON(`${API}/teams/${A}/schedule?season=${y}&seasontype=3`); for (const e of schedEvents(po)) if (e.opp === H && e.state === "post") out.push(Object.assign({ season: y, po: true }, e)); } catch (e) {} }));
+      return out.filter((e, i, arr) => arr.findIndex(x => x.id === e.id) === i).sort((a, b) => a.date < b.date ? 1 : -1);
+    }).then(() => { const sh = $("#sheet"); if (!sh.hidden && sh.dataset.game === g.id && S.gtab === "overview") { const t = sh.scrollTop; openGame(g.id); sh.scrollTop = t; } }).catch(() => {});
+    return `<div class="card"><h3>Head to head</h3><p class="loading">Looking up past meetings…</p></div>`;
+  }
+  const met = (c || []).filter(e => e.id !== g.id);
+  if (!met.length) return `<div class="card"><h3>Head to head</h3><p class="pmeta">These teams haven't met since ${D.season - 5}.</p></div>`;
+  const aw = met.filter(e => e.win).length, ties = met.filter(e => !e.win && +e.my === +e.their).length, hw = met.length - aw - ties;
+  const lead = aw === hw ? `Series tied ${aw}-${hw}${ties ? "-" + ties : ""}` : `${esc(tName(aw > hw ? A : H))} lead ${Math.max(aw, hw)}-${Math.min(aw, hw)}${ties ? "-" + ties : ""}`;
+  const row = e => { const w = e.win ? A : +e.my === +e.their ? null : H, hi = Math.max(+e.my, +e.their), lo = Math.min(+e.my, +e.their);
+    return `<button class="srow" data-act="game" data-id="${esc(e.id)}"><span class="wk">${e.season}${e.po ? " PO" : ""}</span>${w ? logo(w) : ""}<b>${w ? esc(abbr(w)) + " won " + hi + "-" + lo : "Tie " + hi + "-" + lo}</b><span class="res">${esc(fmtShortDay(e.date))} · ${e.home ? "at " + esc(abbr(A)) : "at " + esc(abbr(H))}</span></button>`; };
+  return `<div class="card h2h"><h3>Head to head<small>Since ${D.season - 5}</small></h3><div class="h2hs"><span>${logo(A)}<b>${aw}</b></span><em>${lead}</em><span><b>${hw}</b>${logo(H)}</span></div>${met.slice(0, 8).map(row).join("")}${met.length > 8 ? `<p class="pmeta">${met.length - 8} earlier meetings not shown.</p>` : ""}</div>`;
 }
 function bettingCard(g, sm) {
   const L = sm && sm.lines; if (!L || PREF.odds === false) return "";
@@ -3299,7 +3330,7 @@ function ratingsTabHTML(id) {
   const inj = r.inj.list.length ? r.inj.list.map(p => `<div class="adj">${pbtn(p.id, `<span>${esc(p.name)} <em>${esc(p.pos)} · ${esc(p.role)} · ${esc(p.status)}${p.what ? " (" + esc(p.what) + ")" : ""}</em></span>`)}<b>−${p.pts.toFixed(1)}</b></div>`).join("") : `<div class="adj"><span>No injured starters</span><b>0</b></div>`;
   const built = `<div class="card"><h3>How ${r.ovr} is built</h3>${comps.map(([n, d, v, w]) => `<div class="comp"><div class="ct"><b>${n}</b><small>${d}</small></div><span class="w">${w}%</span><b class="cv ${tierOf(v)}">${v}</b></div>`).join("")}
     <div class="total"><b>Formula score</b>${ovrB(r.formula)}</div><div class="qh" style="margin-top:10px">Injured starters · −${r.inj.pts.toFixed(1)}</div>${inj}<div class="qh" style="margin-top:10px">Data</div><div class="adj"><span>nflverse snap counts and EPA</span><em>${R.nfv ? "Through Week " + R.nfv : "Unavailable, using ESPN only"}</em></div><div class="qh" style="margin-top:10px">Caps and limits</div>${notes.map(([a, b]) => `<div class="adj"><span>${esc(a)}</span><em>${esc(b)}</em></div>`).join("")}</div>`;
-  return `<div class="card">${shield}</div>` + panes(units + chart, built) + ovrRulesHTML();
+  return `<div class="card">${shield}<button class="sharebtn" data-act="sharerating" data-id="${esc(id)}">${SHAREICON} Share rating card</button></div>` + panes(units + chart, built) + ovrRulesHTML();
 }
 function pickCardGame(g) {
   if (!D.live || D.past || !weekOf(g)) return "";
@@ -3799,6 +3830,65 @@ function openPickem(wkNum) {
   sh.innerHTML = sheetBar("Pick'em") + `<div class="wrap">${chips}<div class="card"><h3>${esc(w.label)}<small>${open.length ? "Picks lock at kickoff" : "All games locked"}</small></h3>${tools}<div class="pklist">${games.map(row).join("")}</div></div>${tbl}</div>`;
 }
 
+/* ---------- share as image: draw a card on a canvas and hand it to the share sheet ---------- */
+const loadImg = src => new Promise(res => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+const fullLogo = id => `https://a.espncdn.com/i/teamlogos/nfl/500/${String((D.teams[id] || {}).abbr || "nfl").toLowerCase()}.png`;
+async function shareCanvas(cv, name, text) {
+  const blob = await new Promise(r => cv.toBlob(r, "image/png"));
+  if (!blob) { toast("Couldn't make the image"); return; }
+  const file = new File([blob], name, { type: "image/png" });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  toast("Image saved");
+}
+function cardBase(W, H, c1, c2) {
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+  const gr = x.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, c1); gr.addColorStop(.42, c1); gr.addColorStop(.58, c2); gr.addColorStop(1, c2);
+  x.fillStyle = gr; x.fillRect(0, 0, W, H); x.fillStyle = "rgba(0,0,0,.28)"; x.fillRect(0, 0, W, H);
+  return [cv, x];
+}
+const FONT = w => `${w} ${getComputedStyle(document.documentElement).getPropertyValue("--display").trim() || "Arial Narrow, sans-serif"}`;
+function drawBrand(x, W, H) { x.textAlign = "right"; x.font = FONT("800 34px"); x.fillStyle = "#fff"; x.fillText("SIDE", W - 128, H - 34); x.fillStyle = "#47B874"; x.textAlign = "left"; x.fillText("LINE", W - 128, H - 34); }
+async function shareGame(id) {
+  const [g, w] = findGame(id); if (!g) return;
+  if (spoilOn(g)) { toast("Reveal the score first"); return; }
+  toast("Making the image…");
+  const W = 1200, H = 675, A = g.away, Hm = g.home, [cv, x] = cardBase(W, H, deep(A.id), deep(Hm.id));
+  const [la, lh] = await Promise.all([loadImg(fullLogo(A.id)), loadImg(fullLogo(Hm.id))]);
+  if (la) x.drawImage(la, 70, 160, 240, 240); if (lh) x.drawImage(lh, W - 310, 160, 240, 240);
+  x.fillStyle = "#fff"; x.textAlign = "center";
+  x.font = FONT("700 44px"); x.fillText(A.name.toUpperCase(), 190, 470); x.fillText(Hm.name.toUpperCase(), W - 190, 470);
+  x.font = FONT("600 28px"); x.globalAlpha = .85; x.fillText(A.record || "", 190, 512); x.fillText(Hm.record || "", W - 190, 512); x.globalAlpha = 1;
+  if (g.state === "pre") {
+    x.font = FONT("800 110px"); x.fillText("VS", W / 2, 320);
+    x.font = FONT("600 34px"); x.fillText(`${fmtShortDay(g.date)} · ${fmtTime(g.date)}`, W / 2, 390);
+    const sp = slPick(g); if (sp) { x.font = FONT("700 30px"); x.fillText(`Sideline pick: ${abbr(sp.id)} ${Math.round(sp.p * 100)}%`, W / 2, 440); }
+  } else {
+    x.font = FONT("800 150px"); x.globalAlpha = g.state === "post" && !A.winner ? .55 : 1; x.fillText(String(A.score), W / 2 - 120, 340);
+    x.globalAlpha = g.state === "post" && !Hm.winner ? .55 : 1; x.fillText(String(Hm.score), W / 2 + 120, 340); x.globalAlpha = 1;
+    x.font = FONT("700 36px"); x.fillText(String(g.detail || "").toUpperCase(), W / 2, 410);
+  }
+  x.textAlign = "left"; x.font = FONT("700 30px"); x.globalAlpha = .9; x.fillText(`${D.season} · ${(w && w.label) || ""}`.toUpperCase(), 48, H - 34); x.globalAlpha = 1;
+  drawBrand(x, W, H);
+  await shareCanvas(cv, `${A.abbr}-${Hm.abbr}.png`, `${A.name} ${g.state === "pre" ? "vs" : A.score + ","} ${Hm.name}${g.state === "pre" ? "" : " " + Hm.score}`);
+}
+async function shareRating(id) {
+  const R = ovrNow(); const r = R && R.by[id]; if (!r) { toast("Ratings are still loading"); return; }
+  toast("Making the image…");
+  const W = 1080, H = 1080, c = deep(id), [cv, x] = cardBase(W, H, c, c);
+  const lg = await loadImg(fullLogo(id)); if (lg) { x.globalAlpha = .9; x.drawImage(lg, W - 470, 40, 430, 430); x.globalAlpha = 1; }
+  x.fillStyle = "#fff"; x.textAlign = "left"; x.font = FONT("800 76px"); x.fillText((D.teams[id].full || tName(id)).toUpperCase(), 60, 130);
+  x.font = FONT("600 34px"); x.globalAlpha = .85; x.fillText(`${recStr(r.rec)} · No. ${r.rank} of 32 · after Week ${R.lastWk}`, 60, 185); x.globalAlpha = 1;
+  const tier = (v, box) => v >= 90 ? (box ? "#E3C463" : "#2FD47A") : v >= 85 ? "#3FBF6E" : v >= 80 ? "#9BD35A" : v >= 75 ? "#E8C547" : v >= 70 ? "#EE9A42" : "#E5544B";
+  x.fillStyle = tier(r.ovr, true); x.beginPath(); x.roundRect ? x.roundRect(60, 230, 230, 250, 36) : x.rect(60, 230, 230, 250); x.fill();
+  x.fillStyle = "#07110B"; x.textAlign = "center"; x.font = FONT("800 150px"); x.fillText(String(r.ovr), 175, 405); x.font = FONT("700 36px"); x.fillText("OVR", 175, 455);
+  [["OFF", r.off], ["DEF", r.def], ["ST", r.st]].forEach(([l, v], i) => { const cx = 380 + i * 150; x.fillStyle = "rgba(0,0,0,.35)"; x.fillRect(cx - 62, 330, 124, 150); x.fillStyle = "#fff"; x.font = FONT("800 70px"); x.fillText(String(v), cx, 420); x.font = FONT("700 26px"); x.fillText(l, cx, 460); });
+  x.textAlign = "left"; UNITS.forEach((u, i) => { const y = 560 + i * 54, v = r.units[u]; x.fillStyle = "#fff"; x.font = FONT("700 30px"); x.fillText(u, 60, y + 22);
+    x.fillStyle = "rgba(255,255,255,.15)"; x.fillRect(200, y, 700, 24); x.fillStyle = tier(v); x.fillRect(200, y, Math.max(10, (v - 50) * 14), 24); x.fillStyle = "#fff"; x.textAlign = "right"; x.fillText(String(v), W - 60, y + 22); x.textAlign = "left"; });
+  drawBrand(x, W, H);
+  await shareCanvas(cv, `${abbr(id)}-rating.png`, `${tName(id)}: ${r.ovr} OVR on Sideline`);
+}
+
 /* ---------- pull to refresh ---------- */
 async function pullRefresh() {
   if (!D || !D.live || D.past) return;
@@ -3846,7 +3936,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "a8ce3fc0214b";   // set by make_web.py
+const BUILD = "6fda20944b07";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
