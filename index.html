@@ -613,6 +613,9 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .tg{padding:2px 7px;border-radius:999px;background:var(--chip);color:var(--muted);font-weight:600} .tg.sl{color:var(--accent)} .tg.ok{box-shadow:inset 0 0 0 1px var(--win)} .tg.no{text-decoration:line-through;opacity:.7}
 .pkt{display:grid;grid-template-columns:1fr 70px 96px;gap:6px;padding:6px 0;border-top:1px solid var(--line);font-size:14px} .pkt:first-of-type{border-top:0;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)} .pkt span{text-align:right;font-variant-numeric:tabular-nums} .pkt small{color:var(--muted)}
 .pkline{font-size:14px;padding:3px 0} .pkrow2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.pill.hid{background:var(--chip);color:var(--ink)} .res .hid{font-style:normal}
+.revealbtn{margin:6px auto 2px;display:block;padding:9px 16px;border-radius:999px;background:rgba(0,0,0,.35);color:#fff;font-weight:700;border:1.5px solid rgba(255,255,255,.5)}
+.revealbtn.big{background:var(--accent);color:var(--accent-ink);border:0;margin:10px 0 0}
 .lvchip{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:12px;font-weight:700;color:var(--ink)}
 .prow2{border-bottom:1px solid var(--line)}
 .prow2:last-child{border-bottom:0}
@@ -963,19 +966,30 @@ const centerChip = row => { const c = row.querySelector('[aria-pressed="true"]')
 function weekChips() {
   return D.weeks.map(w => `<button class="chip" data-week="${w.week}" aria-pressed="${w.week === S.week}">${esc(w.short || "Wk " + w.week)}${w.week === D.week ? '<span class="cur" aria-label="current week"></span>' : ""}</button>`).join("");
 }
+/* ---------- spoiler mode: hide recent scores until you tap to reveal ---------- */
+const REVKEY = "sideline-revealed";
+function spoilOn(g, teams) {
+  const m = PREF.spoil; if (!m || m === "off" || !g || g.state === "pre") return false;
+  if (Date.now() - new Date(g.date) > 6 * 864e5) return false;   // only this week's games; older results aren't spoilers
+  const rv = lsJSON(REVKEY, {}); if (rv[g.id]) return false;
+  const ids = teams || [g.home && g.home.id, g.away && g.away.id];
+  return m === "all" || ids.some(isMine);
+}
+function reveal(id) { const rv = lsJSON(REVKEY, {}), now = Date.now(); for (const k in rv) if (now - rv[k] > 8 * 864e5) delete rv[k]; rv[id] = now; lsPut(REVKEY, rv); }
 function gameCard(g) {
-  const live = g.state === "in", post = g.state === "post", pre = g.state === "pre";
+  const live = g.state === "in", post = g.state === "post", pre = g.state === "pre", hide = spoilOn(g);
   const row = (t, o) => {
-    const lost = post && !t.winner && o.winner;
+    const lost = post && !t.winner && o.winner && !hide;
     const has = live && g.poss && g.poss === t.id;
-    return `<div class="trow${lost ? " lost" : ""}">${logo(t.id)}<div class="tn"><b>${esc(t.abbr)}</b>${isMine(t.id) ? '<span class="mystar" aria-label="my team">★</span>' : ""}<span>${esc(t.name)}${t.record ? " · " + esc(t.record) : ""}</span>${has ? football : ""}</div><div class="sc num">${pre ? "" : esc(t.score)}</div></div>`;
+    return `<div class="trow${lost ? " lost" : ""}">${logo(t.id)}<div class="tn"><b>${esc(t.abbr)}</b>${isMine(t.id) ? '<span class="mystar" aria-label="my team">★</span>' : ""}<span>${esc(t.name)}${t.record && !hide ? " · " + esc(t.record) : ""}</span>${has && !hide ? football : ""}</div><div class="sc num">${pre || hide ? "" : esc(t.score)}</div></div>`;
   };
   let meta;
-  if (live) meta = `<span class="pill live">${esc(g.detail)}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.down ? `<span class="down${g.redzone ? " rz" : ""}">${esc(g.down)}${g.redzone ? " · Red zone" : ""}</span>` : ""}`;
+  if (hide) meta = `<span class="pill hid">🙈 Score hidden</span><span>${live ? "In progress" : "Played"} · tap the game to reveal</span>`;
+  else if (live) meta = `<span class="pill live">${esc(g.detail)}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.down ? `<span class="down${g.redzone ? " rz" : ""}">${esc(g.down)}${g.redzone ? " · Red zone" : ""}</span>` : ""}`;
   else if (post) meta = `<span class="pill">${esc(g.detail)}</span>${g.leaders[0] ? `<span>${esc(g.leaders[0].short || g.leaders[0].name)} ${esc(g.leaders[0].val)}</span>` : ""}`;
   else { const sp = PREF.slpick !== false && D.live ? slPick(g) : null, my = D.live ? lsJSON(PEKEY(), {})[g.id] : null;
     meta = `<span class="pill">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.odds && PREF.odds !== false ? `<span class="sep">|</span><span>${esc(g.odds)}${g.ou ? " · O/U " + esc(g.ou) : ""}</span>` : ""}${sp ? `<span class="slp">Sideline: ${esc(abbr(sp.id))} ${Math.round(sp.p * 100)}%</span>` : ""}${my ? `<span class="slp me">You: ${esc(abbr(my))}</span>` : ""}`; }
-  const fl = PREF.flash !== false && FLASH.get(g.id) && Date.now() - FLASH.get(g.id) < 9000;
+  const fl = !hide && PREF.flash !== false && FLASH.get(g.id) && Date.now() - FLASH.get(g.id) < 9000;
   return `<button class="game${fl ? " flash" : ""}" data-game="${esc(g.id)}" aria-label="${esc(g.away.full)} at ${esc(g.home.full)}">${row(g.away, g.home)}${row(g.home, g.away)}<div class="gmeta">${meta}</div></button>`;
 }
 function renderScores() {
@@ -1023,10 +1037,10 @@ function openGame(id) {
   sh.classList.toggle("root", wide() && S.tab === "scores" && S.stack.length === 0);
   const sm = D.summaries[id];
   const live = g.state === "in", pre = g.state === "pre", post = g.state === "post";
-  const A = g.away, H = g.home;
+  const A = g.away, H = g.home, hide = spoilOn(g);
   const RR = D.live ? ovrNow(() => { const s2 = $("#sheet"); if (!s2.hidden && s2.dataset.game === id) { const tp = s2.scrollTop; openGame(id); s2.scrollTop = tp; } }) : null;
   const status = live ? `<span class="st live">${esc(g.detail)}</span>` : pre ? `<div class="st">${esc(fmtTime(g.date))}</div><div class="sub">${esc(fmtDay(g.date))}</div>` : `<div class="st">${esc(g.detail)}</div>`;
-  const sc = pre ? `<div class="score" style="font-size:30px">vs</div>` :
+  const sc = pre ? `<div class="score" style="font-size:30px">vs</div>` : hide ? `<button class="revealbtn" data-act="reveal" data-id="${esc(id)}">Reveal score</button>` :
     `<div class="score num"><span class="${post && !A.winner ? "dim" : ""}">${esc(A.score)}</span><span class="${post && !H.winner ? "dim" : ""}">${esc(H.score)}</span></div>`;
   const foot = [g.venue && `${esc(g.venue)}${g.city ? ", " + esc(g.city) : ""}`, g.tv && esc(g.tv), sm && sm.weather && esc(sm.weather), PREF.odds === false ? "" : (sm && sm.odds && sm.odds.line) ? esc(sm.odds.line) + (sm.odds.ou ? " · O/U " + esc(sm.odds.ou) : "") : g.odds && esc(g.odds)].filter(Boolean);
   const tabs = [["overview", "Overview"]];
@@ -1034,6 +1048,7 @@ function openGame(id) {
   if (sm && (sm.drive || (sm.drives && sm.drives.length))) tabs.push(["plays", "Plays"]);
   if (sm && sm.scoring && sm.scoring.length) tabs.push(["scoring", "Scoring"]);
   if (sm && sm.preview) tabs.push(["preview", sm.preview.type === "Recap" ? "Recap" : "Preview"]);
+  if (hide) tabs.splice(1);
   if (!tabs.some(t => t[0] === S.gtab)) S.gtab = "overview";
   sh.innerHTML = `
     ${sheetBar(w.label, [A.id, H.id])}
@@ -1041,9 +1056,9 @@ function openGame(id) {
       <section class="hero" style="background:linear-gradient(110deg, ${deep(A.id)} 0%, ${deep(A.id)} 38%, ${deep(H.id)} 62%, ${deep(H.id)} 100%)">
         <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.42))"></div>
         <div class="in">
-          <button class="tm" data-act="team" data-id="${esc(A.id)}">${logo(A.id)}<b>${esc(A.name)}</b><small>${esc(A.record || "")}</small>${ovrHeroTag(A.id, RR)}</button>
-          <div class="mid">${sc}${status}${live && g.down ? `<div class="sub">${esc(abbr(g.poss))} ball · ${esc(g.down)}</div>` : ""}</div>
-          <button class="tm" data-act="team" data-id="${esc(H.id)}">${logo(H.id)}<b>${esc(H.name)}</b><small>${esc(H.record || "")}</small>${ovrHeroTag(H.id, RR)}</button>
+          <button class="tm" data-act="team" data-id="${esc(A.id)}">${logo(A.id)}<b>${esc(A.name)}</b><small>${hide ? "" : esc(A.record || "")}</small>${hide ? "" : ovrHeroTag(A.id, RR)}</button>
+          <div class="mid">${sc}${hide ? `<div class="st">${live ? "In progress" : "Played"}</div>` : status}${live && g.down && !hide ? `<div class="sub">${esc(abbr(g.poss))} ball · ${esc(g.down)}</div>` : ""}</div>
+          <button class="tm" data-act="team" data-id="${esc(H.id)}">${logo(H.id)}<b>${esc(H.name)}</b><small>${hide ? "" : esc(H.record || "")}</small>${hide ? "" : ovrHeroTag(H.id, RR)}</button>
         </div>
         ${foot.length ? `<div class="foot">${foot.map(f => `<span>${f}</span>`).join("")}</div>` : ""}
       </section>
@@ -1057,6 +1072,10 @@ function openGame(id) {
 function renderGameBody(g, sm) {
   const el = $("#gbody"); const A = g.away, H = g.home; const shEl = $("#sheet"), keep = shEl.scrollTop;
   let h = "";
+  if (spoilOn(g)) {   // nothing that gives the result away
+    el.innerHTML = `<div class="card spoil"><h3>Spoiler mode is on</h3><p class="pmeta">Scores, stats and plays for this game are hidden. Turn spoiler mode off in Settings, or reveal just this game.</p><button class="revealbtn big" data-act="reveal" data-id="${esc(g.id)}">Reveal this game</button></div>` + infoCard(g, sm);
+    shEl.scrollTop = keep; return;
+  }
   if (S.gtab === "overview") {
     h += driveCard(g, sm);
     if (g.state !== "pre" && A.lines.length) {
@@ -1316,6 +1335,7 @@ document.addEventListener("click", e => {
   else if (a === "compare") { S.cmpFor = id; S.cmpSlot = t.dataset.slot || "b"; location.hash = "#search"; }
   else if (a === "drround") { S.drRound = +id; if (S.poSeg !== "draft") S.poSeg = "draft"; rerender(); }
   else if (a === "pkset1") { const [g] = findGame(id); if (!g || g.state !== "pre") return; const PE = lsJSON(PEKEY(), {}); if (PE[id] === t.dataset.team) delete PE[id]; else PE[id] = t.dataset.team; lsPut(PEKEY(), PE); renderGameBody(g, D.summaries[id]); }
+  else if (a === "reveal") { reveal(id); $("#view").dataset.tab = ""; const [g] = findGame(id); if (g && !$("#sheet").hidden && $("#sheet").dataset.game === id) { openGame(id); if (wide()) rerender(); } else rerender(); }
   else if (a === "pickem") { S.pkWeek = +id || null; location.hash = "#pickem"; }
   else if (a === "pkwk") { S.pkWeek = +id; openPickem(); $("#sheet").scrollTop = 0; }
   else if (a === "pkset") { const [g] = findGame(id); if (!g || g.state !== "pre") { toast("That game has started; picks are locked"); openPickem(); return; } const PE = lsJSON(PEKEY(), {}); if (PE[id] === t.dataset.team) delete PE[id]; else PE[id] = t.dataset.team; lsPut(PEKEY(), PE); const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; }
@@ -1345,6 +1365,7 @@ document.addEventListener("change", e => {
   else if (t.id === "sound") { PREF.sound = t.checked; savePref(); if (t.checked) beep(); }
   else if (["flash", "odds", "h24", "teamBars", "heat", "slpick"].includes(t.id)) { PREF[t.id] = t.checked; savePref(); rerender(); }
   else if (t.id === "seasonPick" && t.value) viewSeason(t.value).catch(() => toast("Couldn't load that season"));
+  else if (t.id === "spoil") { PREF.spoil = t.value; savePref(); toast(t.value === "off" ? "Spoiler mode off" : "Spoiler mode on"); rerender(); }
   else if (t.id === "startTab" || t.id === "refresh") { PREF[t.id] = t.value; savePref(); if (t.id === "refresh") liveSchedule(); toast("Saved"); }
 });
 document.addEventListener("input", e => { if (e.target.id === "q") { clearTimeout(searchTimer); const v = e.target.value; searchTimer = setTimeout(() => runSearch(v), 250); } });
@@ -2359,8 +2380,9 @@ function teamScheduleHTML(id, sched) {
   const ev = schedEvents(sched);
   ev.forEach(e => { const w = D.weeks.find(x => x.type === e.type && x.num === e.week); if (w) S.eventWeek[e.id] = w.week; });
   const played = ev.filter(e => e.state === "post");
-  const form = played.slice(-5).map(e => `<span class="${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}">${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}</span>`).join("");
-  const rows = ev.map(e => `<button class="srow${e.state === "in" ? " live" : ""}" data-act="game" data-id="${esc(e.id)}"><span class="wk">${e.type === 3 ? "PO" : "W" + esc(e.week)}</span><span class="vs">${e.home ? "vs" : "@"}</span>${logo(e.opp)}<b>${esc(tName(e.opp))}</b><span class="res">${e.state === "post" ? `<i class="${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}">${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}</i> ${esc(e.my)}-${esc(e.their)}` : e.state === "in" ? `<i class="lv">LIVE</i> ${esc(e.my)}-${esc(e.their)}` : esc(fmtShortDay(e.date) + " · " + fmtTime(e.date))}</span></button>`).join("");
+  const hid = e => spoilOn({ id: e.id, state: e.state, date: e.date }, [String(id), String(e.opp)]);
+  const form = played.filter(e => !hid(e)).slice(-5).map(e => `<span class="${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}">${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}</span>`).join("");
+  const rows = ev.map(e => `<button class="srow${e.state === "in" ? " live" : ""}" data-act="game" data-id="${esc(e.id)}"><span class="wk">${e.type === 3 ? "PO" : "W" + esc(e.week)}</span><span class="vs">${e.home ? "vs" : "@"}</span>${logo(e.opp)}<b>${esc(tName(e.opp))}</b><span class="res">${e.state !== "pre" && hid(e) ? `<i class="hid">🙈</i> Hidden` : e.state === "post" ? `<i class="${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}">${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}</i> ${esc(e.my)}-${esc(e.their)}` : e.state === "in" ? `<i class="lv">LIVE</i> ${esc(e.my)}-${esc(e.their)}` : esc(fmtShortDay(e.date) + " · " + fmtTime(e.date))}</span></button>`).join("");
   const upcoming = ev.filter(e => e.state === "pre").length;
   return `${form ? `<div class="card"><h3>Recent form</h3><div class="f5">${form}</div></div>` : ""}
     <div class="card"><h3>${esc(D.season)} schedule</h3>${rows}${upcoming ? `<button class="cal" data-act="ics" data-id="${esc(id)}">${CAL} Add ${upcoming} upcoming games to Calendar</button>` : ""}</div>`;
@@ -2649,6 +2671,8 @@ function openSettings() {
     <div class="card"><h3>Content</h3>
       ${sel("startTab", "Open the app on", [["scores", "Scores"], ["standings", "Standings"], ["playoffs", "Playoffs"], ["stats", "Stats"], ["news", "News"], ["myteam", "My team's page"]], PREF.startTab || "scores")}
       ${tog("odds", "Show betting lines and odds", PREF.odds !== false)}
+      ${sel("spoil", "Spoiler mode", [["off", "Off"], ["mine", "Hide my teams' scores"], ["all", "Hide all scores"]], PREF.spoil || "off")}
+      <p class="pmeta" style="margin:-4px 0 8px">Hides this week's scores, stats and plays on the scoreboard, game screens and team schedules until you tap to reveal. Standings and news can still give results away.</p>
       ${tog("slpick", "Show Sideline's picks on the scoreboard", PREF.slpick !== false, "Each upcoming game shows the team Sideline's ratings favor and its chance to win.")}
       ${tog("heat", "Color-code stats", PREF.heat !== false, "Green very good, yellow okay, red poor, in game logs, box scores, season stats, fantasy points and team ranks.")}</div>
     <div class="card"><h3>Past seasons</h3><p class="pmeta">Browse any season back to 2004: scores, standings, stats, power rankings, team pages and that year's draft.</p>
@@ -3398,7 +3422,7 @@ function beep() {
 }
 function noteScores(before, games) {
   const changed = [];
-  for (const g of games) { const b = before[g.id]; if (b && (b[0] !== g.away.score || b[1] !== g.home.score)) { FLASH.set(g.id, Date.now()); changed.push(g); } }
+  for (const g of games) { const b = before[g.id]; if (b && (b[0] !== g.away.score || b[1] !== g.home.score) && !spoilOn(g)) { FLASH.set(g.id, Date.now()); changed.push(g); } }   // spoiler mode: no pop-ups or sounds for hidden games
   if (changed.length) {
     const g = changed[0], mine = changed.find(x => isMine(x.home.id) || isMine(x.away.id)) || g;
     toast(`Score: ${mine.away.abbr} ${mine.away.score}, ${mine.home.abbr} ${mine.home.score}${changed.length > 1 ? ` (+${changed.length - 1} more)` : ""}`);
@@ -3713,7 +3737,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "942455142721";   // set by make_web.py
+const BUILD = "829950fd994f";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
