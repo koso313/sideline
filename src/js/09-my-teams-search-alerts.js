@@ -8,7 +8,7 @@ function applyTheme() {
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.setAttribute("content", dark ? "#0A110D" : "#EDF1EE"); m.removeAttribute("media"); });
 }
 /* ---------- notifications while the app is closed (web push through the Sideline worker) ---------- */
-const PUSH_URL = "";   // the worker's address, set when it's installed on Cloudflare
+const PUSH_URL = "https://sideline-push.sl-97dcf8aa.workers.dev";   // the Sideline notification service (Cloudflare Worker)
 const PUSH_KEY = "BADl4HflncXT5H9rSnftu4_6UlyDSj6T0y0OYLyKu_h11TziobyWWEce3vmL5-pqMh7KXiB7UtcdATVN0rTO-No";
 const pushPrefs = () => Object.assign({ start: true, score: true, final: true, close: true, closeAll: false, hideScores: PREF.spoil && PREF.spoil !== "off" }, PREF.pushPrefs || {});
 const pushSupport = () => {
