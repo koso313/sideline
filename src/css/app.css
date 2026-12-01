@@ -785,8 +785,10 @@ tr.proj td{color:var(--muted)}
 /* ===== app shell: the header and tab bar sit in the layout and only the content scrolls =====
    (iPhone Home Screen apps can misplace bars pinned with position:fixed while the page scrolls) */
 html,body{height:100%}
-html{padding:0!important}
-body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!important}
+html{padding:0!important;background:var(--surface)}   /* if the screen ever reports itself short, the strip below matches the tab bar */
+/* the app is pinned to the screen and sized from the measured window height (--app-h, set in JS), because
+   a Home Screen app can keep its old height after the Duo opens or closes and leave a gap under the tab bar */
+body{position:fixed;inset:0 0 auto 0;height:var(--app-h,100%);display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!important}
 .top{position:relative;top:auto;flex:none;padding-top:env(safe-area-inset-top,0px)}
 #scroller{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 .tabs{position:relative;flex:none}

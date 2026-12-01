@@ -803,6 +803,14 @@ function rerender() {
   const now = pane(); if (now.length === py.length) now.forEach((p, i) => p.scrollTop = py[i]);
   const nx = kx(); if (nx.length === px.length) nx.forEach((e, i) => e.scrollLeft = px[i]);
 }
+// the app's height: the real window height, measured again as the Duo opens, closes or rotates
+// (iOS can report the old size for a moment, so it's re-checked shortly after each change)
+(() => { const set = () => { const h = Math.round(window.innerHeight || document.documentElement.clientHeight); if (h > 200) document.documentElement.style.setProperty("--app-h", h + "px"); };
+  const later = () => { set(); requestAnimationFrame(set); setTimeout(set, 150); setTimeout(set, 500); setTimeout(set, 1200); };
+  ["resize", "orientationchange", "pageshow"].forEach(ev => addEventListener(ev, later));
+  if (window.visualViewport) visualViewport.addEventListener("resize", later);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) later(); });
+  later(); })();
 // how tall each side of the open Duo can be: the visible height between the header and the tab bar
 (() => { const set = () => { const el = document.getElementById("scroller"); if (el) document.documentElement.style.setProperty("--scr-h", el.clientHeight + "px"); };
   const go = () => { set(); const el = document.getElementById("scroller"); if (el && window.ResizeObserver) new ResizeObserver(set).observe(el); else addEventListener("resize", set); };

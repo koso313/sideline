@@ -809,8 +809,10 @@ tr.proj td{color:var(--muted)}
 /* ===== app shell: the header and tab bar sit in the layout and only the content scrolls =====
    (iPhone Home Screen apps can misplace bars pinned with position:fixed while the page scrolls) */
 html,body{height:100%}
-html{padding:0!important}
-body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!important}
+html{padding:0!important;background:var(--surface)}   /* if the screen ever reports itself short, the strip below matches the tab bar */
+/* the app is pinned to the screen and sized from the measured window height (--app-h, set in JS), because
+   a Home Screen app can keep its old height after the Duo opens or closes and leave a gap under the tab bar */
+body{position:fixed;inset:0 0 auto 0;height:var(--app-h,100%);display:flex;flex-direction:column;overflow:hidden;padding-bottom:0!important}
 .top{position:relative;top:auto;flex:none;padding-top:env(safe-area-inset-top,0px)}
 #scroller{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 .tabs{position:relative;flex:none}
@@ -1872,6 +1874,14 @@ function rerender() {
   const now = pane(); if (now.length === py.length) now.forEach((p, i) => p.scrollTop = py[i]);
   const nx = kx(); if (nx.length === px.length) nx.forEach((e, i) => e.scrollLeft = px[i]);
 }
+// the app's height: the real window height, measured again as the Duo opens, closes or rotates
+// (iOS can report the old size for a moment, so it's re-checked shortly after each change)
+(() => { const set = () => { const h = Math.round(window.innerHeight || document.documentElement.clientHeight); if (h > 200) document.documentElement.style.setProperty("--app-h", h + "px"); };
+  const later = () => { set(); requestAnimationFrame(set); setTimeout(set, 150); setTimeout(set, 500); setTimeout(set, 1200); };
+  ["resize", "orientationchange", "pageshow"].forEach(ev => addEventListener(ev, later));
+  if (window.visualViewport) visualViewport.addEventListener("resize", later);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) later(); });
+  later(); })();
 // how tall each side of the open Duo can be: the visible height between the header and the tab bar
 (() => { const set = () => { const el = document.getElementById("scroller"); if (el) document.documentElement.style.setProperty("--scr-h", el.clientHeight + "px"); };
   const go = () => { set(); const el = document.getElementById("scroller"); if (el && window.ResizeObserver) new ResizeObserver(set).observe(el); else addEventListener("resize", set); };
@@ -4438,7 +4448,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "e7be5676ec4b";   // set by make_web.py
+const BUILD = "fb4fbf4eacc0";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
