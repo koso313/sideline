@@ -3300,17 +3300,23 @@ const loadClips = id => cached("clips-" + id, 20 * 60e3, async () => {
     const img = ((a.images || [])[0] || {}).url || "", guess = /\/media\/common\/.+\.jpg$/.test(img) ? img.replace("/media/common/", "/media/16x9/").replace(/\.jpg$/, ".mp4") : "";
     list.push({ cid, t: a.headline, img, mp4: guess, web: ((a.links || {}).web || {}).href, dur: 0 });
   }
-  // the clip's own record has the exact file and its length; if it can't be read, the matching address above is used
-  await Promise.all(list.slice(0, 8).map(v => getJSON(CLIPS + v.cid).then(x => { const c = (x.videos || [x])[0] || {}, L = c.links || {}, src = L.source || {}; v.mp4 = (src.HD && src.HD.href) || src.href || v.mp4; v.dur = c.duration || 0; v.img = c.thumbnail || v.img; }).catch(() => {})));
   return list.slice(0, 8).filter(v => v.mp4 || v.web);
 });
+// each clip's own record has the exact file and its length; read in the background so the tab shows right away
+function clipDetails(id, list) {
+  Promise.all(list.filter(v => !v.dur).map(v => getJSON(CLIPS + v.cid, 6000).then(x => { const c = (x.videos || [x])[0] || {}, L = c.links || {}, src = L.source || {}; v.mp4 = (src.HD && src.HD.href) || src.href || v.mp4; v.dur = c.duration || 0; v.img = c.thumbnail || v.img; return true; }).catch(() => false)))
+    .then(ok => { const sh = $("#sheet"); if (!ok.some(Boolean) || sh.hidden || sh.dataset.game !== id || S.gtab !== "video") return;
+      if ([...sh.querySelectorAll("video")].some(v => !v.paused)) return;   // never interrupt a clip that's playing
+      const tp = sh.scrollTop; S.keepTabs = true; try { openGame(id); } finally { S.keepTabs = false; } sh.scrollTop = tp; });
+}
 // the clips for a game: the summary's own if it has any, otherwise the news feed's (fetched once, then the screen redraws)
 function gameClips(g, sm) {
   if (sm && sm.videos && sm.videos.length) return sm.videos;
   const have = peek("clips-" + g.id); if (have) return have;
   if (D.live && !D.past && g.state !== "pre" && !gameClips.asked[g.id]) {
     gameClips.asked[g.id] = true;
-    loadClips(g.id).then(list => { const sh = $("#sheet"); if (list.length && !sh.hidden && sh.dataset.game === g.id) { const tp = sh.scrollTop; S.keepTabs = true; try { openGame(g.id); } finally { S.keepTabs = false; } sh.scrollTop = tp; } }).catch(() => {});
+    loadClips(g.id).then(list => { if (!list.length) return; clipDetails(g.id, list); const sh = $("#sheet"); if (!sh.hidden && sh.dataset.game === g.id) { const tp = sh.scrollTop; S.keepTabs = true; try { openGame(g.id); } finally { S.keepTabs = false; } sh.scrollTop = tp; } })
+      .catch(() => { delete gameClips.asked[g.id]; });   // try again next time the game opens
   }
   return [];
 }
@@ -4498,7 +4504,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "a518b7cb507d";   // set by make_web.py
+const BUILD = "abf010b63edf";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 60e3) return; verAt = Date.now();
