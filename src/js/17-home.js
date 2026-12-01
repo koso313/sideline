@@ -71,6 +71,7 @@ function renderHome() {
   // the score ribbon: the chosen week, live games first, then yours, then by kickoff
   const w = D.weeks.find(x => x.week === S.week) || cw;
   if (!w.games) ensureWeek(w).then(homeAgain).catch(() => {});
+  else prefetchClips(w);
   const order = g => (g.state === "in" ? 0 : 2) + (isMine(g.home.id) || isMine(g.away.id) ? 0 : 1);
   const games = [...(w.games || [])].sort((a, b) => order(a) - order(b) || (a.date < b.date ? -1 : 1));
   const PE = lsJSON(PEKEY(), {}), picked = (w.games || []).filter(g => PE[g.id]).length;

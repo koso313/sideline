@@ -148,6 +148,15 @@ function swingsHTML(g, sm) {
 /* highlight clips. ESPN's game summary rarely carries them now, but it files each game's clips under the
    game in its news feed; every clip's own record has the video file, thumbnail and length */
 const CLIPS = "https://content.core.api.espn.com/v1/video/clips/";
+// ESPN's feed only keeps a game's clips for a few days, so every list found is also kept on the phone
+const CLIPKEY = () => "sideline-clips-" + D.season;
+const clipStore = () => lsJSON(CLIPKEY(), {});
+function keepClips(id, list) {
+  if (!list.length) return;
+  const all = clipStore(); all[id] = list.map(({ cid, t, img, mp4, web, dur }) => ({ cid, t, img, mp4, web, dur }));
+  const ids = Object.keys(all); if (ids.length > 400) ids.slice(0, ids.length - 400).forEach(k => delete all[k]);   // a season's worth
+  lsPut(CLIPKEY(), all);
+}
 const loadClips = id => cached("clips-" + id, 20 * 60e3, async () => {
   const d = await getJSON(`${API}/news?event=${encodeURIComponent(id)}&limit=20`);
   const seen = new Set(), list = [];
@@ -159,29 +168,41 @@ const loadClips = id => cached("clips-" + id, 20 * 60e3, async () => {
     const img = ((a.images || [])[0] || {}).url || "", guess = /\/media\/common\/.+\.jpg$/.test(img) ? img.replace("/media/common/", "/media/16x9/").replace(/\.jpg$/, ".mp4") : "";
     list.push({ cid, t: a.headline, img, mp4: guess, web: ((a.links || {}).web || {}).href, dur: 0 });
   }
-  return list.slice(0, 8).filter(v => v.mp4 || v.web);
+  const found = list.slice(0, 8).filter(v => v.mp4 || v.web);
+  if (found.length) { keepClips(id, found); return found; }
+  return clipStore()[id] || [];   // gone from the feed: what was kept earlier
 });
 // each clip's own record has the exact file and its length; read in the background so the tab shows right away
 function clipDetails(id, list) {
   Promise.all(list.filter(v => !v.dur).map(v => getJSON(CLIPS + v.cid, 6000).then(x => { const c = (x.videos || [x])[0] || {}, L = c.links || {}, src = L.source || {}; v.mp4 = (src.HD && src.HD.href) || src.href || v.mp4; v.dur = c.duration || 0; v.img = c.thumbnail || v.img; return true; }).catch(() => false)))
-    .then(ok => { const sh = $("#sheet"); if (!ok.some(Boolean) || sh.hidden || sh.dataset.game !== id || S.gtab !== "video") return;
+    .then(ok => { if (!ok.some(Boolean)) return; keepClips(id, list); const sh = $("#sheet"); if (sh.hidden || sh.dataset.game !== id || S.gtab !== "video") return;
       if ([...sh.querySelectorAll("video")].some(v => !v.paused)) return;   // never interrupt a clip that's playing
       const tp = sh.scrollTop; S.keepTabs = true; try { openGame(id); } finally { S.keepTabs = false; } sh.scrollTop = tp; });
 }
-// the clips for a game: the summary's own if it has any, otherwise the news feed's (fetched once, then the screen redraws)
+// the clips for a game: the summary's own if it has any, else the news feed's or the ones kept on the phone
 function gameClips(g, sm) {
   if (sm && sm.videos && sm.videos.length) return sm.videos;
-  const have = peek("clips-" + g.id); if (have) return have;
+  const have = peek("clips-" + g.id); if (have) { if (!have.length) gameClips.none[g.id] = true; return have; }   // already looked (Home looks ahead)
+  const kept = D.live ? clipStore()[g.id] : null;
   if (D.live && !D.past && g.state !== "pre" && !gameClips.asked[g.id]) {
     gameClips.asked[g.id] = true;
-    loadClips(g.id).then(list => { if (!list.length) return; clipDetails(g.id, list); const sh = $("#sheet"); if (!sh.hidden && sh.dataset.game === g.id) { const tp = sh.scrollTop; S.keepTabs = true; try { openGame(g.id); } finally { S.keepTabs = false; } sh.scrollTop = tp; } })
-      .catch(() => { delete gameClips.asked[g.id]; });   // try again next time the game opens
+    loadClips(g.id).then(list => { if (!list.length) { gameClips.none[g.id] = true; } else clipDetails(g.id, list);
+      const sh = $("#sheet"); if (!sh.hidden && sh.dataset.game === g.id && (list.length || S.gtab === "video")) { if ([...sh.querySelectorAll("video")].some(v => !v.paused)) return; const tp = sh.scrollTop; S.keepTabs = true; try { openGame(g.id); } finally { S.keepTabs = false; } sh.scrollTop = tp; } })
+      .catch(() => { delete gameClips.asked[g.id]; gameClips.none[g.id] = true; });   // try again next time the game opens
   }
-  return [];
+  return kept || [];
 }
-gameClips.asked = {};
+gameClips.asked = {}; gameClips.none = {};
+// Home looks up the shown week's finished games quietly, so their clips are kept before they leave ESPN's feed
+function prefetchClips(w) {
+  if (!D.live || D.past || !w || !w.games || prefetchClips.done[w.week]) return;
+  prefetchClips.done[w.week] = true;
+  const todo = w.games.filter(g => g.state === "post" && !clipStore()[g.id]).map(g => g.id);
+  (async () => { for (let i = 0; i < todo.length; i += 3) await Promise.all(todo.slice(i, i + 3).map(id => loadClips(id).catch(() => null))); })();
+}
+prefetchClips.done = {};
 function highlightsHTML(v) {
-  v = v || []; if (!v.length) return `<p class="empty">No highlights yet.</p>`;
+  v = v || []; if (!v.length) return "";
   const mmss = s => s ? Math.floor(s / 60) + ":" + String(Math.round(s % 60)).padStart(2, "0") : "";
   const card = x => { const src = safeUrl(x.mp4), img = safeUrl(x.img), web = safeUrl(x.web), link = web ? ` · <a href="${esc(web)}" target="_blank" rel="noopener">ESPN</a>` : "";
     // if the file won't play here, the card turns into a link to the clip on ESPN
@@ -189,4 +210,15 @@ function highlightsHTML(v) {
     const out = web ? `<a class="vout" href="${esc(web)}" target="_blank" rel="noopener">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ""}<span>▶ Watch on ESPN</span></a>` : "";
     return `<div class="card vcard${src ? "" : " verr"}">${media}${out}<div class="vt"><b>${esc(x.t)}</b><span>${esc(mmss(x.dur))}${x.dur ? link : link.replace(" · ", "")}</span></div></div>`; };
   return `<div class="vgrid">${v.map(card).join("")}</div><p class="note">Video from ESPN.</p>`;
+}
+
+/* the Highlights tab is always there; with no ESPN clips it says why and offers the NFL's own video */
+function highlightsTab(g, sm) {
+  const v = gameClips(g, sm); if (v.length) return highlightsHTML(v);
+  const A = D.teams[g.away.id] || {}, H = D.teams[g.home.id] || {}, w = D.weeks.find(x => (x.games || []).some(y => y.id === g.id));
+  const q = encodeURIComponent(`${A.full || g.away.abbr} vs ${H.full || g.home.abbr} ${w ? w.label : ""} ${D.season} highlights`);
+  const yt = `<a class="cal" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Find this game's highlights on YouTube ›</a>`;
+  if (g.state === "pre") return `<p class="empty">Highlights show up here once the game starts.</p>`;
+  if (!gameClips.none[g.id] && D.live && !D.past) return `<p class="loading">Looking for highlights…</p>`;
+  return `<div class="card"><h3>No ESPN clips</h3><p class="pmeta">ESPN hasn't posted clips for this game, or they've already rolled off its feed. The NFL posts highlights of every game on its YouTube channel.</p>${yt}</div>`;
 }
