@@ -40,7 +40,7 @@ function fieldSVG(g, sm, opt = {}) {
   const ball = `<circle class="fpulse" r="20" fill="none" stroke="#fff" stroke-width="2.5"/><ellipse rx="17" ry="10" fill="url(#fbg)" stroke="#fff" stroke-width="2"/><path d="M-7 0h14M-4 -3v6M0 -3v6M4 -3v6" stroke="#fff" stroke-width="1.6"/>
     ${poss ? `<g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path class="fchev" d="M${toward * 30} -10l${toward * 11} 10-${toward * 11} 10" opacity=".95"/><path class="fchev two" d="M${toward * 46} -10l${toward * 11} 10-${toward * 11} 10" opacity=".6"/></g>` : ""}`;
   // the last play, replayed until the next one (only on the game screen, where opt.play is set)
-  const art = opt.play ? lastPlayArt(g, sm, { home, X, H }) : null;
+  const art = opt.play ? lastPlayArt(g, sm, { home, X, H, next: { poss, x: cur.x } }) : null;
   // the zoomed window on the outer screen: 60 yards around the play and the next snap
   const span = art ? [art.x0, art.x1, cur.x, cur.fd].filter(v => v != null) : null;
   // long plays (kicks, deep balls) widen the window; its shape stays the same so the card never changes height
@@ -110,7 +110,13 @@ function parsePlay(p) {
   if (/\b(left|right|middle|rush|run)\b/i.test(t) || /rush/i.test(ty)) return Object.assign(base, { kind: "run", gap: side * gap });
   return null;
 }
-function lastPlayArt(g, sm, { home, X, H }) {
+// where 22 players line up for a snap at this spot (offense facing dir): where a replay sends everyone when it ends
+function formation(los, dir, H) {
+  const mid = H / 2, at = (dx, v) => [los + dx * dir, mid + v * dir];
+  return { o: [[-8, 0], [-8, 28], [-8, -28], [-8, 56], [-8, -56], [-55, 0], [-55, 36], [-8, 168], [-14, 118], [-8, -168], [-8, 84]].map(([dx, v]) => at(dx, v)),
+    d: [[16, 30], [16, -30], [16, 78], [16, -78], [60, 0], [60, 70], [60, -70], [45, 168], [45, -168], [130, 90], [130, -90]].map(([dx, v]) => at(dx, v)) };
+}
+function lastPlayArt(g, sm, { home, X, H, next }) {
   // the newest real play: the current drive's, or the drive that just ended (a punt, a score)
   const drives = [sm && sm.drive, ...((sm && sm.drives) || []).slice(0, 1)].filter(Boolean);
   let pl = null, team = null;
@@ -122,10 +128,28 @@ function lastPlayArt(g, sm, { home, X, H }) {
   const kick = pl.kind === "kick" || pl.kind === "punt" || pl.kind === "fg";
   const other = team === g.home.id ? g.away.id : g.home.id, oc = tcolor(team), dc = tcolor(other);
   const K = (pts) => esc(JSON.stringify(pts.map(p => p.map(v => Math.round(v * 1000) / 1000))));
-  const actor = (pts, inner) => `<g data-k="${K(pts)}" transform="translate(${pts[0][1]} ${pts[0][2]})">${inner}</g>`;
+  const ACT = [], actor = (pts, inner) => { ACT.push({ pts, inner }); return `@@A${ACT.length - 1}@@`; };
   const man = (c, big) => `<circle r="${big ? 15 : 12}" fill="${c}" stroke="#fff" stroke-width="${big ? 4 : 3}"/>`;
   const xman = c => `<path d="M-9 -9l18 18M9 -9l-18 18" stroke="${c}" stroke-width="5.5" stroke-linecap="round"/>`;
   const fball = `<ellipse cx="4" cy="9" rx="15" ry="8" fill="#000" opacity=".25"/><ellipse rx="16" ry="10" fill="#8B4A1F" stroke="#fff" stroke-width="2"/><path d="M-6 0h12" stroke="#fff" stroke-width="1.8"/>`;
+  // the play runs in the first 80% of the clip; then everyone walks to the next snap's formation (or fades if there isn't one yet)
+  const done = Date.now() - PLAYSEEN[g.id].t0 >= PA_CYCLE;
+  const finish = (svg, x0, x1) => {
+    const nx = next && next.poss ? next : null, slots = nx ? formation(nx.x, nx.poss === home ? 1 : -1, H) : null, used = { o: 0, d: 0 };
+    const colorOf = { [tcolor(g.home.id)]: g.home.id, [tcolor(g.away.id)]: g.away.id };
+    const body = svg.replace(/@@A(\d+)@@/g, (_, i) => {
+      const a = ACT[+i], pts = a.pts.map(p => [p[0] * .8, ...p.slice(1)]), last = pts[pts.length - 1];
+      const isBall = a.inner === fball, isMan = /^<(circle r="1[25]"|path d="M-9 -9l18 18|g><path d="M-9 -9l18 18)/.test(a.inner);
+      const team = isMan ? Object.keys(colorOf).find(c => a.inner.includes(`"${c}"`)) : null;
+      let tail;
+      if (isBall && nx) tail = [[.86, nx.x, H / 2, 1, 1], [1, nx.x, H / 2, 1, 1]];
+      else if (team && slots) { const role = colorOf[team] === nx.poss ? "o" : "d", spot = slots[role][used[role]++]; tail = spot ? [[.86, ...spot, 1, 1], [1, ...spot, 1, 1]] : [[.86, last[1], last[2], 0, 1], [1, last[1], last[2], 0, 1]]; }
+      else tail = [[.82, last[1], last[2], last[3] ?? 1, last[4] ?? 1], [.88, last[1], last[2], 0, 1], [1, last[1], last[2], 0, 1]];
+      const k = [...pts.map(p => [p[0], p[1], p[2], p[3] ?? 1, p[4] ?? 1]), ...tail], show = done ? k[k.length - 1] : k[0];
+      return `<g data-k="${K(k)}" transform="translate(${show[1]} ${show[2]})"${show[3] === 0 ? ' style="opacity:0"' : ""}>${a.inner}</g>`;
+    });
+    return { svg: `<g class="pa" data-gid="${esc(g.id)}" data-cycle="${PA_CYCLE}" data-t0="${PLAYSEEN[g.id].t0}"${done ? ' data-done="1"' : ""}>${body}</g>`, x0: Math.min(x0, nx ? nx.x - 90 : x0), x1: Math.max(x1, nx ? nx.x + 90 : x1) };
+  };
   const hold = (p, t0 = 0) => [[t0, ...p], [1, ...p]];
   const arc = (a, b, lift, t0, t1, n = 6) => Array.from({ length: n + 1 }, (_, i) => { const k = i / n, x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k - Math.sin(Math.PI * k) * lift; return [t0 + (t1 - t0) * k, x, y, 1, 1 + Math.sin(Math.PI * k) * .35]; });
   const pathOf = pts => "M" + pts.map(p => `${Math.round(p[0])} ${Math.round(p[1])}`).join(" L");
@@ -148,7 +172,7 @@ function lastPlayArt(g, sm, { home, X, H }) {
       out += draw(flight.map(p => [p[1], p[2]]), .24, .56, "#FFD43B", 4, "14 10");
       out += actor([[0, ...post, 0], [.56, ...post, 0], [.6, ...post, 1], [1, ...post, 1]], `<circle r="28" fill="none" stroke="${pl.good ? "#5EE08A" : "#FF5A63"}" stroke-width="6"/>`);
       out += actor([[0, ...kat(-8, 0)], [.1, ...kat(-8, 0)], [.18, ...holder], [.24, ...holder], ...flight, [1, ...post]], fball);
-      return { svg: `<g class="pa" data-cycle="${PA_CYCLE}" data-t0="${PLAYSEEN[g.id].t0}">${out}</g>`, x0: Math.min(kicker[0], post[0]), x1: Math.max(kicker[0], post[0]) };
+      return finish(out, Math.min(kicker[0], post[0]), Math.max(kicker[0], post[0]));
     }
     // where the ball came down, and where the return ended (ESPN's end spot)
     const landY = pl.ez ? (kdir > 0 ? 105 : -5) : abs(pl.land) != null ? abs(pl.land) : pl.yl, land = [XA(landY), mid + (pl.kind === "kick" ? 0 : 24) * kdir];
@@ -175,7 +199,7 @@ function lastPlayArt(g, sm, { home, X, H }) {
     }
     if (pl.td) out = `<rect x="${kdir < 0 ? XA(100) : 0}" y="0" width="100" height="${H}" fill="#FFD43B" data-k="${K([[0, 0, 0, 0], [.78, 0, 0, 0], [.84, 0, 0, .35], [.92, 0, 0, .35], [1, 0, 0, 0]])}"/>` + out;
     const xs = [kicker[0], land[0], end[0]];
-    return { svg: `<g class="pa" data-cycle="${PA_CYCLE}" data-t0="${PLAYSEEN[g.id].t0}">${out}</g>`, x0: Math.min(...xs), x1: Math.max(...xs) };
+    return finish(out, Math.min(...xs), Math.max(...xs));
   }
   const flagSVG = `<g><path d="M0 0v-30" stroke="#fff" stroke-width="3"/><path d="M0 -30h22l-5 8 5 8H0z" fill="#FFD43B" stroke="#8a6d00" stroke-width="1.5"/></g>`;
   const flagThrow = (to, t0) => { const from = [to[0] - dir * 60, to[1] < mid ? -40 : H + 40]; return actor([[0, ...from, 0], [t0, ...from, 0], ...arc(from, to, 50, t0, t0 + .14, 4).map(p => [p[0], p[1], p[2], 1, 1]), [1, ...to, 1]], flagSVG); };
@@ -188,7 +212,7 @@ function lastPlayArt(g, sm, { home, X, H }) {
     const from = [L, mid + 30], to = [E, mid + 30];
     if (Math.abs(E - L) > 4) out += draw([from, to], .42, .72, "#FFD43B", 6, "16 10") + actor([[0, ...to, 0], [.72, ...to, 0], [.76, ...to, 1], [1, ...to, 1]], `<path d="M0 -26v52" stroke="#FFD43B" stroke-width="7" stroke-linecap="round"/>`);
     out += actor([[0, ...from], [.42, ...from], [.72, ...to], [1, ...to]], fball);
-    return { svg: `<g class="pa" data-cycle="${PA_CYCLE}" data-t0="${PLAYSEEN[g.id].t0}">${out}</g>`, x0: Math.min(L, E) - 120, x1: Math.max(L, E) + 160 };
+    return finish(out, Math.min(L, E) - 120, Math.max(L, E) + 160);
   }
   // offense: 5 linemen, the quarterback in the gun, a back, two wide receivers, a slot and a tight end
   const QB = at(-55, 0), RB = at(-55, 36), WR = { R: at(-8, 168), L: at(-8, -168), S: at(-14, 118), T: at(-8, 84) };
@@ -248,34 +272,47 @@ function lastPlayArt(g, sm, { home, X, H }) {
   const near = tackle ? def.reduce((b, d, i) => (Math.hypot(d[0] - tackle[0], d[1] - tackle[1]) < Math.hypot(def[b][0] - tackle[0], def[b][1] - tackle[1]) ? i : b), 0) : -1;
   const defs = def.map((d, i) => i === near ? actor([[0, ...d], [.14, ...d], [.58, ...tackle], [1, ...tackle]], xman(dc)) : actor([[0, ...d], [.14, ...d], [.4, d[0] - dir * 14, d[1] + (d[1] > mid ? -10 : 10)], [1, d[0] - dir * 14, d[1] + (d[1] > mid ? -10 : 10)]], xman(dc))).join("");
   if (pl.td) extra += `<rect x="${dir > 0 ? X(100) : 0}" y="0" width="100" height="${H}" fill="#FFD43B" data-k="${K([[0, 0, 0, 0], [.58, 0, 0, 0], [.64, 0, 0, .35], [.9, 0, 0, .35], [1, 0, 0, 0]])}"/>`;
-  return { svg: `<g class="pa" data-cycle="${PA_CYCLE}" data-t0="${PLAYSEEN[g.id].t0}">${extra}${defs}${out}${carrier || ""}</g>`, x0: Math.min(L - 90 * dir, E, FE, RE, L + 140 * dir), x1: Math.max(L - 90 * dir, E, FE, RE, L + 140 * dir) };
+  return finish(`${extra}${defs}${out}${carrier || ""}`, Math.min(L - 90 * dir, E, FE, RE, L + 140 * dir), Math.max(L - 90 * dir, E, FE, RE, L + 140 * dir));
 }
 // the replay loop: positions come from each actor's keyframes ([time 0..1, x, y, opacity, scale]) and the time since the play was first drawn
 const PA = { raf: 0 };
 function paFrame() {
   const groups = document.querySelectorAll(".field .pa"); if (!groups.length) { PA.raf = 0; return; }
-  const still = calm();
+  const still = calm(); let busy = false;
   groups.forEach(gp => {
-    const cyc = +gp.dataset.cycle, t = still ? .8 : ((Date.now() - +gp.dataset.t0) % cyc) / cyc;
-    gp.style.opacity = still ? 1 : t < .04 ? t / .04 : t > .95 ? (1 - t) / .05 : 1;
+    const cyc = +gp.dataset.cycle, raw = (Date.now() - +gp.dataset.t0) / cyc, t = still ? 1 : Math.min(1, raw);
+    if (raw < 1 && !still) busy = true;
+    const wrap = gp.closest(".fieldwrap"); if (wrap) wrap.classList.toggle("pdone", t >= 1);
+    if (gp.dataset.drawn === "1" && t >= 1) return;   // already resting at the next formation
+    gp.style.opacity = t < .03 ? t / .03 : 1;
     gp.querySelectorAll("[data-k]").forEach(el => {
       const k = el._k || (el._k = JSON.parse(el.dataset.k)); let i = 0; while (i < k.length - 2 && t > k[i + 1][0]) i++;
       const a = k[i], b = k[i + 1] || a, f = b[0] > a[0] ? Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))) : 1, e = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
       const v = j => (a[j] ?? 1) + ((b[j] ?? 1) - (a[j] ?? 1)) * e;
-      el.setAttribute("transform", el.tagName === "rect" ? "" : `translate(${v(1).toFixed(1)} ${v(2).toFixed(1)}) scale(${v(4).toFixed(3)})`);
-      el.style.opacity = a.length > 3 || b.length > 3 ? v(3).toFixed(3) : "";
+      if (el.tagName !== "rect") el.setAttribute("transform", `translate(${v(1).toFixed(1)} ${v(2).toFixed(1)}) scale(${v(4).toFixed(3)})`);
+      el.style.opacity = v(3).toFixed(3);
     });
+    const fade = t > .8 ? Math.max(0, 1 - (t - .8) / .06) : 1;
     gp.querySelectorAll("[data-draw]").forEach(el => {
-      const d = el._d || (el._d = JSON.parse(el.dataset.draw)), L = el._L || (el._L = el.getTotalLength() || 1), f = Math.min(1, Math.max(0, (t - d[0]) / (d[1] - d[0])));
-      if (!el.dataset.dash) { el.dataset.dash = el.getAttribute("stroke-dasharray") || ""; }
-      el.style.opacity = f > 0 ? (el.dataset.faint ? .35 : 1) : 0;
-      if (el.dataset.dash) { el.style.clipPath = ""; el.style.strokeDashoffset = ""; el.setAttribute("stroke-dasharray", el.dataset.dash); el.style.opacity = f > 0 ? (el.dataset.faint ? .35 : .95) * Math.min(1, f * 3) : 0; }
-      else { el.style.strokeDasharray = L; el.style.strokeDashoffset = L * (1 - f); }
+      const d = el._d || (el._d = JSON.parse(el.dataset.draw)), tt = t / .8, L = el._L || (el._L = el.getTotalLength() || 1), f = Math.min(1, Math.max(0, (tt - d[0]) / (d[1] - d[0])));
+      if (el.dataset.dash == null) el.dataset.dash = el.getAttribute("stroke-dasharray") || "";
+      if (el.dataset.dash) el.style.opacity = f > 0 ? (el.dataset.faint ? .35 : .95) * Math.min(1, f * 3) * fade : 0;
+      else { el.style.strokeDasharray = L; el.style.strokeDashoffset = L * (1 - f); el.style.opacity = f > 0 ? fade : 0; }
     });
+    gp.dataset.drawn = t >= 1 ? "1" : "";
   });
-  PA.raf = requestAnimationFrame(paFrame);
+  PA.raf = busy ? requestAnimationFrame(paFrame) : 0;
 }
-new MutationObserver(() => { if (!PA.raf && document.querySelector(".field .pa")) PA.raf = requestAnimationFrame(paFrame); }).observe(document.documentElement, { childList: true, subtree: true });
+// tap the field to see the last play again (once it has finished, plus a moment); a new play always takes over
+document.addEventListener("click", e => {
+  const wrap = e.target.closest && e.target.closest(".fieldwrap"); if (!wrap) return;
+  const gp = wrap.querySelector(".pa"); if (!gp) return;
+  const id = gp.dataset.gid, seen = PLAYSEEN[id], now = Date.now();
+  if (!seen || now - seen.t0 < PA_CYCLE + 1200) return;
+  seen.t0 = now; gp.dataset.t0 = String(now); gp.dataset.drawn = ""; wrap.classList.remove("pdone");
+  if (!PA.raf) PA.raf = requestAnimationFrame(paFrame);
+});
+new MutationObserver(() => { if (!PA.raf && document.querySelector('.field .pa:not([data-drawn="1"])')) PA.raf = requestAnimationFrame(paFrame); }).observe(document.documentElement, { childList: true, subtree: true });
 // slide anything drawn with a starting position to where it belongs now (CSS transitions do the motion)
 new MutationObserver(() => { const els = document.querySelectorAll(".fanim[data-to]"); if (!els.length) return; requestAnimationFrame(() => requestAnimationFrame(() => els.forEach(el => { el.style.transform = el.dataset.to; el.removeAttribute("data-to"); }))); })
   .observe(document.documentElement, { childList: true, subtree: true });
@@ -286,9 +323,14 @@ function driveCard(g, sm) {
   const plays = sameDrive ? ((dr.plays || []).filter(fromScrimmage)) : [];
   const yds = (dr && dr.desc || "").match(/(\d+) plays?, (-?\d+) yards?, ([\d:]+)/);
   const chips = [g.down ? `<b>${esc(g.down)}</b>` : "", g.redzone ? `<em class="rz">Red zone</em>` : "", sameDrive && yds ? `<span>${yds[1]} plays · ${yds[2]} yds · ${yds[3]}</span>` : ""].filter(Boolean).join("");
-  const recent = big && plays.length ? `<ol class="frecent">${plays.slice(-3).reverse().map(p => `<li><small>${esc(p.dd || "")}</small>${esc(p.t || "")}</li>`).join("")}</ol>` : (g.lastPlay ? `<p class="lastplay">${esc(g.lastPlay)}</p>` : "");
+  // what each play did: yards, and whether it moved the chains
+  const res = p => { const d = poss === g.home.id ? 1 : -1, gain = Math.round((+p.yl - +p.ylS) * d), need = /goal/i.test(p.dd || "") ? Infinity : +(((p.dd || "").match(/&\s*(\d+)/) || [])[1] || 0);
+    if (!isFinite(gain) || /penalty|no play/i.test(p.t || "")) return "";
+    const tags = [/touchdown/i.test(p.t) ? "Touchdown" : "", /intercepted|fumbles.*recovered by/i.test(p.t) ? "Turnover" : "", gain ? `${gain > 0 ? "+" : ""}${gain} yds` : "No gain", need && gain >= need && !/touchdown/i.test(p.t) ? "First down" : ""].filter(Boolean);
+    return `<em class="fres">${tags.map(esc).join(" · ")}</em>`; };
+  const recent = big && plays.length ? `<ol class="frecent">${plays.slice(-3).reverse().map(p => `<li><small>${esc(p.dd || "")}${res(p)}</small>${esc(p.t || "")}</li>`).join("")}</ol>` : (g.lastPlay ? `<p class="lastplay">${esc(g.lastPlay)}</p>` : "");
   return `<div class="card fcard${big ? " big" : ""}"><div class="fhead">${poss ? logo(poss) : ""}<div><b>${poss ? esc(tName(poss)) + " ball" : "Live"}</b><div class="fchips">${chips}</div></div></div>
-    <div class="fieldwrap${big ? " cam" : ""}">${f}</div>${recent}</div>`;
+    <div class="fieldwrap${big ? " cam" : ""}">${f}${/class="pa"/.test(f) ? `<span class="freplay" aria-hidden="true">↻ Tap to replay</span>` : ""}</div>${recent}</div>`;
 }
 function playsHTML(g, sm) {
   const all = [sm.drive, ...(sm.drives || [])].filter(Boolean);

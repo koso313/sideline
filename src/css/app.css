@@ -1089,3 +1089,7 @@ a.ytcard:active .ytplay{transform:translate(-50%,-50%) scale(.94)}
   .rbn.flash,.gdt.flash,.game.flash,.num.roll,.score span.roll,#scorebanner .sbin,#scorebanner i,#view.tab-in,.sheet.sh-in,.sheet.sh-fade,.sheet.sh-fwd>.wrap,.sheet.sh-back>.wrap,.skel i,.loading::before,.tabs a.tap svg,#ptr.spin svg{animation:none}
   .tabind{transition:none}
 }
+.fieldwrap{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.freplay{position:absolute;right:10px;bottom:10px;z-index:2;font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#fff;background:rgba(10,17,13,.72);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;opacity:0;transition:opacity .4s;pointer-events:none}
+.fieldwrap.pdone .freplay{opacity:1}
+.frecent .fres{font-style:normal;margin-left:8px;color:var(--accent);letter-spacing:.03em}
