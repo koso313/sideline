@@ -95,7 +95,8 @@ const screenKey = el => el.id === "sheet" ? (el.hidden ? "" : `${el.dataset.key}
   const seen = new WeakMap();
   // a screen that first showed a loading placeholder counts up when its real content arrives
   const watch = el => el && new MutationObserver(() => {
-    const k = screenKey(el), was = seen.get(el) || {}, loading = !!el.querySelector(".skel, .loading");
+    // "still loading" means the screen itself is a placeholder, not one card inside it waiting on news or clips
+    const k = screenKey(el), was = seen.get(el) || {}, loading = !!el.querySelector(":scope > .skel, :scope > .loading, :scope > .wrap > .skel:only-child, :scope > .wrap > .loading:only-child") && el.querySelectorAll(".card").length < 2;
     if (was.k === k && !was.loading) return;
     seen.set(el, { k, loading }); if (!loading) countUp(el);
   }).observe(el, { childList: true });
