@@ -3292,9 +3292,13 @@ function fieldSVG(g, sm, opt = {}) {
   const label = `${esc(abbr(poss))} has the ball${g.down ? ", " + esc(g.down) : ""}`;
   if (!opt.cam) return `<svg viewBox="${vb[0]} ${vbY} ${vb[1]} ${vbH}" class="field${art ? " zoom" : ""}" role="img" aria-label="${label}">${defs}<g>${field}</g></svg>`;
   // end-zone camera: the field turned so the offense drives up, panned to keep the ball low in the frame
-  const V = 520, put = V * .66, rot = toward > 0 ? "rotate(-90)" : "rotate(90)";
-  const cam = x => toward > 0 ? `translate(0px,${put + x}px)` : `translate(${H}px,${put - x}px)`;
-  return `<svg viewBox="0 0 ${H} ${V}" class="field cam" role="img" aria-label="${label}">${defs}<g class="fanim" style="transform:${cam(was("x"))}" data-to="${cam(cur.x)}"><g transform="${rot}">${field}</g></g></svg>`;
+  const V = 520, rot = toward > 0 ? "rotate(-90)" : "rotate(90)";
+  // the camera: normally the ball sits low in the frame; while a play is replaying it pulls back to fit the whole play
+  const playing = art && !/data-done="1"/.test(art.svg);
+  const fitAll = art ? (() => { const lo = Math.min(art.x0, art.x1, cur.x), hi = Math.max(art.x0, art.x1, cur.x); return { c: (lo + hi) / 2, s: Math.min(1, V * .9 / (hi - lo + 60)) }; })() : null, fit = playing ? fitAll : null;
+  const cam = (x, f) => { const s = f ? f.s : 1, px = f ? f.c : x, vc = f ? V * .5 : V * .66;
+    return toward > 0 ? `translate(${H / 2 - s * H / 2}px,${vc + s * px}px) scale(${s})` : `translate(${H / 2 + s * H / 2}px,${vc - s * px}px) scale(${s})`; };
+  return `<svg viewBox="0 0 ${H} ${V}" class="field cam" role="img" aria-label="${label}">${defs}<g class="fanim fcam" data-fit="${fitAll ? esc(cam(cur.x, fitAll)) : ""}" data-rest="${esc(cam(cur.x))}" style="transform:${fit ? cam(cur.x, fit) : cam(was("x"))}" data-to="${fit ? cam(cur.x, fit) : cam(cur.x)}"><g transform="${rot}">${field}</g></g></svg>`;
 }
 /* ---------- the last play, replayed on the field until the next snap ----------
    ESPN describes each play in words ("pass short right to C.Godwin to TB 32 for 6 yards"), with where it started
@@ -3402,23 +3406,37 @@ function lastPlayArt(g, sm, { home, X, H, next }) {
     // where the ball came down, and where the return ended (ESPN's end spot)
     const landY = pl.ez ? (kdir > 0 ? 105 : -5) : abs(pl.land) != null ? abs(pl.land) : pl.yl, land = [XA(landY), mid + (pl.kind === "kick" ? 0 : 24) * kdir];
     const end = [XA(pl.yl), mid - 30 * kdir], ret = !pl.noRet && Math.abs(end[0] - land[0]) > 8;
+    // a kickoff's kicking team covers like a defense (Xs); on a punt the punting team is still the offense (circles) until the kick
+    const kMan = pl.kind === "kick" ? xman : man, rMan = pl.kind === "kick" ? man : xman;
     if (pl.kind === "punt") out += [0, 28, -28, 56, -56].map(v => actor(hold(kat(-8, v)), man(kc))).join("");
-    // the coverage team races downfield toward where the return ends
-    const goal = ret ? end : land;
-    out += [-160, -100, -45, 45, 100, 160].map((v, i) => { const s0 = pl.kind === "kick" ? kat(-4, v) : kat(-8, v * 1.05), s1 = [goal[0] + kdir * (18 + (i % 3) * 22), goal[1] + v * .35];
-      return actor([[0, ...s0], [.14, ...s0], [.7, ...s1], [1, ...s1]], man(kc)); }).join("");
-    out += actor(hold(kicker), man(kc, true));
-    // the return team: a wall of blockers and the returner deep
-    out += [-120, -40, 40, 120].map(v => { const s0 = [land[0] + kdir * 160, mid + v], s1 = [land[0] + kdir * 210, mid + v * .8]; return actor([[0, ...s0], [.4, ...s0], [.72, ...s1], [1, ...s1]], xman(rc)); }).join("");
+    // the coverage: spread across the field in lanes, sprint straight down, then angle in on the ball (the nearest makes the stop)
+    const goal = ret ? end : land, lanes = pl.kind === "kick" ? [-175, -135, -95, -55, -20, 20, 55, 95, 135, 175] : [-170, -110, 110, 170, -50, 50];
+    const wallX = land[0] - kdir * 210;   // where the return team's front line meets them
+    const near = lanes.reduce((b, v, i) => Math.abs(mid + v - goal[1]) < Math.abs(mid + lanes[b] - goal[1]) ? i : b, 0);
+    // each cover man gets his own speed, depth and angle (repeatable for the same play), so they fan out instead of moving as a wall
+    const rnd = k => { const x = Math.sin(k * 12.9898 + pl.ylS * 7.13) * 43758.5453; return x - Math.floor(x); };
+    out += lanes.map((v, i) => {
+      const r1 = rnd(i + 1), r2 = rnd(i + 21), r3 = rnd(i + 41);
+      const s0 = pl.kind === "kick" ? kat(-6, v) : kat(-8, v * 1.05);
+      const down = [wallX - kdir * (15 + r1 * 110), mid + v * (.8 + r2 * .15)];                 // sprinting down, staggered
+      const squeeze = [wallX + kdir * (r3 * 70 - 25), mid + v * (.42 + r1 * .25) + (r2 - .5) * 30];   // working through the wall
+      const fin = i === near ? [goal[0] + kdir * 16, goal[1] + 14] : [goal[0] + kdir * (30 + r2 * 120), goal[1] + v * (.2 + r3 * .25)];
+      const tDown = .38 + r1 * .08, tSq = .54 + r3 * .08;
+      return actor([[0, ...s0], [.14, ...s0], [tDown, ...down], [tSq, ...squeeze], [.8, ...fin], [1, ...fin]], kMan(kc)); }).join("");
+    out += actor(pl.kind === "kick" ? [[0, ...kicker], [.14, ...kicker], [.5, kicker[0] + kdir * 180, mid], [1, kicker[0] + kdir * 180, mid]] : hold(kicker), kMan(kc, true));
+    // the return team: a front line that drops back and engages, a second wall, and the returner deep
+    const front = (pl.kind === "kick" ? [-150, -75, 0, 75, 150] : [-120, -40, 40, 120]).map(v => { const s0 = [land[0] - kdir * 330, mid + v], s1 = [wallX - kdir * 10, mid + v * .8]; return actor([[0, ...s0], [.2, ...s0], [.5, ...s1], [1, ...s1]], rMan(rc)); }).join("");
+    const second = pl.kind === "kick" ? [-90, 0, 90].map(v => { const s0 = [land[0] - kdir * 150, mid + v], s1 = [land[0] - kdir * 120, mid + v * .6]; return actor([[0, ...s0], [.3, ...s0], [.6, ...s1], [1, ...s1]], rMan(rc)); }).join("") : "";
+    out += front + second;
     const kickArc = arc(kicker, land, pl.kind === "kick" ? 170 : 150, .2, .55, 10);
     out += draw(kickArc.map(p => [p[1], p[2]]), .2, .55, "#FFD43B", 4, "14 10");
     if (ret) {
       const cut = [(land[0] + end[0]) / 2, mid + 50 * kdir * (pl.yl % 2 ? 1 : -1)];
       out += draw([land, cut, end], .56, .8, rc, 10);
-      out += actor([[0, ...land], [.55, ...land], [.68, ...cut], [.8, ...end], [1, ...end]], man(rc, true));
+      out += actor([[0, ...land], [.55, ...land], [.68, ...cut], [.8, ...end], [1, ...end]], rMan === man ? man(rc, true) : `<g>${xman(rc)}<circle r="17" fill="none" stroke="#FFD43B" stroke-width="3"/></g>`);
       out += actor([[0, ...(pl.kind === "kick" ? kicker : kat(-8, 0))], [.12, ...(pl.kind === "kick" ? kicker : kat(-8, 0))], [.2, ...kicker], ...kickArc, [.68, cut[0], cut[1] - 20], [.8, end[0], end[1] - 20], [1, end[0], end[1] - 20]], fball);
     } else {
-      out += actor(hold(land), man(rc, true));
+      out += actor(hold(land), rMan === man ? man(rc, true) : `<g>${xman(rc)}<circle r="17" fill="none" stroke="#FFD43B" stroke-width="3"/></g>`);
       out += actor([[0, ...(pl.kind === "kick" ? kicker : kat(-8, 0))], [.12, ...(pl.kind === "kick" ? kicker : kat(-8, 0))], [.2, ...kicker], ...kickArc, [1, land[0], land[1] - 20]], fball);
       if (pl.ez) out += actor([[0, ...land, 0], [.55, ...land, 0], [.6, ...land, 1], [1, ...land, 1]], `<circle r="26" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="8 6"/>`);
     }
@@ -3508,6 +3526,9 @@ function paFrame() {
     const cyc = +gp.dataset.cycle, raw = (Date.now() - +gp.dataset.t0) / cyc, t = still ? 1 : Math.min(1, raw);
     if (raw < 1 && !still) busy = true;
     const wrap = gp.closest(".fieldwrap"); if (wrap) wrap.classList.toggle("pdone", t >= 1);
+    // the Duo's camera: pulled back while the play runs, back on the ball once everyone is walking to the next snap
+    const camEl = gp.closest("svg") && gp.closest("svg").querySelector(".fcam");
+    if (camEl && camEl.dataset.fit) { const want = t < .82 ? "fit" : "rest"; if (camEl.dataset.state !== want) { camEl.dataset.state = want; camEl.style.transform = want === "fit" ? camEl.dataset.fit : camEl.dataset.rest; } }
     if (gp.dataset.drawn === "1" && t >= 1) return;   // already resting at the next formation
     gp.style.opacity = t < .03 ? t / .03 : 1;
     gp.querySelectorAll("[data-k]").forEach(el => {
@@ -4940,7 +4961,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "85ae84cf936f";   // set by make_web.py
+const BUILD = "85381a9a8466";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 60e3) return; verAt = Date.now();
