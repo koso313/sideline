@@ -1043,7 +1043,11 @@ body{position:fixed;inset:0 0 auto 0;height:var(--app-h,100%);display:flex;flex-
 .vcard .vout img{width:100%;height:100%;object-fit:cover;opacity:.7} .vcard .vout span{position:absolute;inset:auto 0 0;padding:10px 12px;font-family:var(--display);font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75))}
 .vcard.verr video{display:none} .vcard.verr .vout{display:block}
 a.cal{text-decoration:none;display:block;text-align:center}
-.ytwrap{aspect-ratio:16/9;background:#000} .ytwrap iframe{display:block;width:100%;height:100%;border:0}
+a.ytcard{display:block;color:var(--ink);text-decoration:none}
+.ytwrap{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden} .ytwrap img{display:block;width:100%;height:100%;object-fit:cover}
+.ytplay{position:absolute;left:50%;top:50%;width:68px;height:48px;transform:translate(-50%,-50%);border-radius:14px;background:#FF0033;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+.ytplay::after{content:"";position:absolute;left:27px;top:14px;border-style:solid;border-width:10px 0 10px 17px;border-color:transparent transparent transparent #fff}
+a.ytcard:active .ytplay{transform:translate(-50%,-50%) scale(.94)}
 </style>
 
 <header class="top">
@@ -3366,13 +3370,17 @@ function ytFor(g) {
   }
   return m && m[g.id] && /^[\w-]{6,20}$/.test(m[g.id].v) ? m[g.id] : null;
 }
-const ytHTML = y => `<div class="card vcard ytcard"><div class="ytwrap"><iframe src="https://www.youtube-nocookie.com/embed/${esc(y.v)}?playsinline=1&rel=0" title="${esc(y.t || "Game highlights")}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-  <div class="vt"><b>${esc((y.t || "Game highlights").replace(/\s*\|.*$/, ""))}</b><span>NFL on YouTube · <a href="https://www.youtube.com/watch?v=${esc(y.v)}" target="_blank" rel="noopener">Open in YouTube</a></span></div></div>`;
-/* the Highlights tab is always there: the NFL's video first, ESPN's clips when there's no NFL video yet,
-   and otherwise a reason and a YouTube search */
+// The NFL doesn't allow its game highlights to play inside other apps (YouTube shows "Video unavailable"),
+// so the video is a thumbnail that opens it in the YouTube app
+const ytHTML = y => { const url = `https://www.youtube.com/watch?v=${esc(y.v)}`, title = (y.t || "Game highlights").replace(/\s*\|.*$/, "");
+  return `<a class="card vcard ytcard" href="${url}" target="_blank" rel="noopener" aria-label="Watch ${esc(title)} on YouTube"><div class="ytwrap"><img src="https://i.ytimg.com/vi/${esc(y.v)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="ytplay" aria-hidden="true"></span></div>
+  <div class="vt"><b>${esc(title)}</b><span>The NFL on YouTube · opens in the YouTube app</span></div></a>`; };
+/* the Highlights tab is always there: the NFL's video (opens in YouTube) with ESPN's clips (play here)
+   below it, and otherwise a reason and a YouTube search */
 function highlightsTab(g, sm) {
-  const y = ytFor(g); if (y) return ytHTML(y);
-  const v = gameClips(g, sm); if (v.length) return highlightsHTML(v);
+  const y = ytFor(g), v = gameClips(g, sm);
+  if (y) return ytHTML(y) + (v.length ? `<h2 class="sect-h">More clips from ESPN</h2>` + highlightsHTML(v) : "");
+  if (v.length) return highlightsHTML(v);
   const A = D.teams[g.away.id] || {}, H = D.teams[g.home.id] || {}, w = D.weeks.find(x => (x.games || []).some(y => y.id === g.id));
   const q = encodeURIComponent(`${A.full || g.away.abbr} vs ${H.full || g.home.abbr} ${w ? w.label : ""} ${D.season} highlights`);
   const yt = `<a class="cal" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Find this game's highlights on YouTube ›</a>`;
@@ -4553,7 +4561,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "12e3b38d8097";   // set by make_web.py
+const BUILD = "916dbe052ab0";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 60e3) return; verAt = Date.now();

@@ -224,13 +224,17 @@ function ytFor(g) {
   }
   return m && m[g.id] && /^[\w-]{6,20}$/.test(m[g.id].v) ? m[g.id] : null;
 }
-const ytHTML = y => `<div class="card vcard ytcard"><div class="ytwrap"><iframe src="https://www.youtube-nocookie.com/embed/${esc(y.v)}?playsinline=1&rel=0" title="${esc(y.t || "Game highlights")}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-  <div class="vt"><b>${esc((y.t || "Game highlights").replace(/\s*\|.*$/, ""))}</b><span>NFL on YouTube · <a href="https://www.youtube.com/watch?v=${esc(y.v)}" target="_blank" rel="noopener">Open in YouTube</a></span></div></div>`;
-/* the Highlights tab is always there: the NFL's video first, ESPN's clips when there's no NFL video yet,
-   and otherwise a reason and a YouTube search */
+// The NFL doesn't allow its game highlights to play inside other apps (YouTube shows "Video unavailable"),
+// so the video is a thumbnail that opens it in the YouTube app
+const ytHTML = y => { const url = `https://www.youtube.com/watch?v=${esc(y.v)}`, title = (y.t || "Game highlights").replace(/\s*\|.*$/, "");
+  return `<a class="card vcard ytcard" href="${url}" target="_blank" rel="noopener" aria-label="Watch ${esc(title)} on YouTube"><div class="ytwrap"><img src="https://i.ytimg.com/vi/${esc(y.v)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="ytplay" aria-hidden="true"></span></div>
+  <div class="vt"><b>${esc(title)}</b><span>The NFL on YouTube · opens in the YouTube app</span></div></a>`; };
+/* the Highlights tab is always there: the NFL's video (opens in YouTube) with ESPN's clips (play here)
+   below it, and otherwise a reason and a YouTube search */
 function highlightsTab(g, sm) {
-  const y = ytFor(g); if (y) return ytHTML(y);
-  const v = gameClips(g, sm); if (v.length) return highlightsHTML(v);
+  const y = ytFor(g), v = gameClips(g, sm);
+  if (y) return ytHTML(y) + (v.length ? `<h2 class="sect-h">More clips from ESPN</h2>` + highlightsHTML(v) : "");
+  if (v.length) return highlightsHTML(v);
   const A = D.teams[g.away.id] || {}, H = D.teams[g.home.id] || {}, w = D.weeks.find(x => (x.games || []).some(y => y.id === g.id));
   const q = encodeURIComponent(`${A.full || g.away.abbr} vs ${H.full || g.home.abbr} ${w ? w.label : ""} ${D.season} highlights`);
   const yt = `<a class="cal" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Find this game's highlights on YouTube ›</a>`;
