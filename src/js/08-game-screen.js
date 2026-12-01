@@ -149,13 +149,14 @@ function lastPlayArt(g, sm, { home, X, H, next }) {
       if (isBall && nx) tail = [[.86, nx.x, H / 2, 1, 1], [1, nx.x, H / 2, 1, 1]];
       else if (team && slots) { const role = colorOf[team] === nx.poss ? "o" : "d", spot = slots[role][used[role]++]; tail = spot ? [[.86, ...spot, 1, 1], [1, ...spot, 1, 1]] : [[.86, last[1], last[2], 0, 1], [1, last[1], last[2], 0, 1]]; }
       else tail = [[.82, last[1], last[2], last[3] ?? 1, last[4] ?? 1], [.88, last[1], last[2], 0, 1], [1, last[1], last[2], 0, 1]];
-      const k = [...pts.map(p => [p[0], p[1], p[2], p[3] ?? 1, p[4] ?? 1]), ...tail], show = done ? k[k.length - 1] : k[0];
+      const k = [...pts.map(p => [p[0], p[1], p[2], p[3] ?? 1, p[4] ?? 1, p[5] ?? 0]), ...tail], show = done ? k[k.length - 1] : k[0];
       return `<g data-k="${K(k)}" transform="translate(${show[1]} ${show[2]})"${show[3] === 0 ? ' style="opacity:0"' : ""}>${a.inner}</g>`;
     });
     return { svg: `<g class="pa" data-gid="${esc(g.id)}" data-cycle="${PA_CYCLE}" data-t0="${PLAYSEEN[g.id].t0}"${done ? ' data-done="1"' : ""}>${body}</g>`, x0: Math.min(x0, nx ? nx.x - 90 : x0), x1: Math.max(x1, nx ? nx.x + 90 : x1) };
   };
   const hold = (p, t0 = 0) => [[t0, ...p], [1, ...p]];
-  const arc = (a, b, lift, t0, t1, n = 6) => Array.from({ length: n + 1 }, (_, i) => { const k = i / n, x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k - Math.sin(Math.PI * k) * lift; return [t0 + (t1 - t0) * k, x, y, 1, 1 + Math.sin(Math.PI * k) * .35]; });
+  // a ball in flight: a fine curve at an even pace (the 6th value marks "no easing between these points", so it doesn't surge and stall)
+  const arc = (a, b, lift, t0, t1, n = 16) => Array.from({ length: n + 1 }, (_, i) => { const k = i / n, x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k - Math.sin(Math.PI * k) * lift; return [t0 + (t1 - t0) * k, x, y, 1, 1 + Math.sin(Math.PI * k) * .3, i ? 1 : 0]; });
   const pathOf = pts => "M" + pts.map(p => `${Math.round(p[0])} ${Math.round(p[1])}`).join(" L");
   const draw = (pts, t0, t1, c, w, dash) => `<path d="${pathOf(pts)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash}"` : ""} data-draw="[${t0},${t1}]" opacity="0"/>`;
   let out = "";
@@ -172,7 +173,7 @@ function lastPlayArt(g, sm, { home, X, H, next }) {
       out += [0, 28, -28, 56, -56, 84, -84].map(v => actor(hold(kat(-8, v)), man(kc))).join("") + actor(hold(holder), man(kc)) + actor(hold(kicker), man(kc, true));
       out += [30, -30, 78, -78, 0].map(v => { const s0 = kat(16, v), s1 = kat(-30, v * .4); return actor([[0, ...s0], [.12, ...s0], [.3, ...s1], [1, ...s1]], xman(rc)); }).join("");
       out += `<g transform="translate(${post[0]} ${mid})"><path d="M0 -38v76M0 -38h${kdir * 12}M0 38h${kdir * 12}" stroke="#FFD43B" stroke-width="6" stroke-linecap="round"/></g>`;
-      const flight = arc(holder, post, 70, .24, .56, 8);
+      const flight = arc(holder, post, 70, .24, .56, 18);
       out += draw(flight.map(p => [p[1], p[2]]), .24, .56, "#FFD43B", 4, "14 10");
       out += actor([[0, ...post, 0], [.56, ...post, 0], [.6, ...post, 1], [1, ...post, 1]], `<circle r="28" fill="none" stroke="${pl.good ? "#5EE08A" : "#FF5A63"}" stroke-width="6"/>`);
       out += actor([[0, ...kat(-8, 0)], [.1, ...kat(-8, 0)], [.18, ...holder], [.24, ...holder], ...flight, [1, ...post]], fball);
@@ -203,7 +204,7 @@ function lastPlayArt(g, sm, { home, X, H, next }) {
     const front = (pl.kind === "kick" ? [-150, -75, 0, 75, 150] : [-120, -40, 40, 120]).map(v => { const s0 = [land[0] - kdir * 330, mid + v], s1 = [wallX - kdir * 10, mid + v * .8]; return actor([[0, ...s0], [.2, ...s0], [.5, ...s1], [1, ...s1]], rMan(rc)); }).join("");
     const second = pl.kind === "kick" ? [-90, 0, 90].map(v => { const s0 = [land[0] - kdir * 150, mid + v], s1 = [land[0] - kdir * 120, mid + v * .6]; return actor([[0, ...s0], [.3, ...s0], [.6, ...s1], [1, ...s1]], rMan(rc)); }).join("") : "";
     out += front + second;
-    const kickArc = arc(kicker, land, pl.kind === "kick" ? 170 : 150, .2, .55, 10);
+    const kickArc = arc(kicker, land, pl.kind === "kick" ? 170 : 150, .2, .55, 24);
     out += draw(kickArc.map(p => [p[1], p[2]]), .2, .55, "#FFD43B", 4, "14 10");
     if (ret) {
       const cut = [(land[0] + end[0]) / 2, mid + 50 * kdir * (pl.yl % 2 ? 1 : -1)];
@@ -220,7 +221,7 @@ function lastPlayArt(g, sm, { home, X, H, next }) {
     return finish(out, Math.min(...xs), Math.max(...xs));
   }
   const flagSVG = `<g><path d="M0 0v-30" stroke="#fff" stroke-width="3"/><path d="M0 -30h22l-5 8 5 8H0z" fill="#FFD43B" stroke="#8a6d00" stroke-width="1.5"/></g>`;
-  const flagThrow = (to, t0) => { const from = [to[0] - dir * 60, to[1] < mid ? -40 : H + 40]; return actor([[0, ...from, 0], [t0, ...from, 0], ...arc(from, to, 50, t0, t0 + .14, 4).map(p => [p[0], p[1], p[2], 1, 1]), [1, ...to, 1]], flagSVG); };
+  const flagThrow = (to, t0) => { const from = [to[0] - dir * 60, to[1] < mid ? -40 : H + 40]; return actor([[0, ...from, 0], [t0, ...from, 0], ...arc(from, to, 50, t0, t0 + .14, 10).map(p => [p[0], p[1], p[2], 1, 1, p[5]]), [1, ...to, 1]], flagSVG); };
   if (pl.kind === "pen") {
     // both sides set at the line, the flag flies in, then the ball is marked off to the new spot
     const OLp = [0, 28, -28, 56, -56].map(v => at(-8, v)), skill = [at(-55, 0), at(-55, 36), at(-8, 168), at(-14, 118), at(-8, -168), at(-8, 84)];
@@ -239,7 +240,7 @@ function lastPlayArt(g, sm, { home, X, H, next }) {
   const FE = pl.fum && abs(pl.fum.at) != null ? XA(abs(pl.fum.at)) : E, RE = pl.fum ? (abs(pl.fum.recAt) != null ? XA(abs(pl.fum.recAt)) : E) : E;
   const endPt = [FE, sv(pl.kind === "run" ? (pl.gap || 0) * 1.1 : (pl.side || 0) * 150)];
   const recPt = [RE, endPt[1] + 34];
-  const ballEnd = (t, p) => !pl.fum ? [[t, ...p], [1, ...p]] : [[t, ...p], ...arc(p, [(p[0] + recPt[0]) / 2 + 12, (p[1] + recPt[1]) / 2], 26, t + .02, t + .07, 3).slice(1), ...arc([(p[0] + recPt[0]) / 2 + 12, (p[1] + recPt[1]) / 2], recPt, 14, t + .07, t + .11, 3).slice(1), [1, ...recPt]];
+  const ballEnd = (t, p) => !pl.fum ? [[t, ...p], [1, ...p]] : [[t, ...p], ...arc(p, [(p[0] + recPt[0]) / 2 + 12, (p[1] + recPt[1]) / 2], 26, t + .02, t + .07, 8).slice(1), ...arc([(p[0] + recPt[0]) / 2 + 12, (p[1] + recPt[1]) / 2], recPt, 14, t + .07, t + .11, 8).slice(1), [1, ...recPt]];
   const gain = (pl.yl - pl.ylS) * dir;
   let carrier = null, extra = "";
   if (pl.kind === "pass" || pl.kind === "inc" || pl.kind === "int") {
@@ -298,7 +299,7 @@ function paFrame() {
   const groups = document.querySelectorAll(".field .pa"); if (!groups.length) { PA.raf = 0; return; }
   const still = calm(); let busy = false;
   groups.forEach(gp => {
-    const cyc = +gp.dataset.cycle, raw = (Date.now() - +gp.dataset.t0) / cyc, t = still ? 1 : Math.min(1, raw);
+    const cyc = +gp.dataset.cycle, raw = (performance.timeOrigin + performance.now() - +gp.dataset.t0) / cyc, t = still ? 1 : Math.min(1, raw);
     if (raw < 1 && !still) busy = true;
     const wrap = gp.closest(".fieldwrap"); if (wrap) wrap.classList.toggle("pdone", t >= 1);
     // the Duo's camera: pulled back while the play runs, back on the ball once everyone is walking to the next snap
@@ -308,9 +309,11 @@ function paFrame() {
     gp.style.opacity = t < .03 ? t / .03 : 1;
     gp.querySelectorAll("[data-k]").forEach(el => {
       const k = el._k || (el._k = JSON.parse(el.dataset.k)); let i = 0; while (i < k.length - 2 && t > k[i + 1][0]) i++;
-      const a = k[i], b = k[i + 1] || a, f = b[0] > a[0] ? Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))) : 1, e = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+      const a = k[i], b = k[i + 1] || a, f = b[0] > a[0] ? Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))) : 1;
+      // easing only at real starts and stops; points along a flight are passed through at an even speed
+      const e = b[5] === 1 ? f : f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
       const v = j => (a[j] ?? 1) + ((b[j] ?? 1) - (a[j] ?? 1)) * e;
-      if (el.tagName !== "rect") el.setAttribute("transform", `translate(${v(1).toFixed(1)} ${v(2).toFixed(1)}) scale(${v(4).toFixed(3)})`);
+      if (el.tagName !== "rect") el.setAttribute("transform", `translate(${v(1).toFixed(2)} ${v(2).toFixed(2)}) scale(${v(4).toFixed(3)})`);
       el.style.opacity = v(3).toFixed(3);
     });
     const fade = t > .8 ? Math.max(0, 1 - (t - .8) / .06) : 1;
