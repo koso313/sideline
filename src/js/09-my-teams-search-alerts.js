@@ -70,7 +70,7 @@ function openSettings() {
       ${tog("badge", "Badge on the app icon while your team plays", PREF.badge !== false, "Shows how many of your teams are playing right now. iPhone shows badges once notifications are allowed.")}</div>
     ${pushCard(tog)}
     <div class="card"><h3>Content</h3>
-      ${sel("startTab", "Open the app on", [["scores", "Scores"], ["standings", "Standings"], ["playoffs", "Playoffs"], ["stats", "Stats"], ["news", "News"], ["myteam", "My team"]], PREF.startTab || "scores")}
+      ${sel("startTab", "Open the app on", [["scores", "Home"], ["standings", "Standings"], ["playoffs", "Playoffs"], ["stats", "Stats"], ["news", "News"]], PREF.startTab || "scores")}
       ${tog("odds", "Show betting lines and odds", PREF.odds !== false)}
       ${sel("spoil", "Spoiler mode", [["off", "Off"], ["mine", "Hide my teams' scores"], ["all", "Hide all scores"]], PREF.spoil || "off")}
       <p class="pmeta" style="margin:-4px 0 8px">Hides this week's scores, stats and plays on the scoreboard, game screens and team schedules until you tap to reveal. Standings and news can still give results away.</p>

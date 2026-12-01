@@ -997,12 +997,12 @@ body{position:fixed;inset:0 0 auto 0;height:var(--app-h,100%);display:flex;flex-
 .cardh .linkbtn{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
 .hgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
 .hwk{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 5px;border-radius:9px;background:var(--raised);border:1.5px solid transparent;font-family:var(--display);min-width:0;color:var(--ink)}
-.hwk em{font-style:normal;font-size:11px;color:var(--faint);font-weight:700;letter-spacing:.04em}
+.hwk em{font-style:normal;font-size:11px;color:color-mix(in srgb,var(--ink) 72%,transparent);font-weight:700;letter-spacing:.04em}
 .hwk img,.hwk .hwi{width:24px;height:24px;object-fit:contain} .hwk .hwi{display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;color:var(--faint)}
 .hwk b{font-size:12.5px;font-weight:800;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:clip}
 .hwk.w{background:color-mix(in srgb,var(--win) 18%,var(--raised))} .hwk.w b{color:var(--win)}
 .hwk.l{background:color-mix(in srgb,var(--loss) 16%,var(--raised))} .hwk.l b{color:var(--loss)}
-.hwk.t b{color:var(--muted)} .hwk.bye{opacity:.7}
+.hwk.t b{color:var(--muted)} .hwk.bye{background:transparent;border:1.5px dashed var(--line)} .hwk.bye .hwi{color:var(--muted)}
 .hwk.nx{border-color:color-mix(in srgb,var(--accent) 55%,transparent);border-style:dashed}
 .hwk[aria-pressed="true"]{border-color:var(--accent);border-style:solid}
 .hwk.live{border-color:var(--live);border-style:solid;animation:hpulse 1.6s ease-in-out infinite} .hwk.live em{color:var(--live)}
@@ -1093,3 +1093,6 @@ a.ytcard:active .ytplay{transform:translate(-50%,-50%) scale(.94)}
 .freplay{position:absolute;right:10px;bottom:10px;z-index:2;font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#fff;background:rgba(10,17,13,.72);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;opacity:0;transition:opacity .4s;pointer-events:none}
 .fieldwrap.pdone .freplay{opacity:1}
 .frecent .fres{font-style:normal;margin-left:8px;color:var(--accent);letter-spacing:.03em}
+/* small text links get a full-size tap area without changing how they look */
+.ribh .linkbtn,.cardh .linkbtn,.linkbtn{position:relative}
+.ribh .linkbtn::after,.cardh .linkbtn::after,.linkbtn::after{content:"";position:absolute;inset:-12px -6px}
