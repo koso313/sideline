@@ -69,6 +69,7 @@ function route() {
   const isDetail = !!(m || special);
   const tab = isDetail ? (S.tab || "scores") : (TABS.includes(h) ? h : "scores");
   const at = S.stack.indexOf("#" + h);
+  S.navDir = at >= 0 ? "back" : "fwd";
   S.restoreKey = isDetail && at >= 0 && $("#sheet").dataset.key !== h && PAGESTATE[h] ? h : null;   // returning to a screen we've been on
   if (!isDetail) S.stack = [];
   else { if (at >= 0) S.stack = S.stack.slice(0, at + 1); else S.stack.push("#" + h); }
@@ -128,6 +129,10 @@ function goRoot(hash) {
   else goReplace(hash);
 }
 function goBack() {
+  if (typeof sheetExit === "function" && sheetExit(goBackNow)) return;   // the sheet slides away first when it's the last one open
+  goBackNow();
+}
+function goBackNow() {
   if (navDepth() > 0) { history.back(); return; }
   // opened straight to this screen (a shared link, or after a reload): go up a level instead
   S.stack.pop();
@@ -178,8 +183,10 @@ function renderTab(tab) {
   const cur = tab;
   document.querySelectorAll(".tabs a").forEach(a => a.dataset.tab === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   const sub = $("#subnav"); if (tab !== "scores") { sub.dataset.kind = ""; }
-  if (v.dataset.lastTab !== tab) { S.centeredKey = null; v.dataset.lastTab = tab; }
+  const switched = v.dataset.lastTab !== tab;
+  if (switched) { S.centeredKey = null; v.dataset.lastTab = tab; }
   ({ scores: renderScores, standings: renderStandings, playoffs: renderPlayoffs, stats: renderStats, news: renderNews })[tab]();
+  if (switched && typeof tabEntrance === "function") tabEntrance(v);
   if (tab !== "scores") { const on = sub.querySelector('[aria-pressed="true"]'); sub.scrollLeft = 0; if (on && on.offsetLeft + on.offsetWidth > sub.clientWidth) centerChip(sub); }
 }
 // flow: one list split into two columns (news, injuries) scrolls as one page; other split screens scroll each side
@@ -802,6 +809,8 @@ function rerender() {
   row.scrollLeft = sx; SCR().scrollTop = y; sh.scrollTop = st;
   const now = pane(); if (now.length === py.length) now.forEach((p, i) => p.scrollTop = py[i]);
   const nx = kx(); if (nx.length === px.length) nx.forEach((e, i) => e.scrollLeft = px[i]);
+  S.quietUntil = performance.now() + 60;   // a refresh of the same screen: no entrance animations
+  if (typeof afterRefresh === "function") afterRefresh();
 }
 // the app's height: the real window height, measured again as the Duo opens, closes or rotates
 // (iOS can report the old size for a moment, so it's re-checked shortly after each change)

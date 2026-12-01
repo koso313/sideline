@@ -134,6 +134,7 @@ function noteScores(before, games) {
   const changed = [];
   for (const g of games) { const b = before[g.id]; if (b && (b[0] !== g.away.score || b[1] !== g.home.score) && !spoilOn(g)) { FLASH.set(g.id, Date.now()); changed.push(g); } }   // spoiler mode: no pop-ups or sounds for hidden games
   if (changed.length) {
+    S.scoreFX = changed.map(g => ({ id: g.id, before: before[g.id] }));   // animated after the screen redraws
     const g = changed[0], mine = changed.find(x => isMine(x.home.id) || isMine(x.away.id)) || g;
     toast(`Score: ${mine.away.abbr} ${mine.away.score}, ${mine.home.abbr} ${mine.home.score}${changed.length > 1 ? ` (+${changed.length - 1} more)` : ""}`);
     beep();

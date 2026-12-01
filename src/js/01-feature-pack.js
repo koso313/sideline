@@ -30,7 +30,8 @@ async function cached(key, ttl, fn) {
 }
 const peek = key => (CACHE.get(ckey(key)) || {}).data;
 const liveOnly = what => `<div class="card"><h3>${esc(what)}</h3><p style="margin:0;color:var(--muted)">This needs live data. Open the app at koso313.github.io/sideline to use it.</p></div>`;
-const spinner = (t = "Loading…") => `<p class="loading">${esc(t)}</p>`;
+// loading: shimmering placeholder lines with the message underneath
+const spinner = (t = "Loading…") => `<div class="skel" role="status"><i></i><i></i><i class="s"></i><span>${esc(t)}</span></div>`;
 const pctOf = (w, l, t) => { const g = w + l + t; return g ? (w + t / 2) / g : 0; };
 const fmtPct = p => p.toFixed(3).replace(/^0/, "");
 const recStr = r => `${r.w}-${r.l}${r.t ? "-" + r.t : ""}`;

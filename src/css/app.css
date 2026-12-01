@@ -1045,3 +1045,47 @@ a.ytcard:active .ytplay{transform:translate(-50%,-50%) scale(.94)}
 .field .fchev{animation:fchev 1.4s ease-in-out infinite} .field .fchev.two{animation-delay:.2s}
 @keyframes fchev{0%,100%{opacity:.25}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.field .fchev{animation:none}}
+
+/* ===== motion ===== */
+/* score moments */
+.rbn.flash,.gdt.flash,.game.flash{animation:sflash 1.5s ease-out 2}
+@keyframes sflash{0%{box-shadow:0 0 0 0 var(--fc,var(--live))}30%{box-shadow:0 0 0 4px var(--fc,var(--live))}100%{box-shadow:0 0 0 0 transparent}}
+.num.roll,.score span.roll{display:inline-block;animation:sroll .7s cubic-bezier(.2,.9,.25,1.2)}
+@keyframes sroll{0%{transform:translateY(70%);opacity:0;color:var(--accent)}60%{opacity:1;color:var(--accent)}100%{transform:none}}
+#scorebanner{position:fixed;left:0;right:0;top:calc(var(--top-h,96px) + 18px);z-index:90;display:flex;justify-content:center;pointer-events:none;padding:0 16px}
+#scorebanner .sbin{display:flex;max-width:100%;align-items:center;gap:12px;padding:12px 20px 12px 14px;border-radius:18px;color:#fff;background:linear-gradient(120deg,var(--tc),color-mix(in srgb,var(--tc) 55%,#000));box-shadow:0 12px 36px rgba(0,0,0,.45);animation:sbin .55s cubic-bezier(.2,1.4,.3,1)}
+#scorebanner img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+#scorebanner small{display:block;font-size:12px;opacity:.85} #scorebanner b{display:block;font-family:var(--display);font-weight:800;font-size:30px;line-height:1;text-transform:uppercase;letter-spacing:.04em}
+#scorebanner i{position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:2px;background:var(--tc);box-shadow:0 0 0 1.5px #fff;animation:sbits 1.1s ease-out forwards}
+#scorebanner i:nth-child(odd){background:#fff;box-shadow:none}
+@keyframes sbits{0%{transform:rotate(var(--a)) translateX(0) scale(1);opacity:1}100%{transform:rotate(var(--a)) translateX(calc(var(--d) + 80px)) scale(.4);opacity:0}}
+@keyframes sbin{0%{transform:scale(.4);opacity:0}100%{transform:none;opacity:1}}
+#scorebanner.out{transition:opacity .5s,transform .5s;opacity:0;transform:translateY(-14px)}
+/* screens */
+#view.tab-in{animation:tabin .26s ease-out}
+@keyframes tabin{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+.sheet.sh-in{animation:shin .3s cubic-bezier(.2,.8,.25,1)} @keyframes shin{0%{transform:translateX(100%)}100%{transform:none}}
+.sheet.sh-out{transition:transform .2s ease-in;transform:translateX(100%)}
+.sheet.sh-fade{animation:shfade .24s ease-out} @keyframes shfade{0%{opacity:0}100%{opacity:1}}
+.sheet.sh-fwd>.wrap{animation:shfwd .26s ease-out} .sheet.sh-back>.wrap{animation:shback .26s ease-out}
+@keyframes shfwd{0%{opacity:0;transform:translateX(28px)}100%{opacity:1;transform:none}}
+@keyframes shback{0%{opacity:0;transform:translateX(-28px)}100%{opacity:1;transform:none}}
+/* loading shimmer */
+.skel{display:grid;gap:10px;padding:18px 0 26px} .skel i{display:block;height:58px;border-radius:14px;background:linear-gradient(90deg,var(--chip) 0%,color-mix(in srgb,var(--chip) 55%,var(--surface)) 40%,var(--chip) 80%);background-size:300% 100%;animation:shim 1.3s linear infinite}
+.skel i.s{height:58px;width:70%}
+.skel span{text-align:center;color:var(--muted);font-size:13.5px;margin-top:4px}
+.card .skel{padding:6px 0} .card .skel i{height:16px;border-radius:6px} .card .skel i.s{height:16px}
+.loading::before{content:"";display:block;height:14px;width:min(220px,60%);margin:0 auto 12px;border-radius:7px;background:linear-gradient(90deg,var(--chip) 0%,color-mix(in srgb,var(--chip) 55%,var(--surface)) 40%,var(--chip) 80%);background-size:300% 100%;animation:shim 1.3s linear infinite}
+@keyframes shim{0%{background-position:100% 0}100%{background-position:-50% 0}}
+/* tab bar */
+.tabs .in{position:relative}
+.tabind{position:absolute;left:0;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--accent);opacity:0;transition:transform .38s cubic-bezier(.3,1.3,.4,1),width .3s,opacity .2s;pointer-events:none}
+.tabs a.tap svg{animation:tabtap .42s cubic-bezier(.3,1.6,.4,1)} @keyframes tabtap{0%{transform:scale(1)}35%{transform:scale(.82)}70%{transform:scale(1.14)}100%{transform:scale(1)}}
+/* pull to refresh: a football */
+#ptr svg{display:block;transition:transform .15s;color:#fff} #ptr.ready svg{transform:rotate(180deg) scale(1.1)}
+#ptr.spin svg{animation:ptrspin .7s linear infinite} @keyframes ptrspin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+#ptr.spin::after{display:none} #ptr i{display:none}
+@media (prefers-reduced-motion:reduce){
+  .rbn.flash,.gdt.flash,.game.flash,.num.roll,.score span.roll,#scorebanner .sbin,#scorebanner i,#view.tab-in,.sheet.sh-in,.sheet.sh-fade,.sheet.sh-fwd>.wrap,.sheet.sh-back>.wrap,.skel i,.loading::before,.tabs a.tap svg,#ptr.spin svg{animation:none}
+  .tabind{transition:none}
+}

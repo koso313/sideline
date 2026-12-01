@@ -160,7 +160,7 @@ async function pullRefresh() {
   await liveTick();
 }
 (() => {
-  const ind = document.createElement("div"); ind.id = "ptr"; ind.setAttribute("aria-hidden", "true"); ind.innerHTML = "<i>↓</i>"; document.body.appendChild(ind);
+  const ind = document.createElement("div"); ind.id = "ptr"; ind.setAttribute("aria-hidden", "true"); ind.innerHTML = `<svg viewBox="0 0 40 26" width="26" height="17" aria-hidden="true"><ellipse cx="20" cy="13" rx="18" ry="11" fill="#8B4A1F" stroke="currentColor" stroke-width="2"/><path d="M12 13h16M16 9.5v7M20 9.5v7M24 9.5v7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`; document.body.appendChild(ind);
   let y0 = null, x0 = 0, pull = 0, sc = null, pn = null, busy = false;
   const top = el => el.scrollTop;
   document.addEventListener("touchstart", e => {
