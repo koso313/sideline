@@ -805,9 +805,21 @@ function rerender() {
 }
 // the app's height: the real window height, measured again as the Duo opens, closes or rotates
 // (iOS can report the old size for a moment, so it's re-checked shortly after each change)
-(() => { const set = () => { const h = Math.round(window.innerHeight || document.documentElement.clientHeight); if (h > 200) document.documentElement.style.setProperty("--app-h", h + "px"); };
+// A Home Screen app fills the whole screen, but after coming back from the background iOS can report a
+// window that's too short; then the screen's own size is used, so the tab bar still reaches the bottom.
+// --app-gap is how far the app runs past the reported window, for things pinned to its bottom edge.
+(() => { const solo = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  const set = () => {
+    const ih = Math.round(window.innerHeight || document.documentElement.clientHeight); if (ih < 200) return;
+    let h = ih;
+    if (solo && window.screen && screen.width && screen.height) {
+      const w = window.innerWidth, full = Math.abs(w - screen.width) <= 2 ? screen.height : Math.abs(w - screen.height) <= 2 ? screen.width : 0;
+      if (full > ih && full - ih <= 160) h = Math.round(full);
+    }
+    const r = document.documentElement.style; r.setProperty("--app-h", h + "px"); r.setProperty("--app-gap", (h - ih) + "px");
+  };
   const later = () => { set(); requestAnimationFrame(set); setTimeout(set, 150); setTimeout(set, 500); setTimeout(set, 1200); };
-  ["resize", "orientationchange", "pageshow"].forEach(ev => addEventListener(ev, later));
+  ["resize", "orientationchange", "pageshow", "focus"].forEach(ev => addEventListener(ev, later));
   if (window.visualViewport) visualViewport.addEventListener("resize", later);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) later(); });
   later(); })();
