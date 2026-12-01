@@ -209,7 +209,6 @@ setInterval(checkVersion, 15 * 60e3);
 if (PUBLIC && "serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 applyTheme();
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
-if (!location.hash && PREF.startTab && PREF.startTab !== "scores") {
-  if (PREF.startTab === "myteam") { if (PREF.my[0]) history.replaceState(null, "", "#hub"); }
-  else history.replaceState(null, "", "#" + PREF.startTab);
-}
+// the launch screen is the bottom of the back history: nothing to swipe back to from a tab
+if (!location.hash) history.replaceState({ sl: 0 }, "", "#" + (PREF.startTab && PREF.startTab !== "myteam" ? PREF.startTab : "scores"));
+else if (!history.state) history.replaceState({ sl: 0 }, "", location.hash);

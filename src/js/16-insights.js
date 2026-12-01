@@ -187,4 +187,4 @@ function reGame(g) {
   if (g.cmp) { if (sh.dataset.key === `tcmp-${g.away.id}-${g.home.id}`) { openTeamCompare(g.away.id, g.home.id); sh.scrollTop = t; } }
   else if (sh.dataset.game === g.id && S.gtab === "overview") { openGame(g.id); sh.scrollTop = t; }
 }
-document.addEventListener("change", e => { const s = e.target; if (s.matches && s.matches("select[data-tcmp]") && s.value) location.hash = `#tcmp-${s.dataset.tcmp}-${s.value}`; });
+document.addEventListener("change", e => { const s = e.target; if (s.matches && s.matches("select[data-tcmp]") && s.value) go(`#tcmp-${s.dataset.tcmp}-${s.value}`); });

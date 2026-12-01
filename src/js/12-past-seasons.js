@@ -5,7 +5,7 @@ let LIVE_D = null;
 async function viewSeason(year) {
   year = +year;
   if (!LIVE_D) LIVE_D = D;
-  if (!year || year === LIVE_D.season) { D = LIVE_D; S.week = D.week; S.stack = []; LV.at = { standings: 0, leaders: 0, news: 0 }; stamp(); location.hash = "#" + (S.tab || "scores"); rerender(); liveSchedule(); toast("Back to the " + D.season + " season"); return; }
+  if (!year || year === LIVE_D.season) { D = LIVE_D; S.week = D.week; S.stack = []; LV.at = { standings: 0, leaders: 0, news: 0 }; stamp(); goRoot("#" + (S.tab || "scores")); rerender(); liveSchedule(); toast("Back to the " + D.season + " season"); return; }
   toast(`Loading the ${year} season…`);
   const sb = await getJSON(`${API}/scoreboard?dates=${year}&seasontype=2&week=1`);
   const cal = (((sb.leagues || [])[0] || {}).calendar || []).filter(t => t && t.entries && t.entries.length && [2, 3].includes(+t.value));
@@ -17,7 +17,7 @@ async function viewSeason(year) {
   D = { live: true, past: true, updated: new Date().toISOString(), season: year, seasonType: 2, week: lastReg.week, weeks, summaries: {}, standings: null, leaders: null, news: LIVE_D.news, teams: LIVE_D.teams, heads: [] };
   LV.at = { standings: 0, leaders: 0, news: 0 };
   S.week = D.week; S.stack = []; S.pwk = null; S.fwk = null; if (S.poSeg === "predict") S.poSeg = "picture";
-  stamp(); location.hash = "#" + (S.tab || "scores"); rerender();
+  stamp(); goRoot("#" + (S.tab || "scores")); rerender();
 }
 const seasonChoices = () => { const now = (LIVE_D || D).season, out = []; for (let y = now; y >= 2004; y--) out.push(y); return out; };
 

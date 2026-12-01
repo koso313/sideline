@@ -56,6 +56,8 @@ function savePage() {
   PAGESTATE[sh.dataset.key] = { teamTab: S.teamTab, plTab: S.plTab, gtab: S.gtab, boxTeam: S.boxTeam, top: sh.scrollTop };
 }
 function route() {
+  if (S.pendingRoot) return;   // still unwinding to a tab; popstate routes when it lands
+  S.routedHash = location.hash;
   savePage();
   let h = (location.hash || "#" + (S.tab || "scores")).slice(1);
   if (h === "leaders") h = "stats";
@@ -103,20 +105,46 @@ function openDetail(kind, id) {
   if (S.pendingTop != null) { const sh = $("#sheet"), t = S.pendingTop; S.pendingTop = null; sh.scrollTop = t; requestAnimationFrame(() => { sh.scrollTop = t; }); }
 }
 function resolveGame(id) {
-  if (!D.live) { location.hash = "#" + S.tab; return; }
+  if (!D.live) { goRoot("#" + S.tab); return; }
   const wk = S.eventWeek[id], w = wk && D.weeks.find(x => x.week === wk);
   (w ? ensureWeek(w) : getJSON(`${API}/summary?event=${id}`).then(d => { const h = d.header || {}; const w2 = D.weeks.find(x => x.type === +((h.season || {}).type) && x.num === +h.week); return w2 && ensureWeek(w2); }))
-    .then(() => { if (findGame(id)[0]) route(); else { S.stack.pop(); location.hash = "#" + S.tab; } })
-    .catch(() => { S.stack.pop(); location.hash = "#" + S.tab; });
+    .then(() => { if (findGame(id)[0]) route(); else goBack(); })
+    .catch(() => goBack());
+}
+/* ---------- navigation: only screens you open go into the back history ----------
+   Opening a game, team, player, search, settings or Pick'em adds one step, so the Back button and
+   the iPhone's swipe from the edge both return one screen. Switching tabs adds nothing and closes
+   whatever was open on top, so swiping back never wanders through tabs you visited. Every entry
+   remembers its depth (history.state.sl), which is how many steps sit above the tab underneath. */
+const navDepth = () => (history.state && +history.state.sl) || 0;
+function go(hash) {
+  if (location.hash === hash) { route(); return; }
+  history.pushState({ sl: navDepth() + 1 }, "", hash); route();
+}
+function goReplace(hash) { history.replaceState({ sl: navDepth() }, "", hash); route(); }
+function goRoot(hash) {
+  const d = navDepth();
+  if (d > 0) { S.pendingRoot = hash; history.go(-d); }   // unwind what's open, then land on the tab
+  else goReplace(hash);
 }
 function goBack() {
-  // step back through the real history when we got here by navigating, so the Back button
-  // and the phone's back gesture always agree; otherwise (opened straight to this screen) go up
-  if (S.hadNav && history.length > 1) { history.back(); return; }
+  if (navDepth() > 0) { history.back(); return; }
+  // opened straight to this screen (a shared link, or after a reload): go up a level instead
   S.stack.pop();
-  const target = S.stack[S.stack.length - 1] || "#" + S.tab;
-  if (location.hash === target) route(); else location.replace(target);
+  goReplace(S.stack[S.stack.length - 1] || "#" + S.tab);
 }
+window.addEventListener("popstate", () => {
+  if (S.pendingRoot) { const h = S.pendingRoot; S.pendingRoot = null; history.replaceState({ sl: 0 }, "", h); }
+  route();
+});
+// the bottom tabs switch without adding history; tapping the tab you're on goes back to its top
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest(".tabs a[data-tab]"); if (!a) return;
+  e.preventDefault();
+  const h = "#" + a.dataset.tab, open = navDepth() > 0 || /^#(game|team|player|compare|tcmp)-|^#(settings|search|pickem)$/.test(location.hash);
+  if (!open && S.tab === a.dataset.tab) { if (a.dataset.tab === "scores" && (S.allScores || S.gameday)) { S.allScores = false; S.gameday = false; rerender(); } SCR().scrollTo({ top: 0, behavior: "smooth" }); return; }
+  goRoot(h);
+});
 function sheetMode(sh) {
   if (!wide()) { if (!S.overlay) lastScroll = SCR().scrollTop; S.overlay = true; document.body.style.overflow = "hidden"; SCR().style.overflow = "hidden"; }
   else { S.overlay = false; document.body.style.overflow = ""; SCR().style.overflow = ""; }
@@ -498,7 +526,9 @@ function renderNews() {
 document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.week) { S.week = +t.dataset.week; $("#view").dataset.tab = "scores"; renderScores(); SCR().scrollTop = 0; if (wide()) { S.sel = defaultSel(S.week); if (S.sel) openGame(S.sel); markSel(); } }
-  else if (t.dataset.game) { const hsh = "#game-" + t.dataset.game; if (location.hash === hsh) route(); else location.hash = hsh; }
+  else if (t.dataset.game) { const hsh = "#game-" + t.dataset.game;
+    // on the open Duo, picking a game from Home or the scoreboard just changes what the right screen shows
+    if (wide() && S.tab === "scores" && (navDepth() === 0 || /^#game-/.test(location.hash)) && !/^#(team|player|settings|search|pickem|compare|tcmp)/.test(location.hash)) { if (/^#game-/.test(location.hash)) S.stack.pop(); goReplace(hsh); } else go(hsh); }
   else if (t.hasAttribute("data-close")) goBack();
   else if (t.dataset.conf) { S.conf = t.dataset.conf; save(); renderStandings(); }
   else if (t.dataset.lcat) { S.lcat = +t.dataset.lcat; save(); renderLeaders(); }
@@ -512,25 +542,25 @@ document.addEventListener("change", e => { const t = e.target; if (t.matches && 
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]"); if (!t || !D) return;
   const a = t.dataset.act, id = t.dataset.id;
-  if (a === "team") location.hash = "#team-" + id;
-  else if (a === "tcmpgo") { const nx = teamNow(id).next, R0 = ovrPeek(), near = R0 && R0.by[id] ? R0.order[Math.max(0, R0.by[id].rank - (R0.by[id].rank === 1 ? 0 : 2))] : null; const B = nx ? oppOf(nx, id).id : (near && near !== id ? near : Object.keys(D.teams).find(t => t !== id)); location.hash = `#tcmp-${id}-${B}`; }
+  if (a === "team") go("#team-" + id);
+  else if (a === "tcmpgo") { const nx = teamNow(id).next, R0 = ovrPeek(), near = R0 && R0.by[id] ? R0.order[Math.max(0, R0.by[id].rank - (R0.by[id].rank === 1 ? 0 : 2))] : null; const B = nx ? oppOf(nx, id).id : (near && near !== id ? near : Object.keys(D.teams).find(t => t !== id)); go(`#tcmp-${id}-${B}`); }
   else if (a === "favedit") { S.favEdit = !S.favEdit; openSettings(); }
-  else if (a === "hub") { if (id) S.hubTeam = id; S.allScores = false; S.gameday = false; if (location.hash === "#scores" || !location.hash) { rerender(); SCR().scrollTop = 0; if (wide()) { S.sel = defaultSel(S.week); if (S.sel) openGame(S.sel); markSel(); } } else location.hash = "#scores"; }
+  else if (a === "hub") { if (id) S.hubTeam = id; S.allScores = false; S.gameday = false; if (location.hash === "#scores" || !location.hash) { rerender(); SCR().scrollTop = 0; if (wide()) { S.sel = defaultSel(S.week); if (S.sel) openGame(S.sel); markSel(); } } else goRoot("#scores"); }
   else if (a === "allscores" || a === "homeview") { S.allScores = a === "allscores"; S.gameday = false; $("#subnav").dataset.kind = ""; rerender(); SCR().scrollTop = 0; requestAnimationFrame(() => centerChip($("#subnav"))); }
   else if (a === "homewk") { S.week = +id; rerender(); const g = teamGameIn(D.weeks.find(w => w.week === S.week), homeTeam()); if (wide() && g) { S.sel = g.id; openGame(g.id); markSel(); } }
-  else if (a === "goteamtab") { S.teamTabNext = { id, tab: t.dataset.tab, at: Date.now(), inj: t.dataset.tab === "roster" }; location.hash = "#team-" + id; }
-  else if (a === "newsfor") { S.newsTeam = id; location.hash = "#news"; }
-  else if (a === "gopo") { S.poSeg = id; S.poSegChosen = true; location.hash = "#playoffs"; }
+  else if (a === "goteamtab") { S.teamTabNext = { id, tab: t.dataset.tab, at: Date.now(), inj: t.dataset.tab === "roster" }; go("#team-" + id); }
+  else if (a === "newsfor") { S.newsTeam = id; goRoot("#news"); }
+  else if (a === "gopo") { S.poSeg = id; S.poSegChosen = true; goRoot("#playoffs"); }
   else if (a === "recclear") { lsPut(RECKEY, []); const el = $("#sres"); if (el) el.innerHTML = searchHome(); }
   else if (a === "ovrhow") { const d = $("#ovrhow"); if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); } }
-  else if (a === "rteam") { S.teamTabNext = { id, tab: "ratings", at: Date.now() }; location.hash = "#team-" + id; }
-  else if (a === "player") location.hash = "#player-" + id;
-  else if (a === "pickcmp") { const other = S.cmpFor; S.cmpFor = null; const pair = S.cmpSlot === "a" ? [id, other] : [other, id]; location.replace("#compare-" + pair.join("-")); }
-  else if (a === "game") { const hh = "#game-" + id; if (location.hash === hh) route(); else location.hash = hh; }
-  else if (a === "search" || a === "settings" || a === "myteams") location.hash = "#" + (a === "myteams" ? "settings" : a);
+  else if (a === "rteam") { S.teamTabNext = { id, tab: "ratings", at: Date.now() }; go("#team-" + id); }
+  else if (a === "player") go("#player-" + id);
+  else if (a === "pickcmp") { const other = S.cmpFor; S.cmpFor = null; const pair = S.cmpSlot === "a" ? [id, other] : [other, id]; goReplace("#compare-" + pair.join("-")); }
+  else if (a === "game") go("#game-" + id);
+  else if (a === "search" || a === "settings" || a === "myteams") go("#" + (a === "myteams" ? "settings" : a));
   else if (a === "theme") { PREF.theme = id; savePref(); applyTheme(); rerender(); }
   else if (a === "resetpicks") { PICKS = {}; savePicks(); toast("Predictor picks cleared"); }
-  else if (a === "resetall") { if (t.dataset.armed) { try { Object.keys(localStorage).filter(k => k.startsWith("sideline")).forEach(k => localStorage.removeItem(k)); } catch (e) {} location.hash = "#scores"; location.reload(); } else { t.dataset.armed = "1"; t.textContent = "Tap again to reset everything"; } }
+  else if (a === "resetall") { if (t.dataset.armed) { try { Object.keys(localStorage).filter(k => k.startsWith("sideline")).forEach(k => localStorage.removeItem(k)); } catch (e) {} goRoot("#scores"); location.reload(); } else { t.dataset.armed = "1"; t.textContent = "Tap again to reset everything"; } }
   else if (a === "mine") { toggleMine(id); rerender(); }
   else if (a === "poseg") { S.poSeg = id; rerender(); }
   else if (a === "stseg") { S.stSeg = id; rerender(); }
@@ -546,7 +576,7 @@ document.addEventListener("click", e => {
   else if (a === "pwk") { S.pwk = +id; rerender(); }
   else if (a === "stview") { S.stView = id; rerender(); }
   else if (a === "season") viewSeason(id).catch(() => toast("Couldn't load that season"));
-  else if (a === "compare") { S.cmpFor = id; S.cmpSlot = t.dataset.slot || "b"; location.hash = "#search"; }
+  else if (a === "compare") { S.cmpFor = id; S.cmpSlot = t.dataset.slot || "b"; go("#search"); }
   else if (a === "drround") { S.drRound = +id; if (S.poSeg !== "draft") S.poSeg = "draft"; rerender(); }
   else if (a === "pkset1") { const [g] = findGame(id); if (!g || g.state !== "pre") return; const PE = lsJSON(PEKEY(), {}); if (PE[id] === t.dataset.team) delete PE[id]; else PE[id] = t.dataset.team; lsPut(PEKEY(), PE); renderGameBody(g, D.summaries[id]); }
   else if (a === "reveal") { reveal(id); $("#view").dataset.tab = ""; const [g] = findGame(id); if (g && !$("#sheet").hidden && $("#sheet").dataset.game === id) { openGame(id); if (wide()) rerender(); } else rerender(); }
@@ -561,7 +591,7 @@ document.addEventListener("click", e => {
   else if (a === "pcard") { S.pcard = { id }; S.pcardSeason = null; rerender(); }
   else if (a === "pcardlead") { S.pcard = null; S.pcardSeason = null; rerender(); }
   else if (a === "pcardtoggle") { S.pcardOpen = !S.pcardOpen; rerender(); }
-  else if (a === "pickem") { S.pkWeek = +id || null; location.hash = "#pickem"; }
+  else if (a === "pickem") { S.pkWeek = +id || null; go("#pickem"); }
   else if (a === "pkwk") { S.pkWeek = +id; openPickem(); $("#sheet").scrollTop = 0; }
   else if (a === "pkset") { const [g] = findGame(id); if (!g || g.state !== "pre") { toast("That game has started; picks are locked"); openPickem(); return; } const PE = lsJSON(PEKEY(), {}); if (PE[id] === t.dataset.team) delete PE[id]; else PE[id] = t.dataset.team; lsPut(PEKEY(), PE); if ($("#sheet").dataset.key === "pickem" && !$("#sheet").hidden) { const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; } else rerender(); }
   else if (a === "pkcopy" || a === "pkfav" || a === "pkclear") { const w = D.weeks.find(x => x.type === 2 && x.num === +id); const PE = lsJSON(PEKEY(), {}), R = ovrPeek(); for (const g of (w && w.games) || []) { if (g.state !== "pre") continue; if (a === "pkclear") delete PE[g.id]; else { const pick = a === "pkcopy" ? (slPick(g, R) || {}).id : favFromOdds(g); if (pick) PE[g.id] = pick; } } lsPut(PEKEY(), PE); const sc = $("#sheet").scrollTop; openPickem(); $("#sheet").scrollTop = sc; }
@@ -602,7 +632,7 @@ new ResizeObserver(topH).observe($(".top"));
 addEventListener("resize", topH);
 mqWide.addEventListener("change", () => { if (!D) return; S.keepTabs = true; try { if (wide()) closeSheet(); route(); } finally { S.keepTabs = false; } });   // fold/unfold keeps the open screen on its tab
 try { if (window.viewport && "onsegmentschange" in window.viewport) window.viewport.addEventListener("segmentschange", () => D && route()); } catch (e) {}
-window.addEventListener("hashchange", () => { S.hadNav = true; route(); });
+window.addEventListener("hashchange", () => { if (location.hash !== S.routedHash && !S.pendingRoot) route(); });   // popstate already routed history steps
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => D && route());
 
 /* ---------- live mode: straight from ESPN when the page is allowed to reach it (on the phone, in Scriptable) ---------- */
