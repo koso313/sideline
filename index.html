@@ -1039,6 +1039,9 @@ body{position:fixed;inset:0 0 auto 0;height:var(--app-h,100%);display:flex;flex-
 .hpk img{width:30px;height:30px;object-fit:contain} .hpk b{font-family:var(--display);font-size:18px} .hpk small{color:var(--muted);font-size:12px;margin-left:auto}
 .hpk.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--raised))}
 .hnm{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:13.5px;margin-top:9px} .hnm b{color:var(--ink)}
+.vcard .vout{display:none;position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}
+.vcard .vout img{width:100%;height:100%;object-fit:cover;opacity:.7} .vcard .vout span{position:absolute;inset:auto 0 0;padding:10px 12px;font-family:var(--display);font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.vcard.verr video{display:none} .vcard.verr .vout{display:block}
 </style>
 
 <header class="top">
@@ -3288,9 +3291,18 @@ function swingsHTML(g, sm) {
 const CLIPS = "https://content.core.api.espn.com/v1/video/clips/";
 const loadClips = id => cached("clips-" + id, 20 * 60e3, async () => {
   const d = await getJSON(`${API}/news?event=${encodeURIComponent(id)}&limit=20`);
-  const ids = [...new Set((d.articles || []).filter(a => a.type === "Media").map(a => { const h = (((a.links || {}).api || {}).self || {}).href, m = String(h || "").match(/clips\/(\d+)/); return m ? m[1] : null; }).filter(Boolean))].slice(0, 8);
-  const got = await Promise.all(ids.map(c => getJSON(CLIPS + c).then(x => { const v = (x.videos || [x])[0] || {}, L = v.links || {}, src = L.source || {}; return { t: v.headline, dur: v.duration, img: v.thumbnail, mp4: (src.HD && src.HD.href) || src.href, web: (L.web || {}).href }; }).catch(() => null)));
-  return got.filter(v => v && v.mp4);
+  const seen = new Set(), list = [];
+  for (const a of d.articles || []) {
+    if (a.type !== "Media") continue;
+    const cid = (String(((((a.links || {}).api || {}).self || {}).href) || "").match(/clips\/(\d+)/) || [])[1];
+    if (!cid || seen.has(cid)) continue; seen.add(cid);
+    // the news item's thumbnail sits next to the video file: …/media/common/…/ID.jpg ↔ …/media/16x9/…/ID.mp4
+    const img = ((a.images || [])[0] || {}).url || "", guess = /\/media\/common\/.+\.jpg$/.test(img) ? img.replace("/media/common/", "/media/16x9/").replace(/\.jpg$/, ".mp4") : "";
+    list.push({ cid, t: a.headline, img, mp4: guess, web: ((a.links || {}).web || {}).href, dur: 0 });
+  }
+  // the clip's own record has the exact file and its length; if it can't be read, the matching address above is used
+  await Promise.all(list.slice(0, 8).map(v => getJSON(CLIPS + v.cid).then(x => { const c = (x.videos || [x])[0] || {}, L = c.links || {}, src = L.source || {}; v.mp4 = (src.HD && src.HD.href) || src.href || v.mp4; v.dur = c.duration || 0; v.img = c.thumbnail || v.img; }).catch(() => {})));
+  return list.slice(0, 8).filter(v => v.mp4 || v.web);
 });
 // the clips for a game: the summary's own if it has any, otherwise the news feed's (fetched once, then the screen redraws)
 function gameClips(g, sm) {
@@ -3305,8 +3317,13 @@ function gameClips(g, sm) {
 gameClips.asked = {};
 function highlightsHTML(v) {
   v = v || []; if (!v.length) return `<p class="empty">No highlights yet.</p>`;
-  const mmss = s => s ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : "";
-  return `<div class="vgrid">${v.map(x => { const src = safeUrl(x.mp4), img = safeUrl(x.img), web = safeUrl(x.web); return src ? `<div class="card vcard"><video controls playsinline preload="none" ${img ? `poster="${esc(img)}"` : ""} src="${esc(src)}"></video><div class="vt"><b>${esc(x.t)}</b><span>${esc(mmss(x.dur))}${web ? ` · <a href="${esc(web)}" target="_blank" rel="noopener">ESPN</a>` : ""}</span></div></div>` : ""; }).join("")}</div><p class="note">Video from ESPN.</p>`;
+  const mmss = s => s ? Math.floor(s / 60) + ":" + String(Math.round(s % 60)).padStart(2, "0") : "";
+  const card = x => { const src = safeUrl(x.mp4), img = safeUrl(x.img), web = safeUrl(x.web), link = web ? ` · <a href="${esc(web)}" target="_blank" rel="noopener">ESPN</a>` : "";
+    // if the file won't play here, the card turns into a link to the clip on ESPN
+    const media = src ? `<video controls playsinline preload="none" ${img ? `poster="${esc(img)}"` : ""} src="${esc(src)}" onerror="this.closest('.vcard').classList.add('verr')"></video>` : "";
+    const out = web ? `<a class="vout" href="${esc(web)}" target="_blank" rel="noopener">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ""}<span>▶ Watch on ESPN</span></a>` : "";
+    return `<div class="card vcard${src ? "" : " verr"}">${media}${out}<div class="vt"><b>${esc(x.t)}</b><span>${esc(mmss(x.dur))}${x.dur ? link : link.replace(" · ", "")}</span></div></div>`; };
+  return `<div class="vgrid">${v.map(card).join("")}</div><p class="note">Video from ESPN.</p>`;
 }
 /* =====================================================================
    MY TEAMS, SEARCH, ALERTS, DUAL VIEW
@@ -4481,10 +4498,10 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "a8479b4c9eb7";   // set by make_web.py
+const BUILD = "a518b7cb507d";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
-  if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
+  if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 60e3) return; verAt = Date.now();
   try {
     const v = await getJSON("version.json?t=" + Date.now(), 6000);
     if (v && v.build && v.build !== BUILD && !$("#newver")) {
@@ -4496,6 +4513,9 @@ async function checkVersion() {
   } catch (e) {}
 }
 setInterval(checkVersion, 15 * 60e3);
+// also look for a new version right after launch and whenever the app comes back to the front
+addEventListener("load", () => setTimeout(checkVersion, 3000));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(checkVersion, 1500); });
 if (PUBLIC && "serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 applyTheme();
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);

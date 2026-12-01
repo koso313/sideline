@@ -150,9 +150,18 @@ function swingsHTML(g, sm) {
 const CLIPS = "https://content.core.api.espn.com/v1/video/clips/";
 const loadClips = id => cached("clips-" + id, 20 * 60e3, async () => {
   const d = await getJSON(`${API}/news?event=${encodeURIComponent(id)}&limit=20`);
-  const ids = [...new Set((d.articles || []).filter(a => a.type === "Media").map(a => { const h = (((a.links || {}).api || {}).self || {}).href, m = String(h || "").match(/clips\/(\d+)/); return m ? m[1] : null; }).filter(Boolean))].slice(0, 8);
-  const got = await Promise.all(ids.map(c => getJSON(CLIPS + c).then(x => { const v = (x.videos || [x])[0] || {}, L = v.links || {}, src = L.source || {}; return { t: v.headline, dur: v.duration, img: v.thumbnail, mp4: (src.HD && src.HD.href) || src.href, web: (L.web || {}).href }; }).catch(() => null)));
-  return got.filter(v => v && v.mp4);
+  const seen = new Set(), list = [];
+  for (const a of d.articles || []) {
+    if (a.type !== "Media") continue;
+    const cid = (String(((((a.links || {}).api || {}).self || {}).href) || "").match(/clips\/(\d+)/) || [])[1];
+    if (!cid || seen.has(cid)) continue; seen.add(cid);
+    // the news item's thumbnail sits next to the video file: …/media/common/…/ID.jpg ↔ …/media/16x9/…/ID.mp4
+    const img = ((a.images || [])[0] || {}).url || "", guess = /\/media\/common\/.+\.jpg$/.test(img) ? img.replace("/media/common/", "/media/16x9/").replace(/\.jpg$/, ".mp4") : "";
+    list.push({ cid, t: a.headline, img, mp4: guess, web: ((a.links || {}).web || {}).href, dur: 0 });
+  }
+  // the clip's own record has the exact file and its length; if it can't be read, the matching address above is used
+  await Promise.all(list.slice(0, 8).map(v => getJSON(CLIPS + v.cid).then(x => { const c = (x.videos || [x])[0] || {}, L = c.links || {}, src = L.source || {}; v.mp4 = (src.HD && src.HD.href) || src.href || v.mp4; v.dur = c.duration || 0; v.img = c.thumbnail || v.img; }).catch(() => {})));
+  return list.slice(0, 8).filter(v => v.mp4 || v.web);
 });
 // the clips for a game: the summary's own if it has any, otherwise the news feed's (fetched once, then the screen redraws)
 function gameClips(g, sm) {
@@ -167,6 +176,11 @@ function gameClips(g, sm) {
 gameClips.asked = {};
 function highlightsHTML(v) {
   v = v || []; if (!v.length) return `<p class="empty">No highlights yet.</p>`;
-  const mmss = s => s ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : "";
-  return `<div class="vgrid">${v.map(x => { const src = safeUrl(x.mp4), img = safeUrl(x.img), web = safeUrl(x.web); return src ? `<div class="card vcard"><video controls playsinline preload="none" ${img ? `poster="${esc(img)}"` : ""} src="${esc(src)}"></video><div class="vt"><b>${esc(x.t)}</b><span>${esc(mmss(x.dur))}${web ? ` · <a href="${esc(web)}" target="_blank" rel="noopener">ESPN</a>` : ""}</span></div></div>` : ""; }).join("")}</div><p class="note">Video from ESPN.</p>`;
+  const mmss = s => s ? Math.floor(s / 60) + ":" + String(Math.round(s % 60)).padStart(2, "0") : "";
+  const card = x => { const src = safeUrl(x.mp4), img = safeUrl(x.img), web = safeUrl(x.web), link = web ? ` · <a href="${esc(web)}" target="_blank" rel="noopener">ESPN</a>` : "";
+    // if the file won't play here, the card turns into a link to the clip on ESPN
+    const media = src ? `<video controls playsinline preload="none" ${img ? `poster="${esc(img)}"` : ""} src="${esc(src)}" onerror="this.closest('.vcard').classList.add('verr')"></video>` : "";
+    const out = web ? `<a class="vout" href="${esc(web)}" target="_blank" rel="noopener">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ""}<span>▶ Watch on ESPN</span></a>` : "";
+    return `<div class="card vcard${src ? "" : " verr"}">${media}${out}<div class="vt"><b>${esc(x.t)}</b><span>${esc(mmss(x.dur))}${x.dur ? link : link.replace(" · ", "")}</span></div></div>`; };
+  return `<div class="vgrid">${v.map(card).join("")}</div><p class="note">Video from ESPN.</p>`;
 }

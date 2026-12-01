@@ -194,7 +194,7 @@ async function pullRefresh() {
 const BUILD = "__BUILD__";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
-  if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
+  if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 60e3) return; verAt = Date.now();
   try {
     const v = await getJSON("version.json?t=" + Date.now(), 6000);
     if (v && v.build && v.build !== BUILD && !$("#newver")) {
@@ -206,6 +206,9 @@ async function checkVersion() {
   } catch (e) {}
 }
 setInterval(checkVersion, 15 * 60e3);
+// also look for a new version right after launch and whenever the app comes back to the front
+addEventListener("load", () => setTimeout(checkVersion, 3000));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(checkVersion, 1500); });
 if (PUBLIC && "serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 applyTheme();
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);

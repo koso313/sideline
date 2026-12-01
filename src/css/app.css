@@ -1015,3 +1015,6 @@ body{position:fixed;inset:0 0 auto 0;height:var(--app-h,100%);display:flex;flex-
 .hpk img{width:30px;height:30px;object-fit:contain} .hpk b{font-family:var(--display);font-size:18px} .hpk small{color:var(--muted);font-size:12px;margin-left:auto}
 .hpk.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--raised))}
 .hnm{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:13.5px;margin-top:9px} .hnm b{color:var(--ink)}
+.vcard .vout{display:none;position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}
+.vcard .vout img{width:100%;height:100%;object-fit:cover;opacity:.7} .vcard .vout span{position:absolute;inset:auto 0 0;padding:10px 12px;font-family:var(--display);font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.vcard.verr video{display:none} .vcard.verr .vout{display:block}
