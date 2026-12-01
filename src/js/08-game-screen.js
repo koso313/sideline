@@ -1,37 +1,75 @@
 /* =====================================================================
    GAME SCREEN ADDITIONS: drive tracker, plays, injuries, info, matchup, betting
    ===================================================================== */
-function fieldSVG(g, sm) {
-  const home = g.home.id, away = g.away.id;
-  const dr = sm && sm.drive, last = dr && dr.plays && dr.plays[dr.plays.length - 1];
-  let yl = last && last.yl != null ? last.yl : g.yl;
-  if (yl == null) return "";
-  const poss = g.poss || (dr && dr.team);
-  const toward = poss === home ? 1 : -1;          // yard line counts from the home goal line
-  const dist = g.dist || 0;
-  const X = y => 50 + Math.max(0, Math.min(100, y)) * 5;
-  const lines = Array.from({ length: 9 }, (_, i) => (i + 1) * 10).map(y => `<line x1="${X(y)}" x2="${X(y)}" y1="8" y2="112" stroke="#fff" stroke-opacity="${y === 50 ? .7 : .35}" stroke-width="${y === 50 ? 2 : 1}"/><text x="${X(y)}" y="104" text-anchor="middle" fill="#fff" fill-opacity=".75" font-size="13" font-weight="700">${y <= 50 ? y : 100 - y}</text>`).join("");
-  const startYl = dr && dr.plays && dr.plays[0] ? dr.plays[0].ylS : null;
-  const fd = dist && dist < 100 ? X(yl + dist * toward) : null;
-  return `<svg viewBox="0 0 600 120" class="field" role="img" aria-label="${esc(abbr(poss))} has the ball, ${esc(g.down || "")}">
-    <rect x="0" y="0" width="600" height="120" rx="10" fill="#1F7A44"/>
-    <rect x="0" y="0" width="50" height="120" rx="10" fill="${deep(home)}"/><rect x="40" y="0" width="10" height="120" fill="${deep(home)}"/>
-    <rect x="550" y="0" width="50" height="120" rx="10" fill="${deep(away)}"/><rect x="550" y="0" width="10" height="120" fill="${deep(away)}"/>
-    <text x="25" y="66" fill="#fff" font-size="16" font-weight="800" text-anchor="middle" transform="rotate(-90 25 60)">${esc(abbr(home))}</text>
-    <text x="575" y="66" fill="#fff" font-size="16" font-weight="800" text-anchor="middle" transform="rotate(90 575 60)">${esc(abbr(away))}</text>
-    ${lines}
-    ${startYl != null ? `<rect x="${Math.min(X(startYl), X(yl))}" y="44" width="${Math.abs(X(yl) - X(startYl))}" height="32" fill="${tcolor(poss)}" fill-opacity=".45"/>` : ""}
-    ${(dr && dr.plays || []).slice(0, -1).filter(p => p.yl != null).map(p => `<circle cx="${X(p.yl)}" cy="60" r="3.5" fill="#fff" fill-opacity=".8"/>`).join("")}
-    <line x1="${X(yl)}" x2="${X(yl)}" y1="8" y2="112" stroke="#4FA3FF" stroke-width="3"/>
-    ${fd ? `<line x1="${fd}" x2="${fd}" y1="8" y2="112" stroke="#FFD43B" stroke-width="3"/>` : ""}
-    <g transform="translate(${X(yl)} 60) scale(${toward} 1)"><ellipse cx="0" cy="0" rx="13" ry="8" fill="#8B4A1F" stroke="#fff" stroke-width="1.5"/><path d="M-5 0h10" stroke="#fff" stroke-width="1.5"/><path d="M16 0l8 0m-4 -4l4 4l-4 4" stroke="#fff" stroke-width="2" fill="none"/></g>
-  </svg>`;
+/* ---------- the live field: broadcast-style turf, the line of scrimmage, the first-down line, this drive,
+   and a ball that slides to each new spot. On the open Duo it turns into a tilted, end-zone camera
+   view that follows the ball with the offense always driving up the screen. ---------- */
+const FIELDPOS = {};   // where each game's ball was last drawn, so the next draw can slide from there
+// timeouts, kickoffs and period breaks aren't plays from scrimmage: they don't move the ball on the field
+const fromScrimmage = p => p.yl != null && !/timeout|kickoff|end (of )?(period|quarter|half|game)|two-minute/i.test(`${p.ty || ""} ${String(p.t || "").slice(0, 40)}`);
+const FFONT = `font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800"`;
+function fieldSVG(g, sm, opt = {}) {
+  const home = g.home.id, away = g.away.id, dr = sm && sm.drive;
+  const allPlays = ((dr && dr.plays) || []).filter(fromScrimmage), last = allPlays[allPlays.length - 1];
+  // the live game status has the true spot; the play list can end on a timeout or a kickoff
+  let yl = g.yl != null && g.yl !== "" ? +g.yl : last ? +last.yl : NaN;
+  if (!isFinite(yl)) return "";
+  yl = Math.max(0, Math.min(100, yl));
+  const poss = g.poss || (dr && dr.team), toward = poss === home ? 1 : -1;   // yard lines count from the home goal line
+  const W = 1200, H = 400, EZ = 100, X = y => EZ + Math.max(0, Math.min(100, y)) * 10;
+  const dist = +g.dist || 0, fdY = poss && dist > 0 && !/goal/i.test(g.down || "") ? Math.max(0, Math.min(100, yl + dist * toward)) : null;
+  // ESPN can still list the last team's finished drive as "current" after a punt or score: only trail the team with the ball
+  const sameDrive = dr && poss && dr.team === poss, plays = sameDrive ? allPlays : [], startY = sameDrive && plays.length && plays[0].ylS != null ? Math.max(0, Math.min(100, +plays[0].ylS)) : null;
+  const cur = { poss, x: X(yl), fd: fdY != null ? X(fdY) : null, s: startY != null ? X(startY) : null };
+  const prev = FIELDPOS[g.id] && FIELDPOS[g.id].poss === poss ? FIELDPOS[g.id] : null;
+  FIELDPOS[g.id] = cur;
+  const was = k => prev && prev[k] != null ? prev[k] : cur[k];
+  const slide = (k, inner, y = 0) => `<g class="fanim" style="transform:translate(${was(k)}px,${y}px)" data-to="translate(${cur[k]}px,${y}px)">${inner}</g>`;
+  const nm = id => esc(String((D.teams[id] || {}).name || abbr(id)).toUpperCase());
+  // turf: mowing stripes every 5 yards, a soft light in the middle
+  const stripes = Array.from({ length: 20 }, (_, i) => `<rect x="${EZ + i * 50}" y="0" width="50" height="${H}" fill="${i % 2 ? "#2F8A4C" : "#348F51"}"/>`).join("");
+  const ylines = Array.from({ length: 21 }, (_, i) => { const x = EZ + i * 50, goal = i === 0 || i === 20; return `<rect x="${x - (goal ? 3 : 1.5)}" y="0" width="${goal ? 6 : 3}" height="${H}" fill="#fff" fill-opacity="${goal ? .95 : i % 2 ? .45 : .7}"/>`; }).join("");
+  const hashes = Array.from({ length: 99 }, (_, i) => i + 1).filter(y => y % 5).map(y => { const x = X(y); return [10, H * .37, H * .63 - 12, H - 22].map(t => `<rect x="${x - 1}" y="${t}" width="2" height="12" fill="#fff" fill-opacity=".5"/>`).join(""); }).join("");
+  const nums = [10, 20, 30, 40, 50, 60, 70, 80, 90].map(y => { const x = X(y), n = Math.min(y, 100 - y), arrow = y === 50 ? "" : y < 50 ? `<path d="M${x - 44} ${H - 62}l-10 6 10 6z" fill="#fff" fill-opacity=".8"/>` : `<path d="M${x + 44} ${H - 62}l10 6-10 6z" fill="#fff" fill-opacity=".8"/>`;
+    return `<text x="${x}" y="${H - 42}" ${FFONT} font-size="48" fill="#fff" fill-opacity=".85" text-anchor="middle" letter-spacing="10">${n}</text>${arrow}<text x="${x}" y="${H - 42}" ${FFONT} font-size="48" fill="#fff" fill-opacity=".85" text-anchor="middle" letter-spacing="10" transform="rotate(180 ${x} ${H / 2})">${n}</text>`; }).join("");
+  const endzone = (id, x, rot) => `<rect x="${x}" y="0" width="${EZ}" height="${H}" fill="${deep(id)}"/><rect x="${x}" y="0" width="${EZ}" height="${H}" fill="url(#ezp)"/>
+    <text x="${x + EZ / 2}" y="${H / 2 + 15}" ${FFONT} font-size="42" fill="#fff" text-anchor="middle" letter-spacing="7" transform="rotate(${rot} ${x + EZ / 2} ${H / 2})">${nm(id)}</text>`;
+  const rz = g.redzone && poss ? (toward > 0 ? `<rect x="${X(80)}" y="0" width="200" height="${H}" fill="#FF3B47" fill-opacity=".16"/>` : `<rect x="${X(0)}" y="0" width="200" height="${H}" fill="#FF3B47" fill-opacity=".16"/>`) : "";
+  const dots = plays.slice(0, -1).filter(p => isFinite(+p.yl)).map(p => `<circle cx="${X(+p.yl)}" cy="${H / 2}" r="7" fill="#fff" fill-opacity=".9" stroke="rgba(0,0,0,.25)" stroke-width="2"/>`).join("");
+  const trail = cur.s != null ? `<g style="transform:translate(${cur.s}px,0)"><rect class="fanim" x="0" y="${H / 2 - 22}" width="1" height="44" fill="${tcolor(poss)}" fill-opacity=".7" style="transform:scaleX(${(prev && prev.s === cur.s ? was("x") : cur.s) - cur.s})" data-to="scaleX(${cur.x - cur.s})"/></g>` : "";
+  const ball = `<circle class="fpulse" r="30" fill="none" stroke="#fff" stroke-width="3"/><ellipse rx="26" ry="15" fill="url(#fbg)" stroke="#fff" stroke-width="2.5"/><path d="M-10 0h20M-6 -4v8M-2 -4v8M2 -4v8M6 -4v8" stroke="#fff" stroke-width="2"/>
+    ${poss ? `<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path class="fchev" d="M${toward * 42} -14l${toward * 16} 14-${toward * 16} 14" opacity=".95"/><path class="fchev two" d="M${toward * 64} -14l${toward * 16} 14-${toward * 16} 14" opacity=".6"/></g>` : ""}`;
+  const field = `<rect x="-400" y="-400" width="${W + 800}" height="${H + 800}" fill="#1E5E34"/>${stripes}<rect x="${EZ}" y="0" width="1000" height="${H}" fill="url(#fsh)"/>
+    ${endzone(home, 0, -90)}${endzone(away, W - EZ, 90)}${rz}${ylines}${hashes}${nums}
+    <image href="${esc(logoSrc(home))}" x="${W / 2 - 75}" y="${H / 2 - 75}" width="150" height="150" opacity=".28"/>
+    ${trail}${dots}
+    ${fdY != null ? slide("fd", `<rect x="-3" y="0" width="6" height="${H}" fill="#FFD43B" filter="url(#fgl)"/>`) : ""}
+    ${slide("x", `<rect x="-3" y="0" width="6" height="${H}" fill="#3D8BFF" filter="url(#fgl)"/>`)}
+    ${slide("x", ball, H / 2)}`;
+  const defs = `<defs><linearGradient id="fsh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+    <radialGradient id="fbg" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#B5652E"/><stop offset="1" stop-color="#6E3412"/></radialGradient>
+    <pattern id="ezp" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="24" fill="#fff" fill-opacity=".07"/></pattern>
+    <filter id="fgl" x="-3" y="-.1" width="7" height="1.2"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  const label = `${esc(abbr(poss))} has the ball${g.down ? ", " + esc(g.down) : ""}`;
+  if (!opt.cam) return `<svg viewBox="0 0 ${W} ${H}" class="field" role="img" aria-label="${label}">${defs}<g>${field}</g></svg>`;
+  // end-zone camera: the field turned so the offense drives up, panned to keep the ball low in the frame
+  const V = 520, put = V * .66, rot = toward > 0 ? "rotate(-90)" : "rotate(90)";
+  const cam = x => toward > 0 ? `translate(0px,${put + x}px)` : `translate(${H}px,${put - x}px)`;
+  return `<svg viewBox="0 0 ${H} ${V}" class="field cam" role="img" aria-label="${label}">${defs}<g class="fanim" style="transform:${cam(was("x"))}" data-to="${cam(cur.x)}"><g transform="${rot}">${field}</g></g></svg>`;
 }
+// slide anything drawn with a starting position to where it belongs now (CSS transitions do the motion)
+new MutationObserver(() => { const els = document.querySelectorAll(".fanim[data-to]"); if (!els.length) return; requestAnimationFrame(() => requestAnimationFrame(() => els.forEach(el => { el.style.transform = el.dataset.to; el.removeAttribute("data-to"); }))); })
+  .observe(document.documentElement, { childList: true, subtree: true });
 function driveCard(g, sm) {
   if (g.state !== "in") return "";
-  const f = fieldSVG(g, sm); if (!f) return "";
-  const dr = sm && sm.drive;
-  return `<div class="card"><h3>On the field</h3>${f}<div class="dmeta"><b>${esc(abbr(g.poss || (dr && dr.team)))} ball</b>${g.down ? ` · ${esc(g.down)}` : ""}${g.redzone ? ' · <span class="rz">Red zone</span>' : ""}${dr && dr.desc ? `<br>This drive: ${esc(dr.desc)}` : ""}</div>${g.lastPlay ? `<p class="lastplay">${esc(g.lastPlay)}</p>` : ""}</div>`;
+  const big = wide(), f = fieldSVG(g, sm, { cam: big }); if (!f) return "";
+  const dr = sm && sm.drive, poss = g.poss || (dr && dr.team), sameDrive = dr && dr.team === poss;
+  const plays = sameDrive ? ((dr.plays || []).filter(fromScrimmage)) : [];
+  const yds = (dr && dr.desc || "").match(/(\d+) plays?, (-?\d+) yards?, ([\d:]+)/);
+  const chips = [g.down ? `<b>${esc(g.down)}</b>` : "", g.redzone ? `<em class="rz">Red zone</em>` : "", sameDrive && yds ? `<span>${yds[1]} plays · ${yds[2]} yds · ${yds[3]}</span>` : ""].filter(Boolean).join("");
+  const recent = big && plays.length ? `<ol class="frecent">${plays.slice(-3).reverse().map(p => `<li><small>${esc(p.dd || "")}</small>${esc(p.t || "")}</li>`).join("")}</ol>` : (g.lastPlay ? `<p class="lastplay">${esc(g.lastPlay)}</p>` : "");
+  return `<div class="card fcard${big ? " big" : ""}"><div class="fhead">${poss ? logo(poss) : ""}<div><b>${poss ? esc(tName(poss)) + " ball" : "Live"}</b><div class="fchips">${chips}</div></div></div>
+    <div class="fieldwrap${big ? " cam" : ""}">${f}</div>${recent}</div>`;
 }
 function playsHTML(g, sm) {
   const all = [sm.drive, ...(sm.drives || [])].filter(Boolean);

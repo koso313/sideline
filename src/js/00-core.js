@@ -708,7 +708,7 @@ const X = {
     if (d.article) out.preview = { type: d.article.type, headline: d.article.headline, desc: d.article.description, body: PUBLIC ? [] : X.paras(d.article.story), link: (((d.article.links || {}).web || {}).href) || null };
     const gi = d.gameInfo || {}, w = gi.weather || {};
     out.weather = w.temperature != null ? `${w.temperature}° ${w.displayValue || ""}`.trim() : null;
-    const cp = p => ({ t: p.text, dd: (p.start || {}).downDistanceText, q: (p.period || {}).number, c: (p.clock || {}).displayValue, s: !!p.scoringPlay, yl: (p.end || {}).yardLine, ylS: (p.start || {}).yardLine });
+    const cp = p => ({ t: p.text, dd: (p.start || {}).downDistanceText, q: (p.period || {}).number, c: (p.clock || {}).displayValue, s: !!p.scoringPlay, yl: (p.end || {}).yardLine, ylS: (p.start || {}).yardLine, ty: (p.type || {}).text || "" });
     const cd = x => x && ({ team: (x.team || {}).id, desc: x.description, res: x.displayResult, score: !!x.isScore, start: (x.start || {}).text, plays: (x.plays || []).map(cp) });
     const dr = d.drives || {}; out.drive = cd(dr.current); out.drives = (dr.previous || []).map(cd).reverse();
     if (out.drive && out.drives[0] && out.drives[0].plays.length === out.drive.plays.length && out.drives[0].desc === out.drive.desc) out.drives.shift();
