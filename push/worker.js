@@ -4,7 +4,10 @@
    - GET  /vapid                                                   the public key the app subscribes with
    - every minute (cron): reads ESPN's scoreboard, compares it with the last check, and sends
      kickoff, scoring, final and close-game alerts to the phones that follow those teams.
-   Storage (KV binding SIDELINE): "subs" = all subscriptions, "state" = last scoreboard snapshot.
+   - every 10 minutes: reads the NFL's official YouTube channel feed and remembers which video is each
+     game's "Game Highlights" (the feed only lists the newest 15 videos, so it's checked often)
+   - GET  /hl                                                       { gameId: { v: videoId, t: title } } for the app's embedded player
+   Storage (KV binding SIDELINE): "subs" = all subscriptions, "state" = last scoreboard snapshot, "yt" = highlight videos.
    Secret VAPID_PRIVATE_JWK signs pushes; VAPID_PUBLIC is the matching public key (base64url). */
 
 const SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard";
@@ -108,6 +111,35 @@ async function tick(env) {
   if (changed) await env.SIDELINE.put("state", JSON.stringify(cur));   // only write when something changed (KV free tier: 1,000 writes a day)
 }
 
+/* ---------- the NFL's game highlight videos on YouTube ---------- */
+const NFL_FEED = "https://www.youtube.com/feeds/videos.xml?channel_id=UCDVYQ4Zhbm3S2dlz7P1GBDg";   // the NFL's official channel
+const unent = s => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+const norm = s => unent(s).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ");
+async function scoreboardFor(week, year) {
+  const u = week ? `${SCOREBOARD}?week=${week}&seasontype=2&dates=${year}` : SCOREBOARD;
+  const r = await fetch(u, { headers: { "user-agent": "sideline-push" } }); if (!r.ok) return [];
+  return ((await r.json()).events || []).map(e => { const c = (e.competitions || [])[0] || {}; return { id: e.id, teams: (c.competitors || []).map(t => (t.team || {})), state: ((e.status || {}).type || {}).state }; });
+}
+async function ytTick(env) {
+  const r = await fetch(NFL_FEED, { headers: { "user-agent": "sideline-push" } }); if (!r.ok) return;
+  const xml = await r.text();
+  const vids = [...xml.matchAll(/<yt:videoId>([\w-]{6,20})<\/yt:videoId>[\s\S]*?<title>([\s\S]*?)<\/title>/g)].map(m => ({ v: m[1], t: unent(m[2]) })).filter(x => /game highlights/i.test(x.t));
+  if (!vids.length) return;
+  const known = JSON.parse((await env.SIDELINE.get("yt")) || "{}"), have = new Set(Object.values(known).map(x => x.v));
+  const fresh = vids.filter(x => !have.has(x.v)); if (!fresh.length) return;
+  const boards = {}, board = async (wk, yr) => boards[wk + "-" + yr] || (boards[wk + "-" + yr] = await scoreboardFor(wk, yr).catch(() => []));
+  let added = 0;
+  for (const x of fresh) {
+    const t = norm(x.t), wk = +((x.t.match(/week (\d+)/i) || [])[1] || 0), yr = +((x.t.match(/(20\d\d)/) || [])[1] || 0);
+    // both teams' full names in the title ("Las Vegas Raiders vs Cleveland Browns Game Highlights | 2026 NFL Season Week 12")
+    const hit = list => list.find(g => g.teams.length === 2 && g.teams.every(tm => t.includes(norm(tm.displayName || "")) || t.includes(norm(tm.name || "") + " ")));
+    let g = hit(await board(0, 0));
+    if (!g && wk && yr) g = hit(await board(wk, yr));
+    if (g && !known[g.id]) { known[g.id] = { v: x.v, t: x.t }; added++; }
+  }
+  if (added) await env.SIDELINE.put("yt", JSON.stringify(known));
+}
+
 const cors = origin => ({ "Access-Control-Allow-Origin": origin === ALLOWED_ORIGIN || /^http:\/\/localhost(:\d+)?$/.test(origin || "") ? origin : ALLOWED_ORIGIN, "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "content-type", "Vary": "Origin" });
 const json = (data, origin, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", ...cors(origin) } });
 
@@ -131,7 +163,11 @@ export default {
       if (url.pathname === "/subscribe" && b.test) { try { await sendPush(subs[subs.length - 1].sub, { title: "Sideline notifications are on", body: "You'll get alerts for your teams here, even when the app is closed.", tag: "welcome", url: APP_URL }, env); } catch (e) {} }
       return json({ ok: true, devices: subs.length }, origin);
     }
+    if (url.pathname === "/hl") return new Response((await env.SIDELINE.get("yt")) || "{}", { headers: { "content-type": "application/json", "cache-control": "public, max-age=300", ...cors(origin) } });
     return json({ ok: true, service: "sideline-push" }, origin);
   },
-  async scheduled(_event, env, ctx) { ctx.waitUntil(tick(env)); }
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(tick(env));
+    if (new Date(event.scheduledTime).getUTCMinutes() % 10 === 0) ctx.waitUntil(ytTick(env).catch(() => {}));
+  }
 };

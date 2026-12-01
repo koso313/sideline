@@ -212,13 +212,29 @@ function highlightsHTML(v) {
   return `<div class="vgrid">${v.map(card).join("")}</div><p class="note">Video from ESPN.</p>`;
 }
 
-/* the Highlights tab is always there; with no ESPN clips it says why and offers the NFL's own video */
+/* the NFL's own game highlights on YouTube: the Sideline service watches the NFL channel and matches
+   each "Game Highlights" video to its game; the app plays it in YouTube's embedded player */
+const loadYT = () => cached("yt", 10 * 60e3, () => getJSON(PUSH_URL + "/hl", 6000));
+function ytFor(g) {
+  const m = peek("yt");
+  if (!m && D.live && !D.past && PUSH_URL && !ytFor.asked) {
+    ytFor.asked = true;
+    loadYT().then(map => { const sh = $("#sheet"), id = sh.dataset.game; if (map && id && map[id] && !sh.hidden) { if ([...sh.querySelectorAll("video")].some(v => !v.paused)) return; const tp = sh.scrollTop; S.keepTabs = true; try { openGame(id); } finally { S.keepTabs = false; } sh.scrollTop = tp; } })
+      .catch(() => { ytFor.asked = false; });
+  }
+  return m && m[g.id] && /^[\w-]{6,20}$/.test(m[g.id].v) ? m[g.id] : null;
+}
+const ytHTML = y => `<div class="card vcard ytcard"><div class="ytwrap"><iframe src="https://www.youtube-nocookie.com/embed/${esc(y.v)}?playsinline=1&rel=0" title="${esc(y.t || "Game highlights")}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+  <div class="vt"><b>${esc((y.t || "Game highlights").replace(/\s*\|.*$/, ""))}</b><span>NFL on YouTube · <a href="https://www.youtube.com/watch?v=${esc(y.v)}" target="_blank" rel="noopener">Open in YouTube</a></span></div></div>`;
+/* the Highlights tab is always there: the NFL's video first, ESPN's clips when there's no NFL video yet,
+   and otherwise a reason and a YouTube search */
 function highlightsTab(g, sm) {
+  const y = ytFor(g); if (y) return ytHTML(y);
   const v = gameClips(g, sm); if (v.length) return highlightsHTML(v);
   const A = D.teams[g.away.id] || {}, H = D.teams[g.home.id] || {}, w = D.weeks.find(x => (x.games || []).some(y => y.id === g.id));
   const q = encodeURIComponent(`${A.full || g.away.abbr} vs ${H.full || g.home.abbr} ${w ? w.label : ""} ${D.season} highlights`);
   const yt = `<a class="cal" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Find this game's highlights on YouTube ›</a>`;
   if (g.state === "pre") return `<p class="empty">Highlights show up here once the game starts.</p>`;
   if (!gameClips.none[g.id] && D.live && !D.past) return `<p class="loading">Looking for highlights…</p>`;
-  return `<div class="card"><h3>No ESPN clips</h3><p class="pmeta">ESPN hasn't posted clips for this game, or they've already rolled off its feed. The NFL posts highlights of every game on its YouTube channel.</p>${yt}</div>`;
+  return `<div class="card"><h3>No highlights here yet</h3><p class="pmeta">The NFL's highlight video for this game hasn't come through yet. Sideline picks it up from the NFL's YouTube channel within about 10 minutes of it being posted, usually an hour or two after the final whistle. Games from before Sideline started watching the channel can be found on YouTube.</p>${yt}</div>`;
 }

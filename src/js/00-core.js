@@ -278,7 +278,7 @@ function openGame(id) {
   if (sm && (sm.drive || (sm.drives && sm.drives.length))) tabs.push(["plays", "Plays"]);
   if (sm && sm.scoring && sm.scoring.length) tabs.push(["scoring", "Scoring"]);
   if (sm && sm.preview) tabs.push(["preview", sm.preview.type === "Recap" ? "Recap" : "Preview"]);
-  if (D.live) { gameClips(g, sm); tabs.push(["video", "Highlights"]); }   // always offered; it explains when ESPN has none
+  if (D.live) { ytFor(g); gameClips(g, sm); tabs.push(["video", "Highlights"]); }   // always offered; it explains when ESPN has none
   if (hide) tabs.splice(1);
   if (!tabs.some(t => t[0] === S.gtab)) S.gtab = "overview";
   sh.innerHTML = `
