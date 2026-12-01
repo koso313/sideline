@@ -15,7 +15,9 @@ function afterRefresh() {
     const [g] = findGame(id); if (!g || spoilOn(g) || !before) continue;
     const gained = [[g.away, +g.away.score - +before[0]], [g.home, +g.home.score - +before[1]]].filter(([, d]) => d > 0);
     ROLLS.push({ id, g, gained }); ROLLS.until = performance.now() + 1200;
-    if (!banner) for (const [t, d] of gained) if (isMine(t.id) && d !== 1) { banner = { t, d }; break; }
+    // the banner: your teams' scores, and any score in the game you have open
+    const sh = $("#sheet"), watching = !sh.hidden && sh.dataset.game === id;
+    if (!banner) for (const [t, d] of gained) if ((isMine(t.id) || watching) && d !== 1) { banner = { t, d }; break; }
   }
   applyRolls();
   if (banner) scoreBanner(banner.t, banner.d);
