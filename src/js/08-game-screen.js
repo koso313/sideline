@@ -44,7 +44,7 @@ function injuryCard(g, sm) {
   const inj = (sm && sm.injuries || []).filter(t => t.items && t.items.length);
   if (!inj.length) return "";
   const byId = Object.fromEntries(inj.map(t => [t.id, t.items]));
-  const col = id => (byId[id] || []).map(i => `<button class="irow" data-act="player" data-id="${esc(i.id)}"><b>${esc(i.name)}</b><span>${esc(i.pos || "")}${i.type ? " · " + esc(i.type) : ""}</span><em class="inj" title="${esc(i.status)}">${esc(shortInj(i.status))}</em></button>`).join("") || `<p class="pmeta">None listed</p>`;
+  const col = id => (byId[id] || []).map(i => `<button class="irow" data-act="player" data-id="${esc(i.id)}"><b>${esc(i.name)}</b><span>${esc(i.pos || "")}${i.type ? " · " + esc(i.type) : ""}</span>${injBadge(i.status)}</button>`).join("") || `<p class="pmeta">None listed</p>`;
   return `<div class="card"><h3>Injury report</h3><div class="ldr"><div><div class="cat">${esc(g.away.abbr)}</div>${col(g.away.id)}</div><div><div class="cat">${esc(g.home.abbr)}</div>${col(g.home.id)}</div></div></div>`;
 }
 function infoCard(g, sm) {

@@ -73,7 +73,7 @@ function rosterHTML(r) {
     const pay = items.reduce((t, a) => t + ((a.contract || {}).salary || 0), 0);
     return `<div class="card ros"><h3>${esc(GROUP_LABEL[g.position] || g.position)} <span class="hcount">${items.length}${pay ? " · " + money(pay) : ""}</span></h3>${items.map(a => {
       const inj = (a.injuries || [])[0], c = a.contract || {};
-      return `<button class="rrow2" data-act="player" data-id="${esc(a.id)}"><span class="rpos">${esc((a.position || {}).abbreviation || "")}</span>${headshot(a.id, a.displayName)}<div class="txt"><b><span class="nmt">${esc(a.displayName)}</span>${inj ? `<em class="inj">${esc(shortInj(inj.status))}</em>` : ""}</b><span>#${esc(a.jersey || "–")} · ${a.age ? esc(a.age) + " yrs · " : ""}${esc(a.displayHeight || "")} ${esc(a.displayWeight || "")}${(a.experience || {}).years != null ? " · " + (a.experience.years ? a.experience.years + " yr exp" : "Rookie") : ""}${(a.college || {}).name ? " · " + esc(a.college.name) : ""}</span></div><span class="sal">${c.salary ? `<b>${money(c.salary)}</b><small>${c.signedThrough ? "thru " + esc(c.signedThrough) : ""}</small>` : `<small>–</small>`}</span></button>`;
+      return `<button class="rrow2" data-act="player" data-id="${esc(a.id)}"><span class="rpos">${esc((a.position || {}).abbreviation || "")}</span>${headshot(a.id, a.displayName)}<div class="txt"><b><span class="nmt">${esc(a.displayName)}</span>${inj ? `${injBadge(inj.status)}` : ""}</b><span>#${esc(a.jersey || "–")} · ${a.age ? esc(a.age) + " yrs · " : ""}${esc(a.displayHeight || "")} ${esc(a.displayWeight || "")}${(a.experience || {}).years != null ? " · " + (a.experience.years ? a.experience.years + " yr exp" : "Rookie") : ""}${(a.college || {}).name ? " · " + esc(a.college.name) : ""}</span></div><span class="sal">${c.salary ? `<b>${money(c.salary)}</b><small>${c.signedThrough ? "thru " + esc(c.signedThrough) : ""}</small>` : `<small>–</small>`}</span></button>`;
     }).join("")}</div>`;
   }).join("") || `<p class="empty">No roster listed.</p>`;
 }
@@ -83,10 +83,14 @@ function injuriesHTML(r) {
   if (!list.length) return `<div class="card"><h3>Injury report</h3><p style="margin:0;color:var(--muted)">No players listed as injured.</p></div>`;
   const order = s => /out|reserve/i.test(s) ? 0 : /doubt/i.test(s) ? 1 : /quest/i.test(s) ? 2 : 3;
   list.sort((x, y) => order((x.inj || {}).status || "Out") - order((y.inj || {}).status || "Out"));
-  return `<div class="card"><h3>Injury report</h3>${list.map(({ a, inj, ir }) => `<button class="prow" data-act="player" data-id="${esc(a.id)}">${headshot(a.id, a.displayName)}<div class="txt"><b>${esc(a.displayName)}</b><span>${esc((a.position || {}).abbreviation || "")}${inj && inj.date ? " · updated " + esc(fmtShortDay(inj.date)) : ""}</span></div><span class="inj">${esc(inj ? inj.status : "Injured reserve")}</span></button>`).join("")}</div>`;
+  return `<div class="card"><h3>Injury report</h3>${list.map(({ a, inj, ir }) => `<button class="prow" data-act="player" data-id="${esc(a.id)}">${headshot(a.id, a.displayName)}<div class="txt"><b>${esc(a.displayName)}</b><span>${esc((a.position || {}).abbreviation || "")}${inj && inj.date ? " · updated " + esc(fmtShortDay(inj.date)) : ""}</span></div>${injBadge(inj ? inj.status : "Injured Reserve")}</button>`).join("")}</div>`;
 }
 /* ---------- league-wide injury report ---------- */
 S.injScope = S.injScope || "all"; S.injStarters = S.injStarters ?? false;
+/* one look for injuries everywhere: a status badge colored by how serious it is, and a player row
+   (photo, position, what's wrong, expected return, and for starters what it costs the rating) */
+const injBadge = st => { st = String(st || ""); return `<span class="injb ${/question/i.test(st) ? "st-q" : /doubt/i.test(st) ? "st-d" : "st-o"}" title="${esc(st)}">${esc(shortInj(st))}</span>`; };
+const injRow = (p, tid, st) => `<button class="injr" data-act="player" data-id="${esc(p.id)}">${headshot(p.id, p.name || "", tid)}<div class="txt"><b>${esc(p.name || "")}</b><span>${esc(p.pos || "")}${p.what ? " · " + esc(p.what) : ""}${p.ret ? " · back " + esc(fmtShortDay(p.ret)) : ""}</span>${st ? `<span class="injst">${esc(st.role)} · −${st.pts.toFixed(2)} OVR</span>` : ""}</div>${injBadge(p.status)}</button>`;
 function renderInjuries() {
   const ri = peek("rinj");
   if (!ri) { $("#view").innerHTML = spinner("Loading every team's injury report…"); loadRosterInjuries().then(() => { if ($("#view").dataset.tab === "stats" && S.stSeg === "injuries") rerender(); }).catch(() => { $("#view").innerHTML = `<p class="empty">Couldn't load the injury reports. Pull down to try again.</p>`; }); return; }
@@ -99,14 +103,13 @@ function renderInjuries() {
   if (S.injScope === "mine") teams = teams.filter(isMine);
   teams.sort((a, b) => ((R && R.by[b] ? R.by[b].inj.pts : 0) - (R && R.by[a] ? R.by[a].inj.pts : 0)) || byTeam[b].length - byTeam[a].length);
   const order = { "Out": 0, "Doubtful": 1, "Injured Reserve": 2, "Questionable": 3 };
-  const badge = st => `<span class="injb ${/question/i.test(st) ? "st-q" : /doubt/i.test(st) ? "st-d" : "st-o"}" title="${esc(st)}">${esc(st.replace("Injured Reserve", "IR").replace("Questionable", "Quest.").replace("Doubtful", "Doubt.").replace("Suspension", "Susp."))}</span>`;
   const team = tid => {
     const st = starterOf(tid); let list = byTeam[tid].sort((a, b) => (st[b.id] ? 1 : 0) - (st[a.id] ? 1 : 0) || (order[a.status] ?? 5) - (order[b.status] ?? 5) || posRank(a.pos) - posRank(b.pos));
     if (S.injStarters) list = list.filter(p => st[p.id]);
     if (!list.length) return "";
     const r = R && R.by[tid];
     return `<div class="card injt${isMine(tid) ? " mine" : ""}"><div class="injh">${tbtn(tid, `${logo(tid)}<b>${esc(tName(tid))}</b>`)}<span>${byTeam[tid].length} hurt · ${Object.keys(st).length} ${Object.keys(st).length === 1 ? "starter" : "starters"}</span>${r ? `<em title="Rating cost of injured starters">−${r.inj.pts.toFixed(1)} OVR</em>` : ""}</div>
-      ${list.map(p => `<button class="injr" data-act="player" data-id="${esc(p.id)}">${headshot(p.id, p.name || "", tid)}<div class="txt"><b>${esc(p.name || "")}</b><span>${esc(p.pos)}${p.what ? " · " + esc(p.what) : ""}${p.ret ? " · back " + esc(fmtShortDay(p.ret)) : ""}</span>${st[p.id] ? `<span class="injst">${esc(st[p.id].role)} · −${st[p.id].pts.toFixed(2)} OVR</span>` : ""}</div>${badge(p.status)}</button>`).join("")}</div>`;
+      ${list.map(p => injRow(p, tid, st[p.id])).join("")}</div>`;
   };
   const chips = `<div class="chips inview"><button class="chip" data-act="injscope" data-id="all" aria-pressed="${S.injScope === "all"}">All teams</button><button class="chip" data-act="injscope" data-id="mine" aria-pressed="${S.injScope === "mine"}">My teams</button><button class="chip" data-act="injstart" aria-pressed="${S.injStarters}">Starters only</button></div>`;
   const cards = teams.map(team).filter(Boolean);
@@ -136,7 +139,7 @@ function depthHTML(d, r) {
   const side = f => { const ks = Object.keys(f.positions || {}).join(" "); return /\b(qb|lt|rt|wr|te)\b/.test(ks) ? "off" : /\b(pk|p|ls|kr|pr|h)\b/.test(ks) && !/\b(cb|lb|de)\b/.test(ks) ? "st" : "def"; };
   const forms = { off: [], def: [], st: [] }; for (const f of d.items || []) forms[side(f)].push(f);
   const card = (aid, slot) => { const a = byId[aid]; if (!a) return ""; const inj = (a.injuries || [])[0];
-    return `<button class="dcard${slot === 1 ? " starter" : ""}" data-act="player" data-id="${esc(aid)}">${headshot(aid, a.displayName)}<span class="dnm">${esc(a.shortName || a.displayName)}</span><span class="dsub">#${esc(a.jersey || "–")} · ${slot === 1 ? "Starter" : ordinal(slot)}${(() => { const u = nfvPlayer(aid); return u ? ` · <b class="snp">${u.snap}% snaps</b>` : ""; })()}</span>${inj ? `<em class="inj">${esc(shortInj(inj.status))}</em>` : ""}</button>`; };
+    return `<button class="dcard${slot === 1 ? " starter" : ""}" data-act="player" data-id="${esc(aid)}">${headshot(aid, a.displayName)}<span class="dnm">${esc(a.shortName || a.displayName)}</span><span class="dsub">#${esc(a.jersey || "–")} · ${slot === 1 ? "Starter" : ordinal(slot)}${(() => { const u = nfvPlayer(aid); return u ? ` · <b class="snp">${u.snap}% snaps</b>` : ""; })()}</span>${inj ? `${injBadge(inj.status)}` : ""}</button>`; };
   const section = (title, list) => !list.length ? "" : `<div class="card dsec"><h3>${title}</h3>${list.map(f => `${list.length > 1 ? `<div class="qh">${esc(f.name)}</div>` : `<p class="pmeta">${esc(f.name)}</p>`}${Object.values(f.positions || {}).sort((x, y) => posRank((x.position || {}).abbreviation) - posRank((y.position || {}).abbreviation)).map(p => {
     // ESPN marks each on-field spot with a slot (WR1, WR2, slot WR...) and depth with rank
     const bySlot = {}; for (const x of p.athletes || []) (bySlot[x.slot] = bySlot[x.slot] || []).push(x);
@@ -146,7 +149,7 @@ function depthHTML(d, r) {
       return `<div class="dline"><span class="dpos">${esc(ab)}${slots.length > 1 ? `<small>${si + 1}</small>` : ""}</span><div class="dcards">${ath.slice(0, 4).map((aid, i) => card(aid, i + 1)).join("")}</div></div>`; }).join("");
   }).join("")}`).join("")}</div>`;
   const ir = ((r.athletes || []).find(g => g.position === "injuredReserveOrOut") || {}).items || [];
-  const irHTML = ir.length ? `<div class="card dsec"><h3>Injured reserve / out <span class="hcount">${ir.length}</span></h3><div class="dline"><span class="dpos">IR</span><div class="dcards wrapc">${ir.slice().sort((x, y) => posRank((x.position || {}).abbreviation) - posRank((y.position || {}).abbreviation)).map(a => { const inj = (a.injuries || [])[0]; return `<button class="dcard out" data-act="player" data-id="${esc(a.id)}">${headshot(a.id, a.displayName)}<span class="dnm">${esc(a.shortName || a.displayName)}</span><span class="dsub">${esc((a.position || {}).abbreviation || "")} · #${esc(a.jersey || "–")}</span><em class="inj">${esc(inj ? shortInj(inj.status) : "IR")}</em></button>`; }).join("")}</div></div></div>` : "";
+  const irHTML = ir.length ? `<div class="card dsec"><h3>Injured reserve / out <span class="hcount">${ir.length}</span></h3><div class="dline"><span class="dpos">IR</span><div class="dcards wrapc">${ir.slice().sort((x, y) => posRank((x.position || {}).abbreviation) - posRank((y.position || {}).abbreviation)).map(a => { const inj = (a.injuries || [])[0]; return `<button class="dcard out" data-act="player" data-id="${esc(a.id)}">${headshot(a.id, a.displayName)}<span class="dnm">${esc(a.shortName || a.displayName)}</span><span class="dsub">${esc((a.position || {}).abbreviation || "")} · #${esc(a.jersey || "–")}</span>${injBadge(inj ? inj.status : "Injured Reserve")}</button>`; }).join("")}</div></div></div>` : "";
   const out = section("Offense", forms.off) + section("Defense", forms.def) + irHTML + section("Special teams", forms.st);
   return out || `<p class="empty">No depth chart available.</p>`;
 }

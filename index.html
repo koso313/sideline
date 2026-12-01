@@ -328,7 +328,6 @@ th:first-child,td:first-child{text-align:left}
 .prow .txt{flex:1;min-width:0}
 .prow .txt b{display:block;font-weight:600}
 .prow .txt span{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
-.inj{font-style:normal;font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--loss);border:1px solid currentColor;border-radius:5px;padding:1px 6px;white-space:nowrap}
 .depth{display:grid}
 .drow{display:grid;grid-template-columns:3.4em 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline}
 .drow:last-child{border-bottom:0}
@@ -364,7 +363,7 @@ details.drive summary span{display:block;font-size:12.5px;color:var(--muted)}
 .plays li.scoring{font-weight:700}
 .irow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;width:100%;text-align:left;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .irow span{grid-column:1;color:var(--muted);font-size:12px}
-.irow em{grid-row:1/3;grid-column:2;align-self:center}
+.irow .injb{grid-row:1/3;grid-column:2;align-self:center}
 .mhead{display:flex;justify-content:space-between;font-family:var(--display);font-weight:700;letter-spacing:.04em;margin-bottom:6px}
 .mhead span{display:flex;align-items:center;gap:6px}.mhead img{width:24px;height:24px}
 .mrow{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
@@ -445,7 +444,7 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .dcard.out{opacity:.9}
 .dnm{font-size:12px;font-weight:700;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dsub{font-size:10.5px;color:var(--muted)}
-.dcard .inj{position:absolute;top:4px;right:4px;font-size:9.5px;padding:0 4px;background:var(--surface)}
+.dcard .injb{position:absolute;top:4px;right:4px;font-size:9.5px;padding:0 4px;border-width:1px;border-radius:5px;background:var(--surface)}
 .tsrow{display:grid;grid-template-columns:minmax(0,1fr) 5.2em 3.6em;align-items:center;column-gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
 .tsrow:last-child{border-bottom:0}
 .tsrow span{color:var(--muted);min-width:0}
@@ -630,7 +629,7 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .injh span{font-size:12px;color:var(--muted)} .injh em{font-style:normal;font-family:var(--display);font-weight:800;color:var(--t0);font-size:15px}
 .injt.mine{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
 .injr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 0;border-top:1px solid var(--line)} .injr .txt{flex:1 1 0;min-width:0} .injr .injb{flex:none} .injr .txt b{display:block;font-weight:600} .injr .txt span{display:block;font-size:12px;color:var(--muted)}
-.injr .injst{color:var(--ink)!important;font-weight:600} .injb{font-size:11px;font-weight:800;padding:3px 7px;border-radius:7px;border:1.5px solid currentColor;white-space:nowrap}
+.injr .injst{color:var(--ink)!important;font-weight:600} .injb{flex:none;align-self:center;display:inline-block;font-family:var(--display);font-size:12px;font-weight:800;letter-spacing:.04em;line-height:1.2;text-transform:uppercase;padding:3px 7px;border-radius:7px;border:1.5px solid currentColor;white-space:nowrap}
 .injb.st-o{color:var(--loss)} .injb.st-d{color:var(--t1)} .injb.st-q{color:var(--t2)}
 .h2hs{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px} .h2hs span{display:flex;align-items:center;gap:8px} .h2hs img{width:30px;height:30px;object-fit:contain}
 .h2hs b{font-family:var(--display);font-weight:800;font-size:28px} .h2hs em{font-style:normal;font-size:13px;font-weight:600;color:var(--muted);text-align:center}
@@ -2899,7 +2898,7 @@ function rosterHTML(r) {
     const pay = items.reduce((t, a) => t + ((a.contract || {}).salary || 0), 0);
     return `<div class="card ros"><h3>${esc(GROUP_LABEL[g.position] || g.position)} <span class="hcount">${items.length}${pay ? " · " + money(pay) : ""}</span></h3>${items.map(a => {
       const inj = (a.injuries || [])[0], c = a.contract || {};
-      return `<button class="rrow2" data-act="player" data-id="${esc(a.id)}"><span class="rpos">${esc((a.position || {}).abbreviation || "")}</span>${headshot(a.id, a.displayName)}<div class="txt"><b><span class="nmt">${esc(a.displayName)}</span>${inj ? `<em class="inj">${esc(shortInj(inj.status))}</em>` : ""}</b><span>#${esc(a.jersey || "–")} · ${a.age ? esc(a.age) + " yrs · " : ""}${esc(a.displayHeight || "")} ${esc(a.displayWeight || "")}${(a.experience || {}).years != null ? " · " + (a.experience.years ? a.experience.years + " yr exp" : "Rookie") : ""}${(a.college || {}).name ? " · " + esc(a.college.name) : ""}</span></div><span class="sal">${c.salary ? `<b>${money(c.salary)}</b><small>${c.signedThrough ? "thru " + esc(c.signedThrough) : ""}</small>` : `<small>–</small>`}</span></button>`;
+      return `<button class="rrow2" data-act="player" data-id="${esc(a.id)}"><span class="rpos">${esc((a.position || {}).abbreviation || "")}</span>${headshot(a.id, a.displayName)}<div class="txt"><b><span class="nmt">${esc(a.displayName)}</span>${inj ? `${injBadge(inj.status)}` : ""}</b><span>#${esc(a.jersey || "–")} · ${a.age ? esc(a.age) + " yrs · " : ""}${esc(a.displayHeight || "")} ${esc(a.displayWeight || "")}${(a.experience || {}).years != null ? " · " + (a.experience.years ? a.experience.years + " yr exp" : "Rookie") : ""}${(a.college || {}).name ? " · " + esc(a.college.name) : ""}</span></div><span class="sal">${c.salary ? `<b>${money(c.salary)}</b><small>${c.signedThrough ? "thru " + esc(c.signedThrough) : ""}</small>` : `<small>–</small>`}</span></button>`;
     }).join("")}</div>`;
   }).join("") || `<p class="empty">No roster listed.</p>`;
 }
@@ -2909,10 +2908,14 @@ function injuriesHTML(r) {
   if (!list.length) return `<div class="card"><h3>Injury report</h3><p style="margin:0;color:var(--muted)">No players listed as injured.</p></div>`;
   const order = s => /out|reserve/i.test(s) ? 0 : /doubt/i.test(s) ? 1 : /quest/i.test(s) ? 2 : 3;
   list.sort((x, y) => order((x.inj || {}).status || "Out") - order((y.inj || {}).status || "Out"));
-  return `<div class="card"><h3>Injury report</h3>${list.map(({ a, inj, ir }) => `<button class="prow" data-act="player" data-id="${esc(a.id)}">${headshot(a.id, a.displayName)}<div class="txt"><b>${esc(a.displayName)}</b><span>${esc((a.position || {}).abbreviation || "")}${inj && inj.date ? " · updated " + esc(fmtShortDay(inj.date)) : ""}</span></div><span class="inj">${esc(inj ? inj.status : "Injured reserve")}</span></button>`).join("")}</div>`;
+  return `<div class="card"><h3>Injury report</h3>${list.map(({ a, inj, ir }) => `<button class="prow" data-act="player" data-id="${esc(a.id)}">${headshot(a.id, a.displayName)}<div class="txt"><b>${esc(a.displayName)}</b><span>${esc((a.position || {}).abbreviation || "")}${inj && inj.date ? " · updated " + esc(fmtShortDay(inj.date)) : ""}</span></div>${injBadge(inj ? inj.status : "Injured Reserve")}</button>`).join("")}</div>`;
 }
 /* ---------- league-wide injury report ---------- */
 S.injScope = S.injScope || "all"; S.injStarters = S.injStarters ?? false;
+/* one look for injuries everywhere: a status badge colored by how serious it is, and a player row
+   (photo, position, what's wrong, expected return, and for starters what it costs the rating) */
+const injBadge = st => { st = String(st || ""); return `<span class="injb ${/question/i.test(st) ? "st-q" : /doubt/i.test(st) ? "st-d" : "st-o"}" title="${esc(st)}">${esc(shortInj(st))}</span>`; };
+const injRow = (p, tid, st) => `<button class="injr" data-act="player" data-id="${esc(p.id)}">${headshot(p.id, p.name || "", tid)}<div class="txt"><b>${esc(p.name || "")}</b><span>${esc(p.pos || "")}${p.what ? " · " + esc(p.what) : ""}${p.ret ? " · back " + esc(fmtShortDay(p.ret)) : ""}</span>${st ? `<span class="injst">${esc(st.role)} · −${st.pts.toFixed(2)} OVR</span>` : ""}</div>${injBadge(p.status)}</button>`;
 function renderInjuries() {
   const ri = peek("rinj");
   if (!ri) { $("#view").innerHTML = spinner("Loading every team's injury report…"); loadRosterInjuries().then(() => { if ($("#view").dataset.tab === "stats" && S.stSeg === "injuries") rerender(); }).catch(() => { $("#view").innerHTML = `<p class="empty">Couldn't load the injury reports. Pull down to try again.</p>`; }); return; }
@@ -2925,14 +2928,13 @@ function renderInjuries() {
   if (S.injScope === "mine") teams = teams.filter(isMine);
   teams.sort((a, b) => ((R && R.by[b] ? R.by[b].inj.pts : 0) - (R && R.by[a] ? R.by[a].inj.pts : 0)) || byTeam[b].length - byTeam[a].length);
   const order = { "Out": 0, "Doubtful": 1, "Injured Reserve": 2, "Questionable": 3 };
-  const badge = st => `<span class="injb ${/question/i.test(st) ? "st-q" : /doubt/i.test(st) ? "st-d" : "st-o"}" title="${esc(st)}">${esc(st.replace("Injured Reserve", "IR").replace("Questionable", "Quest.").replace("Doubtful", "Doubt.").replace("Suspension", "Susp."))}</span>`;
   const team = tid => {
     const st = starterOf(tid); let list = byTeam[tid].sort((a, b) => (st[b.id] ? 1 : 0) - (st[a.id] ? 1 : 0) || (order[a.status] ?? 5) - (order[b.status] ?? 5) || posRank(a.pos) - posRank(b.pos));
     if (S.injStarters) list = list.filter(p => st[p.id]);
     if (!list.length) return "";
     const r = R && R.by[tid];
     return `<div class="card injt${isMine(tid) ? " mine" : ""}"><div class="injh">${tbtn(tid, `${logo(tid)}<b>${esc(tName(tid))}</b>`)}<span>${byTeam[tid].length} hurt · ${Object.keys(st).length} ${Object.keys(st).length === 1 ? "starter" : "starters"}</span>${r ? `<em title="Rating cost of injured starters">−${r.inj.pts.toFixed(1)} OVR</em>` : ""}</div>
-      ${list.map(p => `<button class="injr" data-act="player" data-id="${esc(p.id)}">${headshot(p.id, p.name || "", tid)}<div class="txt"><b>${esc(p.name || "")}</b><span>${esc(p.pos)}${p.what ? " · " + esc(p.what) : ""}${p.ret ? " · back " + esc(fmtShortDay(p.ret)) : ""}</span>${st[p.id] ? `<span class="injst">${esc(st[p.id].role)} · −${st[p.id].pts.toFixed(2)} OVR</span>` : ""}</div>${badge(p.status)}</button>`).join("")}</div>`;
+      ${list.map(p => injRow(p, tid, st[p.id])).join("")}</div>`;
   };
   const chips = `<div class="chips inview"><button class="chip" data-act="injscope" data-id="all" aria-pressed="${S.injScope === "all"}">All teams</button><button class="chip" data-act="injscope" data-id="mine" aria-pressed="${S.injScope === "mine"}">My teams</button><button class="chip" data-act="injstart" aria-pressed="${S.injStarters}">Starters only</button></div>`;
   const cards = teams.map(team).filter(Boolean);
@@ -2962,7 +2964,7 @@ function depthHTML(d, r) {
   const side = f => { const ks = Object.keys(f.positions || {}).join(" "); return /\b(qb|lt|rt|wr|te)\b/.test(ks) ? "off" : /\b(pk|p|ls|kr|pr|h)\b/.test(ks) && !/\b(cb|lb|de)\b/.test(ks) ? "st" : "def"; };
   const forms = { off: [], def: [], st: [] }; for (const f of d.items || []) forms[side(f)].push(f);
   const card = (aid, slot) => { const a = byId[aid]; if (!a) return ""; const inj = (a.injuries || [])[0];
-    return `<button class="dcard${slot === 1 ? " starter" : ""}" data-act="player" data-id="${esc(aid)}">${headshot(aid, a.displayName)}<span class="dnm">${esc(a.shortName || a.displayName)}</span><span class="dsub">#${esc(a.jersey || "–")} · ${slot === 1 ? "Starter" : ordinal(slot)}${(() => { const u = nfvPlayer(aid); return u ? ` · <b class="snp">${u.snap}% snaps</b>` : ""; })()}</span>${inj ? `<em class="inj">${esc(shortInj(inj.status))}</em>` : ""}</button>`; };
+    return `<button class="dcard${slot === 1 ? " starter" : ""}" data-act="player" data-id="${esc(aid)}">${headshot(aid, a.displayName)}<span class="dnm">${esc(a.shortName || a.displayName)}</span><span class="dsub">#${esc(a.jersey || "–")} · ${slot === 1 ? "Starter" : ordinal(slot)}${(() => { const u = nfvPlayer(aid); return u ? ` · <b class="snp">${u.snap}% snaps</b>` : ""; })()}</span>${inj ? `${injBadge(inj.status)}` : ""}</button>`; };
   const section = (title, list) => !list.length ? "" : `<div class="card dsec"><h3>${title}</h3>${list.map(f => `${list.length > 1 ? `<div class="qh">${esc(f.name)}</div>` : `<p class="pmeta">${esc(f.name)}</p>`}${Object.values(f.positions || {}).sort((x, y) => posRank((x.position || {}).abbreviation) - posRank((y.position || {}).abbreviation)).map(p => {
     // ESPN marks each on-field spot with a slot (WR1, WR2, slot WR...) and depth with rank
     const bySlot = {}; for (const x of p.athletes || []) (bySlot[x.slot] = bySlot[x.slot] || []).push(x);
@@ -2972,7 +2974,7 @@ function depthHTML(d, r) {
       return `<div class="dline"><span class="dpos">${esc(ab)}${slots.length > 1 ? `<small>${si + 1}</small>` : ""}</span><div class="dcards">${ath.slice(0, 4).map((aid, i) => card(aid, i + 1)).join("")}</div></div>`; }).join("");
   }).join("")}`).join("")}</div>`;
   const ir = ((r.athletes || []).find(g => g.position === "injuredReserveOrOut") || {}).items || [];
-  const irHTML = ir.length ? `<div class="card dsec"><h3>Injured reserve / out <span class="hcount">${ir.length}</span></h3><div class="dline"><span class="dpos">IR</span><div class="dcards wrapc">${ir.slice().sort((x, y) => posRank((x.position || {}).abbreviation) - posRank((y.position || {}).abbreviation)).map(a => { const inj = (a.injuries || [])[0]; return `<button class="dcard out" data-act="player" data-id="${esc(a.id)}">${headshot(a.id, a.displayName)}<span class="dnm">${esc(a.shortName || a.displayName)}</span><span class="dsub">${esc((a.position || {}).abbreviation || "")} · #${esc(a.jersey || "–")}</span><em class="inj">${esc(inj ? shortInj(inj.status) : "IR")}</em></button>`; }).join("")}</div></div></div>` : "";
+  const irHTML = ir.length ? `<div class="card dsec"><h3>Injured reserve / out <span class="hcount">${ir.length}</span></h3><div class="dline"><span class="dpos">IR</span><div class="dcards wrapc">${ir.slice().sort((x, y) => posRank((x.position || {}).abbreviation) - posRank((y.position || {}).abbreviation)).map(a => { const inj = (a.injuries || [])[0]; return `<button class="dcard out" data-act="player" data-id="${esc(a.id)}">${headshot(a.id, a.displayName)}<span class="dnm">${esc(a.shortName || a.displayName)}</span><span class="dsub">${esc((a.position || {}).abbreviation || "")} · #${esc(a.jersey || "–")}</span>${injBadge(inj ? inj.status : "Injured Reserve")}</button>`; }).join("")}</div></div></div>` : "";
   const out = section("Offense", forms.off) + section("Defense", forms.def) + irHTML + section("Special teams", forms.st);
   return out || `<p class="empty">No depth chart available.</p>`;
 }
@@ -3157,7 +3159,7 @@ function injuryCard(g, sm) {
   const inj = (sm && sm.injuries || []).filter(t => t.items && t.items.length);
   if (!inj.length) return "";
   const byId = Object.fromEntries(inj.map(t => [t.id, t.items]));
-  const col = id => (byId[id] || []).map(i => `<button class="irow" data-act="player" data-id="${esc(i.id)}"><b>${esc(i.name)}</b><span>${esc(i.pos || "")}${i.type ? " · " + esc(i.type) : ""}</span><em class="inj" title="${esc(i.status)}">${esc(shortInj(i.status))}</em></button>`).join("") || `<p class="pmeta">None listed</p>`;
+  const col = id => (byId[id] || []).map(i => `<button class="irow" data-act="player" data-id="${esc(i.id)}"><b>${esc(i.name)}</b><span>${esc(i.pos || "")}${i.type ? " · " + esc(i.type) : ""}</span>${injBadge(i.status)}</button>`).join("") || `<p class="pmeta">None listed</p>`;
   return `<div class="card"><h3>Injury report</h3><div class="ldr"><div><div class="cat">${esc(g.away.abbr)}</div>${col(g.away.id)}</div><div><div class="cat">${esc(g.home.abbr)}</div>${col(g.home.id)}</div></div></div>`;
 }
 function infoCard(g, sm) {
@@ -4436,7 +4438,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "a41c41fdf6e3";   // set by make_web.py
+const BUILD = "e7be5676ec4b";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 5 * 60e3) return; verAt = Date.now();
@@ -4501,7 +4503,7 @@ function teamSections(id, R, loaded, again) {
     odds = `<div class="card"><h3>Playoff chances</h3><div class="hubodds">${cell("Win division", sim && sim.div[id], "dv")}${cell("Win Super Bowl", sim && sim.rounds.champ[id])}</div>${sc ? scenarioHTML(id, sc) : ""}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook">Odds by week and the full path ›</button></div>`;
   }
   // injured starters
-  const inj = r ? `<div class="card"><h3>Injured starters<small>${r.inj.list.length ? "−" + r.inj.pts.toFixed(1) + " OVR" : "None"}</small></h3>${r.inj.list.length ? r.inj.list.map(p => `<div class="adj">${pbtn(p.id, `<span>${esc(p.name)} <em>${esc(p.pos)} · ${esc(p.role)}</em></span>`)}<em class="inj">${esc(shortInj(p.status))}</em></div>`).join("") : `<p class="pmeta">Every regular starter is available.</p>`}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="roster">Full injury report ›</button></div>` : "";
+  const inj = r ? `<div class="card"><h3>Injured starters<small>${r.inj.list.length ? "−" + r.inj.pts.toFixed(1) + " OVR" : "None"}</small></h3>${r.inj.list.length ? (() => { const all = injuryMap() || {}; return r.inj.list.map(p => injRow(Object.assign({}, all[p.id] || {}, { id: p.id, name: p.name, pos: p.pos, status: p.status, what: p.what || (all[p.id] || {}).what }), id, p)).join(""); })() : `<p class="pmeta">Every regular starter is available.</p>`}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="roster">Full injury report ›</button></div>` : "";
   // news
   const nk = "tnews-" + id, nc = CACHE.get(ckey(nk));
   if (D.live && (!nc || Date.now() - nc.at > 5 * 60e3)) cached(nk, 5 * 60e3, async () => { const l = X.news(await getJSON(`${API}/news?team=${encodeURIComponent(id)}&limit=24`)); return [...l.filter(x => x.nteams <= 3), ...l.filter(x => x.nteams > 3)]; }).then(again).catch(() => {});
