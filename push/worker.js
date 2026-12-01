@@ -6,6 +6,9 @@
      kickoff, scoring, final and close-game alerts to the phones that follow those teams.
    - every 10 minutes: reads the NFL's official YouTube channel feed and remembers which video is each
      game's "Game Highlights" (the feed only lists the newest 15 videos, so it's checked often)
+   - every 30 minutes, if a YouTube Data API key is set (secret YT_KEY): searches the NFL channel for finished
+     games this season that still have no video (older games, or any the feed skipped), at most 90 searches a
+     day so it stays inside YouTube's free allowance (each search costs 100 of 10,000 daily units)
    - GET  /hl                                                       { gameId: { v: videoId, t: title } } for the app's embedded player
    Storage (KV binding SIDELINE): "subs" = all subscriptions, "state" = last scoreboard snapshot, "yt" = highlight videos.
    Secret VAPID_PRIVATE_JWK signs pushes; VAPID_PUBLIC is the matching public key (base64url). */
@@ -140,6 +143,37 @@ async function ytTick(env) {
   if (added) await env.SIDELINE.put("yt", JSON.stringify(known));
 }
 
+/* ---------- filling in games the feed didn't catch, with YouTube search (needs YT_KEY) ---------- */
+const NFL_CHANNEL = "UCDVYQ4Zhbm3S2dlz7P1GBDg", DAILY_SEARCHES = 90, PER_RUN = 10;
+async function ytBackfill(env) {
+  if (!env.YT_KEY) return;
+  const day = new Date().toISOString().slice(0, 10);
+  const book = JSON.parse((await env.SIDELINE.get("ytb")) || "{}"); book.miss = book.miss || {};
+  if (book.day !== day) { book.day = day; book.n = 0; }
+  if (book.n >= DAILY_SEARCHES) return;
+  const now = await fetch(SCOREBOARD, { headers: { "user-agent": "sideline-push" } }).then(r => r.json()).catch(() => null); if (!now) return;
+  const year = (now.season || {}).year, cur = (now.season || {}).type === 2 ? (now.week || {}).number : 18;
+  const known = JSON.parse((await env.SIDELINE.get("yt")) || "{}");
+  let searched = 0, found = 0;
+  for (let wk = cur; wk >= 1 && searched < PER_RUN && book.n < DAILY_SEARCHES; wk--) {   // newest weeks first
+    const games = (await scoreboardFor(wk, year).catch(() => [])).filter(g => g.state === "post" && !known[g.id] && (book.miss[g.id] || 0) < 2);
+    for (const g of games) {
+      if (searched >= PER_RUN || book.n >= DAILY_SEARCHES) break;
+      const [a, h] = g.teams, q = `${a.displayName} vs ${h.displayName} Game Highlights ${year} Week ${wk}`;
+      const u = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=5&channelId=${NFL_CHANNEL}&q=${encodeURIComponent(q)}&key=${encodeURIComponent(env.YT_KEY)}`;
+      const r = await fetch(u); searched++; book.n++;
+      if (r.status === 403) { book.n = DAILY_SEARCHES; break; }   // allowance used up (or key restricted): stop until tomorrow
+      if (!r.ok) continue;
+      const items = ((await r.json()).items || []).map(it => ({ v: (it.id || {}).videoId, t: unent((it.snippet || {}).title || "") }));
+      const both = x => { const t = norm(x.t); return /game highlights/i.test(x.t) && g.teams.every(tm => t.includes(norm(tm.displayName || ""))) && (!/week \d+/i.test(x.t) || new RegExp(`week ${wk}\\b`, "i").test(x.t)); };
+      const pick = items.find(x => x.v && both(x));
+      if (pick) { known[g.id] = pick; found++; delete book.miss[g.id]; } else book.miss[g.id] = (book.miss[g.id] || 0) + 1;
+    }
+  }
+  if (found) await env.SIDELINE.put("yt", JSON.stringify(known));
+  if (searched) await env.SIDELINE.put("ytb", JSON.stringify(book));
+}
+
 const cors = origin => ({ "Access-Control-Allow-Origin": origin === ALLOWED_ORIGIN || /^http:\/\/localhost(:\d+)?$/.test(origin || "") ? origin : ALLOWED_ORIGIN, "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "content-type", "Vary": "Origin" });
 const json = (data, origin, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", ...cors(origin) } });
 
@@ -168,6 +202,8 @@ export default {
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(tick(env));
-    if (new Date(event.scheduledTime).getUTCMinutes() % 10 === 0) ctx.waitUntil(ytTick(env).catch(() => {}));
+    const m = new Date(event.scheduledTime).getUTCMinutes();
+    if (m % 10 === 0) ctx.waitUntil(ytTick(env).catch(() => {}));
+    if (m % 30 === 5) ctx.waitUntil(ytBackfill(env).catch(() => {}));
   }
 };
