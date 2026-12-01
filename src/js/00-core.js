@@ -277,8 +277,9 @@ function openGame(id) {
   if (sm && !pre && sm.players && sm.players.some(p => p.groups.length)) tabs.push(["box", "Box score"]);
   if (sm && (sm.drive || (sm.drives && sm.drives.length))) tabs.push(["plays", "Plays"]);
   if (sm && sm.scoring && sm.scoring.length) tabs.push(["scoring", "Scoring"]);
-  if (sm && sm.videos && sm.videos.length) tabs.push(["video", "Highlights"]);
+  const clips = gameClips(g, sm);
   if (sm && sm.preview) tabs.push(["preview", sm.preview.type === "Recap" ? "Recap" : "Preview"]);
+  if (clips.length) tabs.push(["video", "Highlights"]);
   if (hide) tabs.splice(1);
   if (!tabs.some(t => t[0] === S.gtab)) S.gtab = "overview";
   sh.innerHTML = `
@@ -333,7 +334,7 @@ function renderGameBody(g, sm) {
   } else if (S.gtab === "box") h += boxBlock(g, sm);
   else if (S.gtab === "plays") h += playsHTML(g, sm);
   else if (S.gtab === "scoring") h += scoringBlock(g, sm);
-  else if (S.gtab === "video") h += highlightsHTML(sm);
+  else if (S.gtab === "video") h += highlightsHTML(gameClips(g, sm));
   else if (S.gtab === "preview") {
     const p = sm.preview, link = safeUrl(p.link);
     const body = PUBLIC ? [p.desc].filter(Boolean) : (p.body && p.body.length ? p.body : [p.desc]);

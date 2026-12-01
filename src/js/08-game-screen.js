@@ -145,8 +145,28 @@ function swingsHTML(g, sm) {
   return `<div class="qh" style="margin-top:12px">Biggest swings</div>${sw.map(row).join("")}`;
 }
 /* ---------- highlight clips: play right in the app ---------- */
-function highlightsHTML(sm) {
-  const v = (sm && sm.videos) || []; if (!v.length) return `<p class="empty">No highlights yet.</p>`;
+/* highlight clips. ESPN's game summary rarely carries them now, but it files each game's clips under the
+   game in its news feed; every clip's own record has the video file, thumbnail and length */
+const CLIPS = "https://content.core.api.espn.com/v1/video/clips/";
+const loadClips = id => cached("clips-" + id, 20 * 60e3, async () => {
+  const d = await getJSON(`${API}/news?event=${encodeURIComponent(id)}&limit=20`);
+  const ids = [...new Set((d.articles || []).filter(a => a.type === "Media").map(a => { const h = (((a.links || {}).api || {}).self || {}).href, m = String(h || "").match(/clips\/(\d+)/); return m ? m[1] : null; }).filter(Boolean))].slice(0, 8);
+  const got = await Promise.all(ids.map(c => getJSON(CLIPS + c).then(x => { const v = (x.videos || [x])[0] || {}, L = v.links || {}, src = L.source || {}; return { t: v.headline, dur: v.duration, img: v.thumbnail, mp4: (src.HD && src.HD.href) || src.href, web: (L.web || {}).href }; }).catch(() => null)));
+  return got.filter(v => v && v.mp4);
+});
+// the clips for a game: the summary's own if it has any, otherwise the news feed's (fetched once, then the screen redraws)
+function gameClips(g, sm) {
+  if (sm && sm.videos && sm.videos.length) return sm.videos;
+  const have = peek("clips-" + g.id); if (have) return have;
+  if (D.live && !D.past && g.state !== "pre" && !gameClips.asked[g.id]) {
+    gameClips.asked[g.id] = true;
+    loadClips(g.id).then(list => { const sh = $("#sheet"); if (list.length && !sh.hidden && sh.dataset.game === g.id) { const tp = sh.scrollTop; S.keepTabs = true; try { openGame(g.id); } finally { S.keepTabs = false; } sh.scrollTop = tp; } }).catch(() => {});
+  }
+  return [];
+}
+gameClips.asked = {};
+function highlightsHTML(v) {
+  v = v || []; if (!v.length) return `<p class="empty">No highlights yet.</p>`;
   const mmss = s => s ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : "";
   return `<div class="vgrid">${v.map(x => { const src = safeUrl(x.mp4), img = safeUrl(x.img), web = safeUrl(x.web); return src ? `<div class="card vcard"><video controls playsinline preload="none" ${img ? `poster="${esc(img)}"` : ""} src="${esc(src)}"></video><div class="vt"><b>${esc(x.t)}</b><span>${esc(mmss(x.dur))}${web ? ` · <a href="${esc(web)}" target="_blank" rel="noopener">ESPN</a>` : ""}</span></div></div>` : ""; }).join("")}</div><p class="note">Video from ESPN.</p>`;
 }
