@@ -15,7 +15,7 @@ const MS_KEYS = ["passing.passingYards", "passing.passingTouchdowns", "rushing.r
 async function loadPlayerFeed() {
   return cached("pfeed5", 60 * 60e3, async () => {
     // ESPN only fills in the category asked for, so ask for each one (sorted by usage, so the starters are always included)
-    const Q = [["offense:passing", "passing.passingAttempts", 100], ["offense:rushing", "rushing.rushingAttempts", 200], ["offense:receiving", "receiving.receptions", 400], ["defense:defensive", "defensive.totalTackles", 600], ["specialTeams:kicking", "kicking.fieldGoalAttempts", 40]];
+    const Q = [["offense:passing", "passing.passingAttempts", 100], ["offense:rushing", "rushing.rushingAttempts", 200], ["offense:receiving", "receiving.receptions", 400], ["defense:defensive", "defensive.totalTackles", 1000], ["specialTeams:kicking", "kicking.fieldGoalAttempts", 40]];
     const pages = await Promise.all(Q.map(([c, so, n]) => getJSON(`${WAPI}/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=false&page=1&limit=${n}&category=${encodeURIComponent(c)}&sort=${encodeURIComponent(so + ":desc")}&season=${D.season}&seasontype=2`).catch(() => ({}))));
     const ath = {};
     for (const d of pages) {
@@ -136,7 +136,8 @@ function currentStarters(ply, nfv, done, outNow) {
   const nfp = nfv && nfv.players || null, roster = {};
   for (const [pid, x] of Object.entries(ply)) if (SGRP(x.p)) (roster[x.t] = roster[x.t] || {})[pid] = x;
   // a player who has taken snaps but hasn't recorded a stat yet (a new starting quarterback, say) still counts
-  if (nfp) for (const [pid, u] of Object.entries(nfp)) if (u.team && u.pos && SGRP(u.pos) && !(roster[u.team] || {})[pid]) (roster[u.team] = roster[u.team] || {})[pid] = { t: u.team, p: u.pos, n: "", gp: (u.wk || []).length };
+  const nm = {}; if (nfv) for (const t of Object.values(nfv.teams)) for (const x of t.starters || []) if (x.espn) nm[x.espn] = x.name;
+  if (nfp) for (const [pid, u] of Object.entries(nfp)) if (u.team && u.pos && SGRP(u.pos) && !(roster[u.team] || {})[pid]) (roster[u.team] = roster[u.team] || {})[pid] = { t: u.team, p: u.pos, n: nm[pid] || "", gp: (u.wk || []).length };
   const weeks = {}; for (const g of done) for (const t of [g.home.id, g.away.id]) (weeks[t] = weeks[t] || new Set()).add(g.wk);
   const vol = { QB: x => x.att, RB: x => x.car + x.tgt, WR: x => x.tgt, TE: x => x.tgt, DL: x => x.tk + 4 * x.sacks, LB: x => x.tk, DB: x => x.tk + 3 * x.pd };
   const out = {};

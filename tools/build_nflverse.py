@@ -156,16 +156,7 @@ def adv_stats(season, pbp, players):
     except Exception as e:
         print(f"::notice::position efficiency skipped ({e})")
 
-    # Next Gen Stats: the season rows (week 0) for the regular season
-    def ngs(kind):
-        try:
-            d = pd.read_csv(io.BytesIO(fetch(f"nextgen_stats/ngs_{season}_{kind}.csv.gz")), compression="gzip")
-            d = d[d.season_type == "REG"] if "season_type" in d.columns else d
-            season_rows = d[d.week == 0] if "week" in d.columns else d
-            return season_rows if len(season_rows) else d
-        except Exception as e:
-            print(f"::notice::Next Gen Stats {kind} unavailable ({e})")
-            return None
+    ngs = lambda kind: read_ngs(season, kind)
     pa = ngs("passing")
     if pa is not None and "team_abbr" in pa.columns:
         for abbr, d in pa.groupby("team_abbr"):
@@ -186,6 +177,28 @@ def adv_stats(season, pbp, players):
             if "avg_yac_above_expectation" in d.columns and "receptions" in d.columns:
                 put(tid, g, "yacoe", wavg(d, "avg_yac_above_expectation", "receptions"))
     return adv
+
+
+def read_ngs(season, kind):
+    """Next Gen Stats season rows (week 0, regular season). nflverse publishes per-season files for some
+    years and one combined file for all of them; try both."""
+    for path in (f"nextgen_stats/ngs_{season}_{kind}.csv.gz", f"nextgen_stats/ngs_{kind}.csv.gz"):
+        try:
+            d = pd.read_csv(io.BytesIO(fetch(path)), compression="gzip", low_memory=False)
+        except Exception as e:
+            err = e
+            continue
+        if "season" in d.columns:
+            d = d[d.season == season]
+        if "season_type" in d.columns:
+            d = d[d.season_type == "REG"]
+        if "week" in d.columns:
+            d = d[d.week == 0]
+        if len(d):
+            return d
+        err = "no season rows yet"
+    print(f"::notice::Next Gen Stats {kind} unavailable ({err})")
+    return None
 
 
 def player_adv(season, pbp, players, usage):
@@ -273,14 +286,7 @@ def player_adv(season, pbp, players, usage):
             if "def_missed_tackles" in t.columns and "def_tackles_combined" in t.columns and r.def_tackles_combined + r.def_missed_tackles >= 10:
                 put(eid, "miss", r.def_missed_tackles / (r.def_tackles_combined + r.def_missed_tackles))
 
-    def ngs(kind):
-        try:
-            d = pd.read_csv(io.BytesIO(fetch(f"nextgen_stats/ngs_{season}_{kind}.csv.gz")), compression="gzip")
-            d = d[d.season_type == "REG"] if "season_type" in d.columns else d
-            return d[d.week == 0] if "week" in d.columns and (d.week == 0).any() else None
-        except Exception as e:
-            print(f"::notice::Next Gen Stats {kind} (players) unavailable ({e})")
-            return None
+    ngs = lambda kind: read_ngs(season, kind)
     for kind, cols in (("passing", [("completion_percentage_above_expectation", "cpoe")]),
                        ("rushing", [("rush_yards_over_expected_per_att", "ryoe")]),
                        ("receiving", [("avg_separation", "sep"), ("avg_yac_above_expectation", "yacoe")])):
