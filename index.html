@@ -4256,38 +4256,49 @@ function currentStarters(ply, nfv, done, outNow) {
   }
   return out;
 }
-/* each starter's numbers, shrunk toward a replacement-level player (the 30th percentile of starters at the position)
-   by how much he has played: a backup with two games isn't judged like a full-season starter. Weighted by slot. */
+/* each starter's numbers, shrunk toward a replacement-level player in the same slot (the 30th percentile of every
+   team's No. 1 back, No. 2 back and so on) by how much he has played, so a backup with two games isn't judged like a
+   full-season starter. Per-game totals (yards, touchdowns, sacks) add up across the starting group: what it produces
+   together. Rates (yards per carry, EPA) are weighted by each player's carries or targets, so a third-down back with
+   eight carries barely moves the backfield's rushing efficiency. */
 function starterUnits(ply, nfv, lineup) {
   const nfp = nfv && nfv.players || {};
   const ad = (pid, k) => { const a = nfp[pid] && nfp[pid].adv, v = a ? +a[k] : NaN; return isFinite(v) ? v : null; };
-  const pg = k => x => x.gp ? x[k] / x.gp : null, rate = (a, b) => x => x[b] ? x[a] / x[b] : null, neg = f => (x, id) => { const v = f(x, id); return v == null ? null : -v; };
   const G = x => x.gp, ATT = x => x.att, CAR = x => x.car, TGT = x => x.tgt;
+  const neg = f => (x, id) => { const v = f(x, id); return v == null ? null : -v; };
+  const sum = (f, k) => ({ f: x => x.gp ? f(x) / x.gp : null, nf: G, k, sum: true });           // per game, added up across starters
+  const rt = (f, nf, k) => ({ f, nf, k });                                                         // a rate, weighted by sample
   const rating = x => { if (!x.att) return null; const c = v => Math.max(0, Math.min(2.375, v)); return (c((x.cmp / x.att - .3) * 5) + c((x.pyd / x.att - 3) * .25) + c(x.ptd / x.att * 20) + c(2.375 - x.int / x.att * 25)) / 6 * 100; };
-  const recv = [[pg("yds"), G, 3], [rate("yds", "tgt"), TGT, 30], [pg("td"), G, 4], [rate("rec", "tgt"), TGT, 30], [pg("fd"), G, 3],
-    [(x, id) => ad(id, "tepa"), TGT, 30], [(x, id) => ad(id, "sep"), TGT, 30], [(x, id) => ad(id, "yacoe"), TGT, 30], [neg((x, id) => ad(id, "drop")), TGT, 30], [(x, id) => ad(id, "cbtk"), TGT, 30], [(x, id) => ad(id, "rat"), TGT, 30]];
+  const recv = [sum(x => x.yds, 2), rt(x => x.tgt ? x.yds / x.tgt : null, TGT, 30), sum(x => x.td, 3), rt(x => x.tgt ? x.rec / x.tgt : null, TGT, 30), sum(x => x.fd, 2),
+    rt((x, id) => ad(id, "tepa"), TGT, 30), rt((x, id) => ad(id, "sep"), TGT, 30), rt((x, id) => ad(id, "yacoe"), TGT, 30), rt(neg((x, id) => ad(id, "drop")), TGT, 30), rt((x, id) => ad(id, "cbtk"), TGT, 30), rt((x, id) => ad(id, "rat"), TGT, 30)];
   const M = {
-    QB: [[rating, ATT, 150], [x => x.att ? (x.pyd - x.sky) / (x.att + x.sk) : null, ATT, 150], [neg(rate("int", "att")), ATT, 250], [pg("pyd"), G, 3],
-      [(x, id) => ad(id, "epa"), (x, id) => ad(id, "drp") || x.att, 150], [(x, id) => ad(id, "cpoe"), ATT, 150], [neg((x, id) => ad(id, "bad")), ATT, 150],
+    QB: [rt(rating, ATT, 150), rt(x => x.att ? (x.pyd - x.sky) / (x.att + x.sk) : null, ATT, 150), rt(neg(x => x.att ? x.int / x.att : null), ATT, 250), sum(x => x.pyd, 2),
+      rt((x, id) => ad(id, "epa"), (x, id) => ad(id, "drp") || x.att, 150), rt((x, id) => ad(id, "cpoe"), ATT, 150), rt(neg((x, id) => ad(id, "bad")), ATT, 150),
       // a quarterback who runs: yards and TDs per game, a fixed 15% of the unit (it's a running stat)
-      [x => x.gp ? (x.ryd / 10 + x.rtd * 6) / x.gp : null, G, 3, .15]],
-    RB: [[pg("ryd"), G, 3], [rate("ryd", "car"), CAR, 60], [x => x.gp ? (x.rtd + x.td) / x.gp : null, G, 4], [pg("yds"), G, 3], [x => x.gp ? (x.rfd + x.fd) / x.gp : null, G, 3],
-      [(x, id) => ad(id, "repa"), CAR, 60], [(x, id) => ad(id, "ryoe"), CAR, 60], [(x, id) => ad(id, "yac"), CAR, 60], [(x, id) => ad(id, "rbtk"), CAR, 60]],
+      Object.assign(sum(x => x.ryd / 10 + x.rtd * 6, 2), { share: .15 })],
+    RB: [sum(x => x.ryd, 2), rt(x => x.car ? x.ryd / x.car : null, CAR, 60), sum(x => x.rtd + x.td, 3), sum(x => x.yds, 2), sum(x => x.rfd + x.fd, 2),
+      rt((x, id) => ad(id, "repa"), CAR, 60), rt((x, id) => ad(id, "ryoe"), CAR, 60), rt((x, id) => ad(id, "yac"), CAR, 60), rt((x, id) => ad(id, "rbtk"), CAR, 60)],
     WR: recv, TE: recv,
-    DL: [[pg("sacks"), G, 4], [pg("tfl"), G, 4], [(x, id) => { const v = ad(id, "prs"); return v != null && x.gp ? v / x.gp : null; }, G, 4], [neg((x, id) => ad(id, "miss")), G, 4]],
-    LB: [[pg("tk"), G, 3], [pg("tfl"), G, 4], [pg("sacks"), G, 4], [pg("pd"), G, 4], [neg((x, id) => ad(id, "ratA")), (x, id) => ad(id, "tgtA") || 0, 30], [neg((x, id) => ad(id, "miss")), G, 4]],
-    DB: [[pg("pd"), G, 4], [pg("ints"), G, 6], [neg((x, id) => ad(id, "ratA")), (x, id) => ad(id, "tgtA") || 0, 30], [neg((x, id) => ad(id, "miss")), G, 4]]
+    DL: [sum(x => x.sacks, 3), sum(x => x.tfl, 3), { f: (x, id) => { const v = ad(id, "prs"); return v != null && x.gp ? v / x.gp : null; }, nf: G, k: 3, sum: true }, rt(neg((x, id) => ad(id, "miss")), G, 4)],
+    LB: [sum(x => x.tk, 2), sum(x => x.tfl, 3), sum(x => x.sacks, 3), sum(x => x.pd, 3), rt(neg((x, id) => ad(id, "ratA")), (x, id) => ad(id, "tgtA") || 0, 30), rt(neg((x, id) => ad(id, "miss")), G, 4)],
+    DB: [sum(x => x.pd, 3), sum(x => x.ints, 4), rt(neg((x, id) => ad(id, "ratA")), (x, id) => ad(id, "tgtA") || 0, 30), rt(neg((x, id) => ad(id, "miss")), G, 4)]
   };
   const X = pid => ply[pid] || { gp: 0 }, out = {};
+  const pct30 = a => { a = [...a].sort((p, q) => p - q); return a[Math.floor(a.length * .3)]; };
   for (const [g, list] of Object.entries(M)) {
     out[g] = [];
-    for (const [f, nf, k, share] of list) {
-      // replacement level from every team's starters at the position; a measure with too little data is left out
-      const raw = []; for (const L of Object.values(lineup)) for (const st of L[g] || []) { const v = f(X(st.id), st.id); if (v != null && isFinite(v)) raw.push(v); }
-      if (raw.length < 16) continue;
-      raw.sort((a, b) => a - b); const prior = raw[Math.floor(raw.length * .3)];
-      const m = id => { const L = (lineup[id] || {})[g] || []; if (!L.length) return null; let s = 0, w = 0;
-        for (const st of L) { const x = X(st.id), v = f(x, st.id), n = v != null && isFinite(v) ? Math.max(0, +nf(x, st.id) || 0) : 0; s += st.w * (n ? (n * v + k * prior) / (n + k) : prior); w += st.w; }
+    const slots = SLOTS[g].length;
+    for (const { f, nf, k, sum: isSum, share } of list) {
+      // replacement level per slot, from every team's player in that slot; a measure with too little data is left out
+      const bySlot = Array.from({ length: slots }, () => []), all = [];
+      for (const L of Object.values(lineup)) (L[g] || []).forEach((st, i) => { const v = f(X(st.id), st.id); if (v != null && isFinite(v)) { bySlot[i].push(v); all.push(v); } });
+      if (all.length < 16) continue;
+      const prior = bySlot.map(a => a.length >= 16 ? pct30(a) : pct30(all));
+      const shrunk = (st, i) => { const x = X(st.id), v = f(x, st.id), n = v != null && isFinite(v) ? Math.max(0, +nf(x, st.id) || 0) : 0; return { v: n ? (n * v + k * prior[i]) / (n + k) : prior[i], n }; };
+      const m = id => { const L = (lineup[id] || {})[g] || [];
+        if (isSum) { let s = 0; for (let i = 0; i < slots; i++) s += L[i] ? shrunk(L[i], i).v : prior[i]; return s; }   // an empty slot is a replacement player
+        if (!L.length) return null; let s = 0, w = 0;
+        L.forEach((st, i) => { const r = shrunk(st, i), wt = st.w * (r.n + k * .2); s += wt * r.v; w += wt; });
         return s / w; };
       if (share) m.share = share;
       out[g].push(m);
@@ -5079,7 +5090,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "91b0d660b428";   // set by make_web.py
+const BUILD = "280ac9136137";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 60e3) return; verAt = Date.now();
