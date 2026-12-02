@@ -386,12 +386,12 @@ function matchupCard(g, inner) {
   const TL = teamLiveAdjust(bt), B = TL.bt;
   const keys = ["pts", "ptsA", "yds", "ydsA", "pass", "rush", "third", "to", "sacks"];
   const rows = keys.map(k => { const s = TSTAT.find(x => x.k === k), { ranks } = tstatRanks(B, s), a = tstatVal(B, A, s), h = tstatVal(B, H, s); if (!a || !h) return ""; const aBetter = s.low ? a.v < h.v : a.v > h.v, same = a.v === h.v;
-    return `<div class="mrow"><span class="${!same && aBetter ? "b" : ""}">${esc(s.fmt(a.v))}${tdl(s, teamDelta(TL, A, s))} ${rankChip(ranks[A])}</span><em>${esc(s.label)}</em><span class="${!same && !aBetter ? "b" : ""}">${rankChip(ranks[H])} ${esc(s.fmt(h.v))}${tdl(s, teamDelta(TL, H, s))}</span></div>`; }).join("");
+    return `<div class="mrow"><span class="${!same && aBetter ? "b" : ""}"><i>${esc(s.fmt(a.v))}${tdl(s, teamDelta(TL, A, s))}</i>${rankChip(ranks[A])}</span><em>${esc(s.label)}</em><span class="${!same && !aBetter ? "b" : ""}">${rankChip(ranks[H])}<i>${esc(s.fmt(h.v))}${tdl(s, teamDelta(TL, H, s))}</i></span></div>`; }).join("");
   const sched = peek("sched-" + A);
   let h2h = "";
   if (sched) {
     const met = schedEvents(sched).filter(e => e.opp === H && e.state === "post" && e.id !== g.id);
-    if (met.length) h2h = `<div class="qh">Earlier this season</div>${met.map(e => `<button class="srow" data-act="game" data-id="${esc(e.id)}"><span class="wk">W${esc(e.week)}</span>${logo(e.win ? A : H)}<b>${esc(abbr(e.win ? A : H))} won ${esc(Math.max(+e.my, +e.their))}-${esc(Math.min(+e.my, +e.their))}</b></button>`).join("")}`;
+    if (met.length) h2h = `<div class="qh">Earlier this season</div>${met.map(e => `<button class="srow" data-act="game" data-id="${esc(e.id)}"><span class="wk">W${esc(e.week)}</span><span class="vs"></span>${logo(e.win ? A : H)}<b>${esc(abbr(e.win ? A : H))} won ${esc(Math.max(+e.my, +e.their))}-${esc(Math.min(+e.my, +e.their))}</b></button>`).join("")}`;
   } else teamSchedule(A).then(() => reGame(g)).catch(() => {});
   const body = `<div class="mhead"><span>${logo(A)}${esc(g.away.abbr)}</span><span>${esc(g.home.abbr)}${logo(H)}</span></div>${rows}${h2h}<p class="pmeta">Season averages with each team's league rank.</p>`;
   return inner ? body : `<div class="card"><h3>Season matchup</h3>${body}</div>`;

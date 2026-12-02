@@ -215,7 +215,7 @@ function gameCard(g) {
   const row = (t, o) => {
     const lost = post && !t.winner && o.winner && !hide;
     const has = live && g.poss && g.poss === t.id;
-    return `<div class="trow${lost ? " lost" : ""}">${logo(t.id)}<div class="tn"><b>${esc(t.abbr)}</b>${isMine(t.id) ? '<span class="mystar" aria-label="my team">★</span>' : ""}${OVC && OVC.by[t.id] ? `<i class="covr ${tierOf(OVC.by[t.id].ovr)}" title="Team rating">${OVC.by[t.id].ovr}</i>` : ""}<span>${esc(t.name)}${t.record && !hide ? " · " + esc(t.record) : ""}</span>${has && !hide ? football : ""}</div><div class="sc num">${pre || hide ? "" : esc(t.score)}</div></div>`;
+    return `<div class="trow${lost ? " lost" : ""}">${logo(t.id)}<div class="tn"><b>${esc(t.abbr)}</b>${OVC && OVC.by[t.id] ? `<i class="covr ${tierOf(OVC.by[t.id].ovr)}" title="Team rating">${OVC.by[t.id].ovr}</i>` : ""}<span>${esc(t.name)}${t.record && !hide ? " · " + esc(t.record) : ""}</span>${isMine(t.id) ? '<span class="mystar" aria-label="my team">★</span>' : ""}${has && !hide ? football : ""}</div><div class="sc num">${pre || hide ? "" : esc(t.score)}</div></div>`;
   };
   let meta;
   if (hide) meta = `<span class="pill hid">🙈 Score hidden</span><span>${live ? "In progress" : "Played"} · tap the game to reveal</span>`;
@@ -475,10 +475,12 @@ function liveChip(id) {
 function confHTML(conf) {
   const SOSC = D.live && !D.past ? sosLeft() : null;   // hardest remaining schedules in red, easiest in green
   const sign = v => { const n = parseInt(v); return isNaN(n) ? "" : n > 0 ? "pos" : n < 0 ? "neg" : ""; };
+  const hasT = conf.divs.some(d => d.rows.some(r => +r.t));   // the same columns in every division, so they line up
+  const cols = `<colgroup><col class="c-team">${"<col class=\"c-n\">".repeat(hasT ? 3 : 2)}<col class="c-pct"><col class="c-pct"><col class="c-strk"><col class="c-pt"><col class="c-pt"><col class="c-rec"><col class="c-rec"><col class="c-rec">${SOSC ? '<col class="c-sos">' : ""}</colgroup>`, tw = 158 + 30 * (hasT ? 3 : 2) + 52 * 2 + 48 + 44 * 2 + 54 * 3 + (SOSC ? 66 : 0);
   return `<h2 class="sect-h">${esc(conf.name)} standings · seeds = playoff spot</h2><div class="sgrid">${conf.divs.map(d => `
-    <div class="card div"><h3>${esc(d.name.replace(/^(AFC|NFC) /, ""))}</h3><div class="scroll-x" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table class="std">
-      <thead><tr><th>Team</th><th>W</th><th>L</th>${d.rows.some(r => +r.t) ? "<th>T</th>" : ""}<th>Pct</th><th>Diff</th><th>Strk</th><th>PF</th><th>PA</th><th>Home</th><th>Road</th><th>Div</th>${SOSC ? '<th title="Strength of remaining schedule, 1 = hardest">SOS left</th>' : ""}</tr></thead>
-      <tbody>${d.rows.map(r => `<tr${isMine(r.id) ? ' class="mine"' : ""}><td><button class="tcell tlink" data-act="team" data-id="${esc(r.id)}"><span class="seed">${+r.seed && +r.seed <= 7 ? esc(r.seed) : ""}</span>${logo(r.id)}<b>${esc(r.name)}</b>${isMine(r.id) ? '<span class="mystar">★</span>' : ""}${liveChip(r.id)}</button></td><td>${esc(r.w)}</td><td>${esc(r.l)}</td>${d.rows.some(x => +x.t) ? `<td>${esc(r.t)}</td>` : ""}<td>${esc(r.pct)}</td><td class="${sign(r.diff)}">${esc(r.diff)}</td><td>${esc(r.strk)}</td><td>${esc(r.pf)}</td><td>${esc(r.pa)}</td><td>${esc(r.home)}</td><td>${esc(r.road)}</td><td>${esc(r.div)}</td>${SOSC ? `<td class="${SOSC.rank[r.id] <= 8 ? "neg" : SOSC.rank[r.id] >= 25 ? "pos" : ""}">${SOSC.rank[r.id] ? ordinal(SOSC.rank[r.id]) : "–"}</td>` : ""}</tr>`).join("")}</tbody>
+    <div class="card div"><h3>${esc(d.name.replace(/^(AFC|NFC) /, ""))}</h3><div class="scroll-x" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table class="std" style="min-width:${tw}px">${cols}
+      <thead><tr><th>Team</th><th>W</th><th>L</th>${hasT ? "<th>T</th>" : ""}<th>Pct</th><th>Diff</th><th>Strk</th><th>PF</th><th>PA</th><th>Home</th><th>Road</th><th>Div</th>${SOSC ? '<th title="Strength of remaining schedule, 1 = hardest">SOS left</th>' : ""}</tr></thead>
+      <tbody>${d.rows.map(r => `<tr${isMine(r.id) ? ' class="mine"' : ""}><td><button class="tcell tlink" data-act="team" data-id="${esc(r.id)}"><span class="seed">${+r.seed && +r.seed <= 7 ? esc(r.seed) : ""}</span>${logo(r.id)}<b>${esc(r.name)}</b>${isMine(r.id) ? '<span class="mystar">★</span>' : ""}${liveChip(r.id)}</button></td><td>${esc(r.w)}</td><td>${esc(r.l)}</td>${hasT ? `<td>${esc(r.t || 0)}</td>` : ""}<td>${esc(r.pct)}</td><td class="${sign(r.diff)}">${esc(r.diff)}</td><td>${esc(r.strk)}</td><td>${esc(r.pf)}</td><td>${esc(r.pa)}</td><td>${esc(r.home)}</td><td>${esc(r.road)}</td><td>${esc(r.div)}</td>${SOSC ? `<td class="${SOSC.rank[r.id] <= 8 ? "neg" : SOSC.rank[r.id] >= 25 ? "pos" : ""}">${SOSC.rank[r.id] ? ordinal(SOSC.rank[r.id]) : "–"}</td>` : ""}</tr>`).join("")}</tbody>
     </table></div></div>`).join("")}</div><p class="note">Swipe a table sideways for points, home/road and division records.</p>`;
 }
 

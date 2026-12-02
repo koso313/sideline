@@ -65,7 +65,7 @@ function pcardLog(p) {
   const bye = sched && sched.byeWeek;
   const bx = cur ? BOX[p.id] : null, curWk = (D.weeks[D.week - 1] || {}).num;
   const cell = (v, i) => { const c = heat(PG, names[i], v); return `<td${c ? ` class="hc ${c}"` : ""}>${esc(v)}</td>`; };
-  const row = (wk, r) => { const m = r.m, tm = (m.team || {}).id; return `<tr><td>${wk}</td><td>${esc((m.atVs || "") + " " + ((m.opponent || {}).abbreviation || ""))}${tm && tm !== tid ? `<small class="trd">${esc((m.team || {}).abbreviation || "")}</small>` : ""}</td><td><i class="${esc(m.gameResult || "")}">${esc(m.gameResult || "")}</i> ${esc(m.score || "")}</td>${r.e.stats.map(cell).join("")}</tr>`; };
+  const row = (wk, r) => { const m = r.m, tm = (m.team || {}).id; return `<tr><td>${wk}</td><td>${esc((m.atVs || "") + " " + ((m.opponent || {}).abbreviation || ""))}${tm && tm !== tid ? `<small class="trd">${esc((m.team || {}).abbreviation || "")}</small>` : ""}</td><td class="res"><i class="${esc(m.gameResult || "")}">${esc(m.gameResult || "")}</i> ${esc(m.score || "")}</td>${r.e.stats.map(cell).join("")}</tr>`; };
   const maxWk = Math.max(18, ...Object.keys(byWk).map(Number), ...Object.keys(fut).map(Number));
   const rows = [];
   for (let wk = 1; wk <= maxWk; wk++) {

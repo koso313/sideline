@@ -58,8 +58,8 @@ function openPickem(wkNum) {
   };
   const games = [...w.games].sort((a, b) => (a.date < b.date ? -1 : 1));
   const open = games.filter(g => g.state === "pre");
-  const tbl = `<div class="card"><h3>Records<small>Regular season</small></h3><div class="pkt"><span></span><span>${esc(w.label)}</span><span>Season</span></div>
-    ${[["You", "me"], ["Sideline", "sl"], ["Favorites", "fav"]].map(([l, k]) => `<div class="pkt"><b>${l}</b><span>${recTxt(W[k])}</span><span>${recTxt(rec[k])} <small>${pctTxt(rec[k])}</small></span></div>`).join("")}
+  const tbl = `<div class="card"><h3>Records<small>Regular season</small></h3><div class="pkrec"><span></span><span>${esc(w.label)}</span><span>Season</span></div>
+    ${[["You", "me"], ["Sideline", "sl"], ["Favorites", "fav"]].map(([l, k]) => `<div class="pkrec"><b>${l}</b><span>${recTxt(W[k])}</span><span>${recTxt(rec[k])} <small>${pctTxt(rec[k])}</small></span></div>`).join("")}
     ${rec.me[0] + rec.me[1] ? `<p class="pmeta">On the games you picked: you ${recTxt(rec.me)}, Sideline ${recTxt(rec.slOnMine)}${rec.favOnMine[0] + rec.favOnMine[1] ? `, favorites ${recTxt(rec.favOnMine)}` : ""}.</p>` : ""}
     <p class="pmeta">Sideline picks every game with the team ratings it had going into that week. Favorites are counted from when this app first saw each game's line, since ESPN drops lines once games finish.</p></div>`;
   const tools = open.length ? `<div class="tools"><button class="chip" data-act="pkcopy" data-id="${w.num}" aria-label="Copy Sideline's picks">Copy Sideline</button><button class="chip" data-act="pkfav" data-id="${w.num}" aria-label="Pick the favorites">Favorites</button><button class="chip" data-act="pkclear" data-id="${w.num}" aria-label="Clear my picks">Clear</button></div>` : "";

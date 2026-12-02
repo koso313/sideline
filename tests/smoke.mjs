@@ -4,6 +4,7 @@
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");   // works with a local or global install
+import { alignCheck } from "./align-check.mjs";
 
 const BASE = process.argv[2] || "http://localhost:8080";
 const results = [];
@@ -31,7 +32,15 @@ const screen = async (name, hash, selector, extra) => {
     if (extra) await extra();
     await page.waitForSelector(selector, { timeout: 60000 });
     errors.length > before ? fail(name, errors.slice(before).join(" | ").slice(0, 200)) : pass(name);
+    await columns(name);
   } catch (e) { fail(name, `didn't load (${selector})`); }
+};
+// every list of repeated rows on the screen must line up (values, rank chips, badges), at the current width
+const misaligned = [];
+let checkedScreens = 0;
+const columns = async name => {
+  try { await page.waitForTimeout(1200); const w = page.viewportSize().width; const bad = await page.evaluate(alignCheck); checkedScreens++;
+    for (const b of bad) misaligned.push(`${name} (${w}px): ${b}`); } catch (e) {}
 };
 const tap = sel => async () => { await page.waitForSelector(sel, { timeout: 30000 }); await page.click(sel); };
 
@@ -54,6 +63,23 @@ await screen("All scores", "#scores", '#subnav [data-act="homeview"]', tap('[dat
 await screen("Team compare", "#tcmp-26-25", "#sheet .tcmp");
 await screen("Search start page", "#search", "#sres .qh, #sres .pmeta");
 await screen("Team rankings: advanced", "#stats", ".trank", tap('[data-act="stseg"][data-id="teams"]'));
+// the season-stats matchup shows on upcoming games: open the next week's first game (skipped quietly if there isn't one)
+try { await page.goto(BASE + "/#scores"); await tap('[data-act="allscores"]')(); const wk = await page.$$eval("#subnav [data-week]", els => { const on = els.findIndex(e => e.getAttribute("aria-pressed") === "true" || e.classList.contains("on")); return (els[on + 1] || els[on] || {}).dataset?.week; });
+  if (wk) { await page.click(`#subnav [data-week="${wk}"]`); await page.waitForTimeout(2500); }
+  await tap("#view [data-game]")(); await page.waitForTimeout(3000); await page.click('[data-act="mtab"][data-id="stats"]', { timeout: 8000 });
+  await page.waitForSelector(".mrow", { timeout: 30000 }); await columns("Matchup: season stats"); } catch (e) {}
+await screen("Team page: ratings", "#team-26", ".units2", tap('[data-act="teamtab"][data-id="ratings"]'));
+await screen("Team page: schedule", "#team-26", "#tbody .card", tap('[data-act="teamtab"][data-id="schedule"]'));
+await screen("Team page: roster", "#team-26", "#tbody .card", tap('[data-act="teamtab"][data-id="roster"]'));
+await screen("Player page: career", "#player-3139477", "#sheet .card", tap('[data-act="pltab"][data-id="career"]'));
+// the same screens with the Duo open (two panes)
+await page.setViewportSize({ width: 859, height: 604 });
+for (const [n, h, sel, x] of [["Home", "#scores", "#view .hhero"], ["Standings", "#standings", "#view table"], ["Team ratings", "#standings", ".rrow", tap('[data-act="stview"][data-id="ratings"]')],
+  ["Stats: players", "#stats", ".lhero, .llist"], ["Team page", "#team-26", "#tbody .card"], ["Game screen", "#scores", "#gbody .card", tap("#view [data-game]")]]) {
+  try { await page.goto(BASE + "/" + h); if (x) await x(); await page.waitForSelector(sel, { timeout: 60000 }); await columns(n + ", Duo open"); } catch (e) {}
+}
+await page.setViewportSize({ width: 402, height: 880 });
+misaligned.length ? fail("Columns line up", misaligned.slice(0, 12).join("<br>").replace(/\|/g, "/")) : pass("Columns line up", `${checkedScreens} screens checked at both Duo widths`);
 
 // --- the math ---
 try {
