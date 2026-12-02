@@ -36,10 +36,9 @@ function teamSections(id, R, loaded, again) {
   // playoff chances and this week's scenarios
   let odds = "";
   if (loaded && D.live) {
-    const sim = simPlayoffs(seasonGames(), null, again);
+    // the odds themselves are on the team card at the top of Home; this card is this week's clinching scenarios
     const sc = clinchScenarios()[id];
-    const cell = (l, p, k) => `<div><b>${p == null ? "…" : fmtP(p)}${k ? oddsTrend(id, p, k) : ""}</b><span>${l}</span></div>`;
-    odds = `<div class="card"><h3>Playoff chances</h3><div class="hubodds">${cell("Win division", sim && sim.div[id], "dv")}${cell("Win Super Bowl", sim && sim.rounds.champ[id])}</div>${sc ? scenarioHTML(id, sc) : ""}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook">Odds by week and the full path ›</button></div>`;
+    if (sc) odds = `<div class="card"><h3>Playoff scenarios</h3>${scenarioHTML(id, sc)}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook">Odds by week and the full path ›</button></div>`;
   }
   // injured starters
   const inj = r ? `<div class="card"><h3>Injured starters<small>${r.inj.list.length ? "−" + r.inj.pts.toFixed(1) + " OVR" : "None"}</small></h3>${r.inj.list.length ? (() => { const all = injuryMap() || {}; return r.inj.list.map(p => injRow(Object.assign({}, all[p.id] || {}, { id: p.id, name: p.name, pos: p.pos, status: p.status, what: p.what || (all[p.id] || {}).what }), id, p)).join(""); })() : `<p class="pmeta">Every regular starter is available.</p>`}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="roster">Full injury report ›</button></div>` : "";

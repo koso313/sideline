@@ -87,7 +87,7 @@ function renderHome() {
   const lv = n.live, lvHide = lv && spoilOn(lv);
   const sub = lv ? (lvHide ? `<b class="lv">LIVE</b> ${esc(atVs(lv, id))} ${esc(oppOf(lv, id).abbr)}` : `<b class="lv">LIVE</b> ${esc(lv.away.abbr)} ${esc(lv.away.score)}, ${esc(lv.home.abbr)} ${esc(lv.home.score)} · ${esc(lv.detail)}`) : esc([rec, place].filter(Boolean).join(" · "));
   const r = R && R.by[id];
-  const hero = `<div class="card hhero" style="--pc:${deep(id)}">${logo(id)}<div class="hht"><b>${esc((D.teams[id] || {}).full || tName(id))}${r ? ovrB(r.ovr) : ""}</b><span>${sub}</span></div>${po != null ? `<button class="hodds" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook"><b>${fmtP(po)}${oddsTrend(id, po, "po")}</b><span>Playoffs</span></button>` : ""}</div>`;
+  const hero = `<div class="card hhero" style="--pc:${deep(id)}">${logo(id)}<div class="hht"><b>${esc((D.teams[id] || {}).full || tName(id))}${r ? ovrB(r.ovr) : ""}</b><span>${sub}</span></div>${sim ? `<div class="hodds3">${[["Make playoffs", po, "po"], ["Win division", sim.div[id], "dv"], ["Win Super Bowl", sim.rounds.champ[id], ""]].map(([l, p, k]) => `<button class="hodds" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook"><b>${p == null ? "…" : fmtP(p)}${k && p != null ? oddsTrend(id, p, k) : ""}</b><span>${l}</span></button>`).join("")}</div>` : ""}</div>`;
   // the season week by week; tap a week for your game and that week's scores in the ribbon
   const nextId = n.live ? n.live.id : n.next ? n.next.id : null;
   const streak = (() => { const p = items.filter(x => x.post); if (!p.length) return ""; const last = p[p.length - 1].res; let k = 0; for (let i = p.length - 1; i >= 0 && p[i].res === last; i--) k++; return `Streak ${last}${k}`; })();

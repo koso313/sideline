@@ -1022,9 +1022,10 @@ body{position:fixed;inset:0 0 auto 0;height:var(--app-h,100%);display:flex;flex-
 .hhero>img{width:60px;height:60px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
 .hht{min-width:0;display:grid;gap:3px} .hht b{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--display);font-weight:800;font-size:24px;line-height:1.05;letter-spacing:.02em;text-transform:uppercase}
 .hht span{font-size:14px;opacity:.9} .hht .lv{font-size:11px;vertical-align:1px;margin-right:2px}
-.hodds{display:grid;justify-items:center;gap:1px;background:rgba(0,0,0,.25);border-radius:12px;padding:6px 10px;color:#fff;min-width:74px}
+.hodds3{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hodds{display:grid;justify-items:center;gap:1px;background:rgba(0,0,0,.25);border-radius:12px;padding:6px 6px;color:#fff;min-width:0}
 .hodds b{font-family:var(--display);font-size:24px;font-weight:800} .hodds b i{font-style:normal;font-size:12px;margin-left:3px;vertical-align:4px}
-.hodds span{font-family:var(--display);font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.hodds span{font-family:var(--display);font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.85;white-space:nowrap}
 .cardh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 10px} .cardh h3{margin:0} .cardh small{color:var(--muted);font-size:13px;white-space:nowrap}
 .cardh .linkbtn{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
 .hgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
@@ -5099,7 +5100,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "9b4e21abbf28";   // set by make_web.py
+const BUILD = "b646fa63d515";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 60e3) return; verAt = Date.now();
@@ -5161,10 +5162,9 @@ function teamSections(id, R, loaded, again) {
   // playoff chances and this week's scenarios
   let odds = "";
   if (loaded && D.live) {
-    const sim = simPlayoffs(seasonGames(), null, again);
+    // the odds themselves are on the team card at the top of Home; this card is this week's clinching scenarios
     const sc = clinchScenarios()[id];
-    const cell = (l, p, k) => `<div><b>${p == null ? "…" : fmtP(p)}${k ? oddsTrend(id, p, k) : ""}</b><span>${l}</span></div>`;
-    odds = `<div class="card"><h3>Playoff chances</h3><div class="hubodds">${cell("Win division", sim && sim.div[id], "dv")}${cell("Win Super Bowl", sim && sim.rounds.champ[id])}</div>${sc ? scenarioHTML(id, sc) : ""}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook">Odds by week and the full path ›</button></div>`;
+    if (sc) odds = `<div class="card"><h3>Playoff scenarios</h3>${scenarioHTML(id, sc)}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook">Odds by week and the full path ›</button></div>`;
   }
   // injured starters
   const inj = r ? `<div class="card"><h3>Injured starters<small>${r.inj.list.length ? "−" + r.inj.pts.toFixed(1) + " OVR" : "None"}</small></h3>${r.inj.list.length ? (() => { const all = injuryMap() || {}; return r.inj.list.map(p => injRow(Object.assign({}, all[p.id] || {}, { id: p.id, name: p.name, pos: p.pos, status: p.status, what: p.what || (all[p.id] || {}).what }), id, p)).join(""); })() : `<p class="pmeta">Every regular starter is available.</p>`}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="roster">Full injury report ›</button></div>` : "";
@@ -5620,7 +5620,7 @@ function renderHome() {
   const lv = n.live, lvHide = lv && spoilOn(lv);
   const sub = lv ? (lvHide ? `<b class="lv">LIVE</b> ${esc(atVs(lv, id))} ${esc(oppOf(lv, id).abbr)}` : `<b class="lv">LIVE</b> ${esc(lv.away.abbr)} ${esc(lv.away.score)}, ${esc(lv.home.abbr)} ${esc(lv.home.score)} · ${esc(lv.detail)}`) : esc([rec, place].filter(Boolean).join(" · "));
   const r = R && R.by[id];
-  const hero = `<div class="card hhero" style="--pc:${deep(id)}">${logo(id)}<div class="hht"><b>${esc((D.teams[id] || {}).full || tName(id))}${r ? ovrB(r.ovr) : ""}</b><span>${sub}</span></div>${po != null ? `<button class="hodds" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook"><b>${fmtP(po)}${oddsTrend(id, po, "po")}</b><span>Playoffs</span></button>` : ""}</div>`;
+  const hero = `<div class="card hhero" style="--pc:${deep(id)}">${logo(id)}<div class="hht"><b>${esc((D.teams[id] || {}).full || tName(id))}${r ? ovrB(r.ovr) : ""}</b><span>${sub}</span></div>${sim ? `<div class="hodds3">${[["Make playoffs", po, "po"], ["Win division", sim.div[id], "dv"], ["Win Super Bowl", sim.rounds.champ[id], ""]].map(([l, p, k]) => `<button class="hodds" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook"><b>${p == null ? "…" : fmtP(p)}${k && p != null ? oddsTrend(id, p, k) : ""}</b><span>${l}</span></button>`).join("")}</div>` : ""}</div>`;
   // the season week by week; tap a week for your game and that week's scores in the ribbon
   const nextId = n.live ? n.live.id : n.next ? n.next.id : null;
   const streak = (() => { const p = items.filter(x => x.post); if (!p.length) return ""; const last = p[p.length - 1].res; let k = 0; for (let i = p.length - 1; i >= 0 && p[i].res === last; i--) k++; return `Streak ${last}${k}`; })();
