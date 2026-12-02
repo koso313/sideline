@@ -104,7 +104,7 @@ function sosLeft() {
 const MILESTONES = [["passing.passingYards", "passing yards", [3000, 4000, 5000]], ["passing.passingTouchdowns", "passing TDs", [20, 30, 40, 50]], ["rushing.rushingYards", "rushing yards", [1000, 1500, 2000]], ["rushing.rushingTouchdowns", "rushing TDs", [10, 15, 20]],
   ["receiving.receivingYards", "receiving yards", [1000, 1500, 2000]], ["receiving.receptions", "catches", [100, 120]], ["receiving.receivingTouchdowns", "receiving TDs", [10, 15]], ["defensive.sacks", "sacks", [10, 15, 20]]];
 function milestones(tid, pid) {
-  const pf = peek("pfeed3"); if (pf === undefined && D.live) { if (!milestones.asked) { milestones.asked = true; loadPlayerFeed().then(() => softRerender()).catch(() => {}); } return []; }
+  const pf = peek("pfeed5"); if (pf === undefined && D.live) { if (!milestones.asked) { milestones.asked = true; loadPlayerFeed().then(() => softRerender()).catch(() => {}); } return []; }
   const full = D.weeks.filter(w => w.type === 2).every(w => w.games);
   const teamGp = Math.max(0, ...((pf && pf[tid]) || []).map(p => p.gp || 0));
   const left = full ? seasonGames().filter(g => g.state !== "post" && (g.home.id === tid || g.away.id === tid)).length : Math.max(0, 17 - teamGp);   // before the whole schedule loads: 17 games minus games played

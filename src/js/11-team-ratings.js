@@ -13,7 +13,7 @@ const unitOfDef = pos => /^(DE|DT|NT|DL|EDGE)$/.test(pos) ? "DL" : /LB$/.test(po
 // starters (from season usage) so an injury only counts when it hits a starter; weights are in OVR points
 const MS_KEYS = ["passing.passingYards", "passing.passingTouchdowns", "rushing.rushingYards", "rushing.rushingTouchdowns", "receiving.receivingYards", "receiving.receptions", "receiving.receivingTouchdowns", "defensive.sacks"];   // season totals kept for milestone watch
 async function loadPlayerFeed() {
-  return cached("pfeed3", 60 * 60e3, async () => {
+  return cached("pfeed5", 60 * 60e3, async () => {
     // ESPN only fills in the category asked for, so ask for each one (sorted by usage, so the starters are always included)
     const Q = [["offense:passing", "passing.passingAttempts", 100], ["offense:rushing", "rushing.rushingAttempts", 200], ["offense:receiving", "receiving.receptions", 400], ["defense:defensive", "defensive.totalTackles", 600], ["specialTeams:kicking", "kicking.fieldGoalAttempts", 40]];
     const pages = await Promise.all(Q.map(([c, so, n]) => getJSON(`${WAPI}/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=false&page=1&limit=${n}&category=${encodeURIComponent(c)}&sort=${encodeURIComponent(so + ":desc")}&season=${D.season}&seasontype=2`).catch(() => ({}))));
@@ -27,15 +27,12 @@ async function loadPlayerFeed() {
       }
     }
     const by = {}; for (const o of Object.values(ath)) (by[o.tid] = by[o.tid] || []).push(o);
-    // each team's receiving production split by position: what the wide receivers did, and what the tight ends did
-    const agg = {};
-    for (const [tid, ps] of Object.entries(by)) {
-      const a = agg[tid] = { WR: { rec: 0, yds: 0, td: 0, tgt: 0, fd: 0 }, TE: { rec: 0, yds: 0, td: 0, tgt: 0, fd: 0 } };
-      for (const p of ps) { const g = p.pos === "TE" ? a.TE : p.pos === "WR" ? a.WR : null; if (!g) continue;
-        g.rec += p.s["receiving.receptions"] || 0; g.yds += p.s["receiving.receivingYards"] || 0; g.td += p.s["receiving.receivingTouchdowns"] || 0;
-        g.tgt += p.s["receiving.receivingTargets"] || 0; g.fd += p.s["receiving.receivingFirstDowns"] || 0; }
-    }
-    const e = { at: Date.now(), data: agg }; CACHE.set("pfeedagg", e); if (!D.past) IDB.set("c:pfeedagg", e).catch(() => {});
+    // every player's own season numbers, compact, so the ratings can judge each team's current starters
+    const ply = {}, S2 = { gp: "general.gamesPlayed", att: "passing.passingAttempts", cmp: "passing.completions", pyd: "passing.passingYards", ptd: "passing.passingTouchdowns", int: "passing.interceptions", sk: "passing.sacks", sky: "passing.sackYardsLost",
+      car: "rushing.rushingAttempts", ryd: "rushing.rushingYards", rtd: "rushing.rushingTouchdowns", rfd: "rushing.rushingFirstDowns", tgt: "receiving.receivingTargets", rec: "receiving.receptions", yds: "receiving.receivingYards", td: "receiving.receivingTouchdowns", fd: "receiving.receivingFirstDowns",
+      tk: "defensive.totalTackles", sacks: "defensive.sacks", tfl: "defensive.tacklesForLoss", pd: "defensive.passesDefended", ints: "defensiveinterceptions.interceptions" };
+    for (const o of Object.values(ath)) { if (!/^(QB|RB|FB|HB|WR|TE|DE|DT|NT|DL|EDGE|LB|OLB|ILB|MLB|CB|S|FS|SS|DB|SAF)$/.test(o.pos)) continue; const x = ply[o.id] = { t: o.tid, p: o.pos, n: o.name }; for (const [k, sk] of Object.entries(S2)) x[k] = o.s[sk] || 0; }
+    const e = { at: Date.now(), data: ply }; CACHE.set("pfeedply", e); if (!D.past) IDB.set("c:pfeedply", e).catch(() => {});
     const out = {};
     for (const [tid, ps] of Object.entries(by)) {
       const top = (re, key, n) => ps.filter(p => re.test(p.pos) && (p.s[key] || 0) > 0).sort((a, b) => b.s[key] - a.s[key]).slice(0, n);
@@ -129,20 +126,84 @@ function ovrNow(onReady) {
   }
   return computeOVR();
 }
-// a position group's receiving: yards per game, yards per target, touchdowns per game, catch rate, first downs per game
-function recvUnit(ra, pos, gpOf) {
-  const g = id => (ra[id] || {})[pos];
-  const f = fn => id => { const x = g(id); return x && x.tgt > 0 ? fn(x, gpOf(id)) : null; };
-  return [f((x, gp) => x.yds / gp), f(x => x.yds / x.tgt), f((x, gp) => x.td / gp), f(x => x.rec / x.tgt), f((x, gp) => x.fd ? x.fd / gp : null)];
+/* ---- current starters ----
+   Who starts now at each position: the players with the biggest share of snaps over the team's last three games
+   (the latest game counts most), from nflverse snap counts; without those, the most touches or tackles per game.
+   Anyone Out, Doubtful or on injured reserve is skipped, so the next man up takes his place. */
+const SGRP = p => p === "QB" ? "QB" : /^(RB|FB|HB)$/.test(p) ? "RB" : p === "WR" ? "WR" : p === "TE" ? "TE" : /^(DE|DT|NT|DL|EDGE)$/.test(p) ? "DL" : /LB$/.test(p) ? "LB" : /^(CB|S|FS|SS|DB|SAF)$/.test(p) ? "DB" : "";
+const SLOTS = { QB: [1], RB: [1, .35], WR: [1, .85, .7], TE: [1, .3], DL: [1, 1, .8, .6], LB: [1, .8, .4], DB: [1, 1, .9, .8, .5] };
+function currentStarters(ply, nfv, done, outNow) {
+  const nfp = nfv && nfv.players || null, roster = {};
+  for (const [pid, x] of Object.entries(ply)) if (SGRP(x.p)) (roster[x.t] = roster[x.t] || {})[pid] = x;
+  // a player who has taken snaps but hasn't recorded a stat yet (a new starting quarterback, say) still counts
+  if (nfp) for (const [pid, u] of Object.entries(nfp)) if (u.team && u.pos && SGRP(u.pos) && !(roster[u.team] || {})[pid]) (roster[u.team] = roster[u.team] || {})[pid] = { t: u.team, p: u.pos, n: "", gp: (u.wk || []).length };
+  const weeks = {}; for (const g of done) for (const t of [g.home.id, g.away.id]) (weeks[t] = weeks[t] || new Set()).add(g.wk);
+  const vol = { QB: x => x.att, RB: x => x.car + x.tgt, WR: x => x.tgt, TE: x => x.tgt, DL: x => x.tk + 4 * x.sacks, LB: x => x.tk, DB: x => x.tk + 3 * x.pd };
+  const out = {};
+  for (const [tid, ps] of Object.entries(roster)) {
+    const recent = [...(weeks[tid] || [])].filter(w => !nfv || w <= nfv.week).sort((a, b) => b - a).slice(0, 3);
+    const role = (pid, x, g) => {
+      if (nfp) { const u = nfp[pid]; if (!u || !u.wk) return 0; const wk = Object.fromEntries(u.wk); let s = 0, t = 0; recent.forEach((w, i) => { s += (3 - i) * (wk[w] || 0); t += 3 - i; });
+        // a back is a running back by his touches, not just his snaps (a fullback plays plenty but rarely carries)
+        const tpg = g === "RB" && x.gp ? (x.car + x.tgt) / x.gp : 12;
+        return t ? s / t * (.3 + .7 * Math.min(1, tpg / 12)) : 0; }
+      return x.gp ? vol[g](x) / x.gp * Math.min(1, x.gp / 4) : 0;
+    };
+    const L = out[tid] = {};
+    for (const g of Object.keys(SLOTS)) {
+      const c = Object.entries(ps).filter(([pid, x]) => SGRP(x.p) === g && !outNow(pid, tid)).map(([pid, x]) => ({ id: pid, x, r: role(pid, x, g) })).filter(o => o.r > 0).sort((a, b) => b.r - a.r);
+      L[g] = c.slice(0, SLOTS[g].length).map((o, i) => ({ id: o.id, name: o.x.n, w: SLOTS[g][i] }));
+    }
+  }
+  return out;
+}
+/* each starter's numbers, shrunk toward a replacement-level player (the 30th percentile of starters at the position)
+   by how much he has played: a backup with two games isn't judged like a full-season starter. Weighted by slot. */
+function starterUnits(ply, nfv, lineup) {
+  const nfp = nfv && nfv.players || {};
+  const ad = (pid, k) => { const a = nfp[pid] && nfp[pid].adv, v = a ? +a[k] : NaN; return isFinite(v) ? v : null; };
+  const pg = k => x => x.gp ? x[k] / x.gp : null, rate = (a, b) => x => x[b] ? x[a] / x[b] : null, neg = f => (x, id) => { const v = f(x, id); return v == null ? null : -v; };
+  const G = x => x.gp, ATT = x => x.att, CAR = x => x.car, TGT = x => x.tgt;
+  const rating = x => { if (!x.att) return null; const c = v => Math.max(0, Math.min(2.375, v)); return (c((x.cmp / x.att - .3) * 5) + c((x.pyd / x.att - 3) * .25) + c(x.ptd / x.att * 20) + c(2.375 - x.int / x.att * 25)) / 6 * 100; };
+  const recv = [[pg("yds"), G, 3], [rate("yds", "tgt"), TGT, 30], [pg("td"), G, 4], [rate("rec", "tgt"), TGT, 30], [pg("fd"), G, 3],
+    [(x, id) => ad(id, "tepa"), TGT, 30], [(x, id) => ad(id, "sep"), TGT, 30], [(x, id) => ad(id, "yacoe"), TGT, 30], [neg((x, id) => ad(id, "drop")), TGT, 30], [(x, id) => ad(id, "cbtk"), TGT, 30], [(x, id) => ad(id, "rat"), TGT, 30]];
+  const M = {
+    QB: [[rating, ATT, 150], [x => x.att ? (x.pyd - x.sky) / (x.att + x.sk) : null, ATT, 150], [neg(rate("int", "att")), ATT, 250], [pg("pyd"), G, 3],
+      [(x, id) => ad(id, "epa"), (x, id) => ad(id, "drp") || x.att, 150], [(x, id) => ad(id, "cpoe"), ATT, 150], [neg((x, id) => ad(id, "bad")), ATT, 150],
+      // a quarterback who runs: yards and TDs per game, a fixed 15% of the unit (it's a running stat)
+      [x => x.gp ? (x.ryd / 10 + x.rtd * 6) / x.gp : null, G, 3, .15]],
+    RB: [[pg("ryd"), G, 3], [rate("ryd", "car"), CAR, 60], [x => x.gp ? (x.rtd + x.td) / x.gp : null, G, 4], [pg("yds"), G, 3], [x => x.gp ? (x.rfd + x.fd) / x.gp : null, G, 3],
+      [(x, id) => ad(id, "repa"), CAR, 60], [(x, id) => ad(id, "ryoe"), CAR, 60], [(x, id) => ad(id, "yac"), CAR, 60], [(x, id) => ad(id, "rbtk"), CAR, 60]],
+    WR: recv, TE: recv,
+    DL: [[pg("sacks"), G, 4], [pg("tfl"), G, 4], [(x, id) => { const v = ad(id, "prs"); return v != null && x.gp ? v / x.gp : null; }, G, 4], [neg((x, id) => ad(id, "miss")), G, 4]],
+    LB: [[pg("tk"), G, 3], [pg("tfl"), G, 4], [pg("sacks"), G, 4], [pg("pd"), G, 4], [neg((x, id) => ad(id, "ratA")), (x, id) => ad(id, "tgtA") || 0, 30], [neg((x, id) => ad(id, "miss")), G, 4]],
+    DB: [[pg("pd"), G, 4], [pg("ints"), G, 6], [neg((x, id) => ad(id, "ratA")), (x, id) => ad(id, "tgtA") || 0, 30], [neg((x, id) => ad(id, "miss")), G, 4]]
+  };
+  const X = pid => ply[pid] || { gp: 0 }, out = {};
+  for (const [g, list] of Object.entries(M)) {
+    out[g] = [];
+    for (const [f, nf, k, share] of list) {
+      // replacement level from every team's starters at the position; a measure with too little data is left out
+      const raw = []; for (const L of Object.values(lineup)) for (const st of L[g] || []) { const v = f(X(st.id), st.id); if (v != null && isFinite(v)) raw.push(v); }
+      if (raw.length < 16) continue;
+      raw.sort((a, b) => a - b); const prior = raw[Math.floor(raw.length * .3)];
+      const m = id => { const L = (lineup[id] || {})[g] || []; if (!L.length) return null; let s = 0, w = 0;
+        for (const st of L) { const x = X(st.id), v = f(x, st.id), n = v != null && isFinite(v) ? Math.max(0, +nf(x, st.id) || 0) : 0; s += st.w * (n ? (n * v + k * prior) / (n + k) : prior); w += st.w; }
+        return s / w; };
+      if (share) m.share = share;
+      out[g].push(m);
+    }
+  }
+  return out;
 }
 function computeOVR() {
   const games = seasonGames(), ids = Object.keys(D.teams).filter(id => D.teams[id]);
   const done = games.filter(g => g.state === "post");
   const lastWk = Math.max(0, ...done.map(g => g.wk)); if (!lastWk) return null;
-  const fpi = peek("fpi") || null, bt = peek("byteam") || null, pf = peek("pfeed3") || null, ra = peek("pfeedagg") || null;
+  const fpi = peek("fpi") || null, bt = peek("byteam") || null, pf = peek("pfeed5") || null, ply = peek("pfeedply") || null;
   const inj = D.past ? null : injuryMap();
   const nfv = nflverseFor(lastWk);
-  const key = [D.season, done.length, !!fpi, !!bt, !!pf, !!ra, inj ? Object.entries(inj).filter(([, v]) => injSev(v.status)).map(([k, v]) => k + v.status + (v.date || "")).join(",") : 0, nfv ? nfv.week : 0].join("|");
+  const key = [D.season, done.length, !!fpi, !!bt, !!pf, !!ply, inj ? Object.entries(inj).filter(([, v]) => injSev(v.status)).map(([k, v]) => k + v.status + (v.date || "")).join(",") : 0, nfv ? nfv.week : 0].join("|");
   if (RMEMO.key === key) return RMEMO.val;
   const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
   const zN = f => { const raw = ids.map(f), ok = raw.filter(v => v != null && isFinite(v)); const m = mean(ok), sd = Math.sqrt(mean(ok.map(v => (v - m) ** 2))) || 1; const o = {}; ids.forEach((id, i) => o[id] = raw[i] != null && isFinite(raw[i]) ? (raw[i] - m) / sd : 0); return o; };
@@ -153,33 +214,61 @@ function computeOVR() {
   const gpOf = id => val(id, "own", "general.gamesPlayed") || M[id].gp || 1;
   const F = k => fpi ? zN(id => fpi[id] ? +fpi[id][k] : null) : null;
   const fOff = F("off"), fDef = F("def"), fSt = F("st");
-  // units: each is the average of a few team stats, all oriented so higher is better
+  // units: each is the average of a few measures, all oriented so higher is better
+  const teamRecv = [id => val(id, "own", "receiving.yardsPerReception"), id => val(id, "own", "receiving.receivingYardsPerGame"), id => per(val(id, "own", "receiving.receivingTouchdowns"), gpOf(id))];
   const U = {
     QB: [id => val(id, "own", "passing.QBRating"), id => val(id, "own", "passing.netYardsPerPassAttempt"), id => { const i = val(id, "own", "passing.interceptions"), a = val(id, "own", "passing.passingAttempts"); return a ? -i / a : null; }],
     RB: [id => val(id, "own", "rushing.yardsPerRushAttempt"), id => val(id, "own", "rushing.rushingYardsPerGame"), id => per(val(id, "own", "rushing.rushingTouchdowns"), gpOf(id))],
-    // receivers and tight ends from their own production (per-player stats grouped by position); team totals if that's missing
-    WR: ra ? recvUnit(ra, "WR", gpOf) : [id => val(id, "own", "receiving.yardsPerReception"), id => val(id, "own", "receiving.receivingYardsPerGame"), id => per(val(id, "own", "receiving.receivingTouchdowns"), gpOf(id))],
-    TE: ra ? [...recvUnit(ra, "TE", gpOf), id => val(id, "own", "rushing.yardsPerRushAttempt")] : [id => val(id, "own", "receiving.yardsPerReception"), id => val(id, "own", "receiving.receivingYardsPerGame"), id => per(val(id, "own", "receiving.receivingTouchdowns"), gpOf(id))],
+    WR: teamRecv, TE: teamRecv,
     OL: [id => { const s = val(id, "own", "passing.sacks"), a = val(id, "own", "passing.passingAttempts"); return a ? -s / (a + s) : null; }, id => val(id, "own", "rushing.yardsPerRushAttempt")],
     DL: [id => { const s = val(id, "opp", "passing.sacks"), a = val(id, "opp", "passing.passingAttempts"); return a ? s / (a + s) : null; }, id => { const v = val(id, "opp", "rushing.yardsPerRushAttempt"); return v == null ? null : -v; }],
     LB: [id => { const v = val(id, "opp", "rushing.rushingYardsPerGame"); return v == null ? null : -v; }, id => { const v = val(id, "opp", "miscellaneous.thirdDownConvPct"); return v == null ? null : -v; }, id => per(val(id, "own", "miscellaneous.totalTakeaways"), gpOf(id))],
     DB: [id => { const v = val(id, "opp", "passing.netYardsPerPassAttempt"); return v == null ? null : -v; }, id => { const v = val(id, "opp", "passing.QBRating"); return v == null ? null : -v; }, id => per(val(id, "own", "defensiveinterceptions.interceptions"), gpOf(id))],
     "K/P": [id => val(id, "own", "kicking.fieldGoalPct"), id => val(id, "own", "punting.netAvgPuntYards")]
   };
+  const lastG = {};
+  for (const g of done) for (const t of [g.home.id, g.away.id]) if (!lastG[t] || g.date > lastG[t].date) lastG[t] = { date: g.date, id: g.id };
+  const outNow = (pid, tid) => { const i = inj && inj[pid]; return !!i && (!i.tid || i.tid === String(tid)) && !injExpired(i, pid, lastG[tid]) && injSev(i.status) >= 1; };
+  const lineup = ply ? currentStarters(ply, nfv, done, outNow) : null;
+  if (lineup) {
+    // the players who start now, each judged on his own numbers: quarterback, running backs, receivers and tight ends
+    // entirely; the defense blends its starters' numbers with what the whole unit allowed
+    const SU = starterUnits(ply, nfv, lineup);
+    for (const u of ["QB", "RB", "WR", "TE"]) U[u] = SU[u];
+    U.TE.push(id => val(id, "own", "rushing.yardsPerRushAttempt"));   // tight ends block, and that shows up in the run game
+    for (const u of ["DL", "LB", "DB"]) U[u].push(...SU[u]);
+  }
   if (nfv) {
     const T = (id, sd, k, sign = 1) => { const t = nfv.teams[id]; const v = t && t[sd] ? +t[sd][k] : NaN; return isFinite(v) ? sign * v : null; };
-    U.QB.push(id => T(id, "off", "pass")); U.RB.push(id => T(id, "off", "rush")); U.OL.push(id => T(id, "off", "press", -1));
+    U.OL.push(id => T(id, "off", "press", -1));
+    if (!lineup) { U.QB.push(id => T(id, "off", "pass")); U.RB.push(id => T(id, "off", "rush")); }
+    // team-wide play quality (Pro Football Reference advanced stats and NFL Next Gen Stats, via nflverse), used when the
+    // per-player numbers aren't available; the line's numbers are always team-wide. sign = which way is better
+    const A = (unit, k, sign = 1) => id => { const t = nfv.teams[id], v = t && t.adv && t.adv[unit] ? +t.adv[unit][k] : NaN; return isFinite(v) ? sign * v : null; };
+    if (Object.values(nfv.teams).some(t => t.adv)) {
+      U.OL.push(A("OL", "pressAllowed", -1), A("OL", "ybc"));
+      if (!lineup) {
+        U.QB.push(A("QB", "cpoe"), A("QB", "badThrow", -1));
+        U.RB.push(A("RB", "epa"), A("RB", "ryoe"), A("RB", "yac"), A("RB", "btk"));
+        for (const u of ["WR", "TE"]) U[u] = [...U[u], A(u, "epa"), A(u, "sep"), A(u, "yacoe"), A(u, "drop", -1), A(u, "btk"), A(u, "rat")];
+        U.DL.push(A("DL", "press")); U.LB.push(A("LB", "ratAllowed", -1), A("LB", "missTk", -1)); U.DB.push(A("DB", "ratAllowed", -1), A("DB", "missTk", -1), A("DB", "intRate"));
+      }
+    }
     U.DL.push(id => T(id, "def", "press")); U.LB.push(id => T(id, "def", "rush", -1)); U.DB.push(id => T(id, "def", "pass", -1));
   }
   const uz = {};
   for (const u of UNITS) {
-    if (bt) { const zs2 = U[u].map(f => zN(f)); uz[u] = zN(id => mean(zs2.map(z => z[id]))); }
+    if (bt || (lineup && U[u].length && /^(QB|RB|WR|TE)$/.test(u))) {
+      // measures count equally, except any with a fixed share of the unit (the quarterback's running)
+      const base = U[u].filter(f => !f.share), zs2 = base.map(f => zN(f)); let zu = zN(id => mean(zs2.map(z => z[id])));
+      for (const f of U[u].filter(f => f.share)) { const ze = zN(f); zu = zN(id => (1 - f.share) * zu[id] + f.share * ze[id]); }
+      uz[u] = zu;
+    }
     else uz[u] = zN(id => /QB|RB|WR|TE|OL/.test(u) ? M[id].off : u === "K/P" ? (fpi && fpi[id] ? +fpi[id].st : 0) : M[id].def);
   }
   if (fSt) uz["K/P"] = blend([[.6, fSt], [.4, uz["K/P"]]]);
   // injuries to starters, scaled by how much of the season the player has played (long absences are already in the stats)
-  const injury = {}, lastG = {};
-  for (const g of games) if (g.state === "post") for (const t of [g.home.id, g.away.id]) if (!lastG[t] || g.date > lastG[t].date) lastG[t] = { date: g.date, id: g.id };
+  const injury = {};
   for (const id of ids) {
     const list = [], unitPen = {}; let pts = 0;
     const nt = nfv && nfv.teams[id], starters = {};
@@ -230,8 +319,9 @@ function computeOVR() {
     else if (M[id].w < M[id].l && ovr > 84) { ovr = 84; notes.push(["Record cap (losing record → max 84)", "Applied"]); }
     if (ovr >= 99 && !(rRank[id] === 1 && oRank[id] <= 3 && dRank[id] <= 3)) { ovr = 98; notes.push(["99 rule", "Held to 98"]); }
     ovr = Math.max(62, Math.min(99, ovr));
-    const units = {}; for (const u of UNITS) units[u] = Math.max(55, Math.min(99, Math.round(RSCALE(uz[u][id]) - (injury[id].unitPen[u] || 0))));
-    by[id] = { mgn: M[id].srs, mgnT: RSCALE(zSrs[id]), ovr, formula, off: RSCALE(zOff[id]), def: RSCALE(zDef[id]), st: RSCALE(zSt[id]), units, inj: injury[id], notes,
+    const penShare = u => !lineup ? 1 : /^(QB|RB|WR|TE)$/.test(u) ? 0 : /^(DL|LB|DB)$/.test(u) ? .5 : 1;   // a starter who's out is already replaced in the starter-built units
+    const units = {}; for (const u of UNITS) units[u] = Math.max(55, Math.min(99, Math.round(RSCALE(uz[u][id]) - (injury[id].unitPen[u] || 0) * penShare(u))));
+    by[id] = { lineup: lineup ? lineup[id] : null, mgn: M[id].srs, mgnT: RSCALE(zSrs[id]), ovr, formula, off: RSCALE(zOff[id]), def: RSCALE(zDef[id]), st: RSCALE(zSt[id]), units, inj: injury[id], notes,
       comp: { results: RSCALE(cR[id]), units: RSCALE(cU[id]), roster: RSCALE(cRo[id]), form: RSCALE(cF[id]) }, hist: [...hist[id], ovr], rec: M[id], score: comp[id] };
   }
   const order = [...ids].sort((a, b) => by[b].ovr - by[a].ovr || by[b].score - by[a].score);
@@ -291,7 +381,7 @@ function ratingsTabHTML(id) {
   const r = R.by[id]; if (!r) return `<p class="empty">No rating yet.</p>`;
   const shield = `<div class="rshield" style="--pc:${deep(id)}"><div class="o ${tierOf(r.ovr)}"><b>${r.ovr}</b><small>OVR</small></div>${[["OFF", r.off], ["DEF", r.def], ["ST", r.st]].map(([l, v]) => `<div class="s"><b class="${tierOf(v)}">${v}</b><small>${l}</small></div>`).join("")}<div class="rk2"><b>No. ${r.rank}</b><small>of 32</small></div></div>`;
   const upos = v => Math.max(3, Math.min(100, (v - 50) / 49 * 100));
-  const units = `<div class="card"><h3>Unit ratings<small>Injury-adjusted · dashed line = league average</small></h3><div class="units2">${UNITS.map(u => `<div class="unit"><span>${u}</span><div class="ubar"><i class="${tierOf(r.units[u])}" style="width:${upos(r.units[u])}%"></i><s style="left:${upos(77)}%"></s></div><b class="ub ${tierOf(r.units[u])}">${r.units[u]}</b></div>`).join("")}</div></div>`;
+  const units = `<div class="card"><h3>Unit ratings<small>${r.lineup ? "Current starters" : "Injury-adjusted"} · dashed line = league average</small></h3><div class="units2">${UNITS.map(u => { const who = r.lineup && r.lineup[u] ? r.lineup[u].filter(x => x.w >= .5 && x.name).map(x => x.name).join(", ") : ""; return `<div class="unit"><span>${u}</span><div class="ubar"><i class="${tierOf(r.units[u])}" style="width:${upos(r.units[u])}%"></i><s style="left:${upos(77)}%"></s></div><b class="ub ${tierOf(r.units[u])}">${r.units[u]}</b>${who ? `<small class="ulu">${esc(who)}</small>` : ""}</div>`; }).join("")}</div></div>`;
   const cmpId = (S.ratCmp || {})[id], c2 = cmpId && R.by[cmpId] ? R.by[cmpId] : null;
   const h = r.hist, W = 320, H = 96, lo = Math.min(70, ...h, ...(c2 ? c2.hist : [])) - 2, hi = Math.max(88, ...h, ...(c2 ? c2.hist : [])) + 2;
   const x = i => 10 + i * (W - 20) / Math.max(1, h.length - 1), y = v => H - 12 - (v - lo) / (hi - lo) * (H - 22);
