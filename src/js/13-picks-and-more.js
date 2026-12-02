@@ -123,11 +123,11 @@ async function shareRating(id) {
   // unit ratings: rounded gradient bars on a 50–99 scale with guide lines and the league average (77)
   const rr = (X, Y, w, h, rad) => { x.beginPath(); if (x.roundRect) x.roundRect(X, Y, w, h, rad); else x.rect(X, Y, w, h); };
   const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v * k)))); return `rgb(${c.join(",")})`; };
-  const L = 210, R2 = W - 170, BW = R2 - L, top = 548, rowH = 56, bh = 18, px = v => L + BW * (Math.max(50, Math.min(99, v)) - 50) / 49;
+  const L = 210, R2 = W - 170, BW = R2 - L, top = 548, rowH = Math.min(56, Math.floor(450 / UNITS.length)), bh = 18, px = v => L + BW * (Math.max(50, Math.min(99, v)) - 50) / 49;
   x.textAlign = "left"; x.fillStyle = "rgba(255,255,255,.7)"; x.font = FONT("700 24px"); x.fillText("UNIT RATINGS", 60, top - 26);
   x.fillStyle = "rgba(255,255,255,.18)"; x.fillRect(60, top - 12, W - 120, 2);
-  for (const t of [60, 70, 80, 90]) { x.fillStyle = "rgba(255,255,255,.08)"; x.fillRect(px(t) - 1, top, 2, rowH * 8 - 14); x.fillStyle = "rgba(255,255,255,.4)"; x.font = FONT("600 18px"); x.textAlign = "center"; x.fillText(String(t), px(t), top + rowH * 8 + 10); }
-  x.setLineDash([6, 6]); x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 2; x.beginPath(); x.moveTo(px(77), top - 4); x.lineTo(px(77), top + rowH * 8 - 14); x.stroke(); x.setLineDash([]);
+  for (const t of [60, 70, 80, 90]) { x.fillStyle = "rgba(255,255,255,.08)"; x.fillRect(px(t) - 1, top, 2, rowH * UNITS.length - 14); x.fillStyle = "rgba(255,255,255,.4)"; x.font = FONT("600 18px"); x.textAlign = "center"; x.fillText(String(t), px(t), top + rowH * UNITS.length + 10); }
+  x.setLineDash([6, 6]); x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 2; x.beginPath(); x.moveTo(px(77), top - 4); x.lineTo(px(77), top + rowH * UNITS.length - 14); x.stroke(); x.setLineDash([]);
   x.fillStyle = "rgba(255,255,255,.75)"; x.font = FONT("700 18px"); x.textAlign = "center"; x.fillText("LEAGUE AVG 77", px(77), top - 26);
   UNITS.forEach((u, i) => {
     const v = r.units[u], cy = top + i * rowH + 14, col = tier(v);
