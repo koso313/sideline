@@ -10,19 +10,35 @@ function applyTheme() {
 /* ---------- notifications while the app is closed (web push through the Sideline worker) ---------- */
 const PUSH_URL = "https://sideline-push.sl-97dcf8aa.workers.dev";   // the Sideline notification service (Cloudflare Worker)
 const PUSH_KEY = "BADl4HflncXT5H9rSnftu4_6UlyDSj6T0y0OYLyKu_h11TziobyWWEce3vmL5-pqMh7KXiB7UtcdATVN0rTO-No";
-const pushPrefs = () => Object.assign({ start: true, score: true, final: true, close: true, closeAll: false, hideScores: PREF.spoil && PREF.spoil !== "off" }, PREF.pushPrefs || {});
+const pushPrefs = () => Object.assign({ start: true, score: true, final: true, close: true, closeAll: false, inj: true, pickem: true, hideScores: PREF.spoil && PREF.spoil !== "off" }, PREF.pushPrefs || {});
 const pushSupport = () => {
   if (!PUSH_URL) return "Notifications are almost ready: they switch on once the Sideline notification service is installed.";
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return (navigator.standalone === false || !matchMedia("(display-mode: standalone)").matches) ? "Open Sideline from its Home Screen icon to turn on notifications (iPhone allows them only for Home Screen apps, iOS 16.4 or later)." : "This device doesn't support web notifications.";
   return "";
 };
 const keyBytes = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+/* which weeks you've started or finished picking, so the pick'em reminder only goes to people who haven't */
+function pickedWeeks() {
+  if (!D || D.past) return {};
+  const PE = lsJSON(PEKEY(), {}), out = {};
+  for (const w of D.weeks.filter(x => x.type === 2 && x.games && x.games.some(g => g.state === "pre")).slice(0, 3)) {
+    const n = w.games.filter(g => PE[g.id]).length; if (n) out[D.season + "-" + w.num] = n >= w.games.length ? "all" : "some";
+  }
+  return out;
+}
+function pickedChanged() {   // re-sync only when a week goes from none to some, or some to all (a couple of saves a week)
+  if (!PREF.push) return;
+  const now = JSON.stringify(pickedWeeks()); let was = null; try { was = localStorage.getItem("sideline-pksent"); } catch (e) {}
+  if (now === was) return;
+  try { localStorage.setItem("sideline-pksent", now); } catch (e) {}
+  pushSync().catch(() => {});
+}
 async function pushSync(test) {
   if (!PREF.push || pushSupport()) return false;
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(PUSH_KEY) });
-  const r = await fetch(PUSH_URL + "/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subscription: sub.toJSON(), teams: PREF.my, prefs: pushPrefs(), test: !!test }) });
+  const r = await fetch(PUSH_URL + "/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subscription: sub.toJSON(), teams: PREF.my, prefs: pushPrefs(), picked: pickedWeeks(), test: !!test }) });
   if (!r.ok) throw new Error("subscribe " + r.status);
   return true;
 }
@@ -44,7 +60,9 @@ function pushCard(tog) {
   const opt = (k, label, help) => tog("pp-" + k, label, pp[k], help);
   return `<div class="card"><h3>Notifications</h3>${why ? `<p class="pmeta">${esc(why)}</p>` : ""}
     ${why ? "" : tog("pushOn", "Alerts when the app is closed", on, PREF.my.length ? `For ${PREF.my.map(tName).join(", ")}. Change them under Favorite teams above.` : "Pick a favorite team first under Favorite teams above.")}
-    ${on ? `${opt("start", "Kickoffs")}${opt("score", "Scoring plays")}${opt("final", "Final scores")}${opt("close", "Close games late in the 4th", "Within one score with five minutes or less left.")}${opt("closeAll", "Close games for every team, not just mine")}${opt("hideScores", "Keep scores out of alerts", "Spoiler-safe: alerts say something happened without the score.")}
+    ${on ? `<div class="qh">Your teams</div>${opt("score", "Your team scores")}${opt("final", "Final scores")}${opt("start", "Kickoffs")}${opt("inj", "Injury news on your starters", "When a starter lands on the injury report, a status changes, or a starter is cleared.")}
+      <div class="qh">Around the league</div>${opt("close", "Close games late", "Within one score with five minutes or less left in the 4th.")}${opt("closeAll", "Close games for every team, not just mine")}${opt("pickem", "Pick'em reminder", "An hour before each week's first kickoff, if you haven't finished your picks.")}
+      <div class="qh">Spoilers</div>${opt("hideScores", "Keep scores out of alerts", "Spoiler-safe: alerts say something happened without the score.")}
       <button class="cal" data-act="pushtest">Send a test alert</button>` : ""}</div>`;
 }
 function openSettings() {

@@ -10,7 +10,11 @@
      games this season that still have no video (older games, or any the feed skipped), at most 90 searches a
      day so it stays inside YouTube's free allowance (each search costs 100 of 10,000 daily units)
    - GET  /hl                                                       { gameId: { v: videoId, t: title } } for the app's embedded player
-   Storage (KV binding SIDELINE): "subs" = all subscriptions, "state" = last scoreboard snapshot, "yt" = highlight videos.
+   - GET  /cal/<teamId>.ics                                         a team's schedule as a calendar feed the iPhone Calendar can subscribe to
+   - every 30 minutes: injury news on the starters (depth chart first string) of teams people follow
+   - an hour before each week's first kickoff: a pick'em reminder for anyone who hasn't finished that week's picks
+   Storage (KV binding SIDELINE): "subs" = all subscriptions, "state" = last scoreboard snapshot, "yt" = highlight videos,
+   "inj" = last injury status of followed teams' starters, "pkr" = the last week a pick'em reminder went out.
    Secret VAPID_PRIVATE_JWK signs pushes; VAPID_PUBLIC is the matching public key (base64url). */
 
 const SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard";
@@ -91,6 +95,8 @@ function events(prev, cur) {
 function wants(s, ev) {
   const pr = s.prefs || {}, mine = (s.teams || []).some(t => ev.teams.includes(String(t)));
   if (ev.kind === "close") return pr.close !== false && (mine || pr.closeAll);
+  if (ev.kind === "pickem") return pr.pickem !== false && (s.picked || {})[ev.week] !== "all";
+  if (ev.kind === "inj") return pr.inj !== false && mine;
   if (!mine) return false;
   return pr[ev.kind] !== false;
 }
@@ -98,20 +104,104 @@ function wants(s, ev) {
 async function tick(env) {
   const r = await fetch(SCOREBOARD, { headers: { "user-agent": "sideline-push" } });
   if (!r.ok) return;
-  const cur = snapshot(await r.json());
+  const sb = await r.json(), cur = snapshot(sb);
   const prev = JSON.parse((await env.SIDELINE.get("state")) || "{}");
   const evs = events(prev, cur);
   const changed = JSON.stringify(cur) !== JSON.stringify(prev);
-  if (evs.length) {
-    const subs = JSON.parse((await env.SIDELINE.get("subs")) || "[]"); let dropped = false;
-    for (const ev of evs) for (const s of subs) {
-      if (s.gone || !wants(s, ev)) continue;
-      const msg = { title: ev.title, body: (s.prefs || {}).hideScores ? ev.safe : ev.body, tag: ev.id + "-" + ev.kind, url: APP_URL + "#game-" + ev.id };
-      try { const st = await sendPush(s.sub, msg, env); if (st === 404 || st === 410) { s.gone = true; dropped = true; } } catch (e) {}
-    }
-    if (dropped) await env.SIDELINE.put("subs", JSON.stringify(subs.filter(s => !s.gone)));
-  }
+  if (evs.length) await deliver(evs, env);
   if (changed) await env.SIDELINE.put("state", JSON.stringify(cur));   // only write when something changed (KV free tier: 1,000 writes a day)
+  await pickemReminder(sb, env);
+}
+async function deliver(evs, env) {
+  const subs = JSON.parse((await env.SIDELINE.get("subs")) || "[]"); let dropped = false;
+  for (const ev of evs) for (const s of subs) {
+    if (s.gone || !wants(s, ev)) continue;
+    const body = typeof ev.body === "function" ? ev.body(s) : (s.prefs || {}).hideScores ? ev.safe : ev.body;
+    const msg = { title: ev.title, body, tag: ev.tag || ev.id + "-" + ev.kind, url: ev.url || APP_URL + "#game-" + ev.id };
+    try { const st = await sendPush(s.sub, msg, env); if (st === 404 || st === 410) { s.gone = true; dropped = true; } } catch (e) {}
+  }
+  if (dropped) await env.SIDELINE.put("subs", JSON.stringify(subs.filter(s => !s.gone)));
+}
+
+/* ---------- pick'em reminder: an hour before the week's first kickoff ---------- */
+async function pickemReminder(sb, env) {
+  const season = sb.season || {}, wk = (sb.week || {}).number;
+  if (season.type !== 2 || !wk || !(sb.events || []).length) return;   // regular season only, like the app's pick'em
+  const first = Math.min(...sb.events.map(e => Date.parse(e.date)).filter(Boolean)), now = Date.now();
+  if (!(now >= first - 65 * 60e3 && now < first - 50 * 60e3)) return;   // the minute check lands in this window once or twice
+  const week = season.year + "-" + wk;
+  if ((await env.SIDELINE.get("pkr")) === week) return;
+  await env.SIDELINE.put("pkr", week);
+  const n = sb.events.length, kick = sb.events.find(e => Date.parse(e.date) === first) || {};
+  await deliver([{ kind: "pickem", week, teams: [], tag: "pickem-" + week, url: APP_URL + "#pickem",
+    title: `Week ${wk} pick'em: first kickoff in an hour`,
+    body: s => (s.picked || {})[week] === "some" ? `You've started your Week ${wk} picks. Finish them before ${kick.shortName || "kickoff"}.` : `You haven't picked Week ${wk} yet. ${n} games, starting with ${kick.shortName || "the first one"}.` }], env);
+}
+
+/* ---------- injury news on followed teams' starters ---------- */
+const CORE = "https://sports.core.api.espn.com/v2/sports/football/leagues/nfl";
+async function starters(tid, year) {
+  const r = await fetch(`${CORE}/seasons/${year}/teams/${tid}/depthcharts`, { headers: { "user-agent": "sideline-push" } }); if (!r.ok) return {};
+  const out = {};
+  for (const f of (await r.json()).items || []) {
+    if (/special/i.test(f.name || "")) continue;
+    for (const pos of Object.values(f.positions || {})) {
+      const a = (pos.athletes || []).find(x => x.slot === 1) || (pos.athletes || [])[0], m = a && String((a.athlete || {}).$ref || "").match(/athletes\/(\d+)/);
+      if (m) out[m[1]] = ((pos.position || {}).abbreviation || "").toUpperCase();
+    }
+  }
+  return out;
+}
+async function injTick(env) {
+  const subs = JSON.parse((await env.SIDELINE.get("subs")) || "[]").filter(s => (s.prefs || {}).inj !== false);
+  const teams = [...new Set(subs.flatMap(s => s.teams || []))].slice(0, 12); if (!teams.length) return;
+  const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries`, { headers: { "user-agent": "sideline-push" } }); if (!r.ok) return;
+  const year = await fetch(SCOREBOARD, { headers: { "user-agent": "sideline-push" } }).then(x => x.json()).then(d => (d.season || {}).year).catch(() => 0); if (!year) return;
+  const inj = {};
+  for (const t of (await r.json()).injuries || []) for (const e of t.injuries || []) {
+    const a = e.athlete || {}, m = JSON.stringify(a.links || []).match(/\/id\/(\d+)/); if (!m) continue;
+    inj[m[1]] = { st: e.status || "", what: (e.details || {}).type || "", name: a.displayName || a.shortName || "", tid: String((a.team || {}).id || "") };
+  }
+  const prev = JSON.parse((await env.SIDELINE.get("inj")) || "null"), cur = {}, evs = [];
+  for (const tid of teams) {
+    const st = await starters(tid, year).catch(() => ({}));
+    for (const [pid, pos] of Object.entries(st)) {
+      const i = inj[pid]; cur[pid] = i ? i.st : "";
+      const was = prev && (prev[pid] || "");
+      if (!prev || !i || !i.st || was === i.st) continue;   // first run only records; news = a new or changed designation
+      const back = /^active$/i.test(i.st);
+      if (back && (!was || /^active$/i.test(was))) continue;   // "Active" is only news when he was listed as hurt before
+      evs.push({ kind: "inj", id: pid, teams: [tid], tag: "inj-" + pid, url: APP_URL + "#player-" + pid,
+        title: back ? `${i.name} (${pos}) is back: Active` : `${i.name} (${pos}): ${i.st}`,
+        body: back ? `No longer listed as ${was}.` : `Starter${i.what ? " · " + i.what : ""}${was ? ` · was ${was}` : ""}. Tap for the latest and who's next on the depth chart.`, safe: "" });
+    }
+  }
+  if (evs.length) await deliver(evs.slice(0, 6), env);
+  if (JSON.stringify(cur) !== JSON.stringify(prev)) await env.SIDELINE.put("inj", JSON.stringify(cur));
+}
+
+/* ---------- calendar feed: /cal/<teamId>.ics ---------- */
+const icsEsc = s => String(s || "").replace(/[\\;,]/g, m => "\\" + m).replace(/\n/g, "\\n");
+const nm = (c, side) => (((c.competitors || []).find(k => k.homeAway === side) || {}).team || {}).shortDisplayName;
+const icsTime = d => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+async function calendar(tid) {
+  const get = async q => { const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/${tid}/schedule${q}`, { headers: { "user-agent": "sideline-push" } }); return r.ok ? r.json() : {}; };
+  const reg = await get(""), post = await get("?seasontype=3").catch(() => ({}));
+  const team = (reg.team || {}).displayName || "NFL", seen = new Set(), lines = [];
+  for (const e of [...(reg.events || []), ...(post.events || [])]) {
+    if (seen.has(e.id) || !e.date) continue; seen.add(e.id);
+    const c = (e.competitions || [])[0] || {}, v = c.venue || {}, start = Date.parse(e.date);
+    const tbd = c.timeValid === false;   // e.g. Week 18 before the league sets the times: an all-day entry on the right date
+    const tv = (c.broadcasts || []).map(b => (b.media || {}).shortName).filter(Boolean).join(", ");
+    const wk = ((e.week || {}).text) || "";
+    lines.push("BEGIN:VEVENT", `UID:sideline-${e.id}@koso313.github.io`, `DTSTAMP:${icsTime(Date.now())}`,
+      tbd ? `DTSTART;VALUE=DATE:${new Date(start - 5 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "")}` : `DTSTART:${icsTime(start)}`,
+      ...(tbd ? [] : [`DTEND:${icsTime(start + 3.25 * 3600e3)}`]),
+      `SUMMARY:${icsEsc(nm(c, "away") && nm(c, "home") ? nm(c, "away") + " at " + nm(c, "home") : e.shortName || e.name)}`, `LOCATION:${icsEsc([v.fullName, (v.address || {}).city, (v.address || {}).state].filter(Boolean).join(", "))}`,
+      `DESCRIPTION:${icsEsc([wk, tv && "TV: " + tv, tbd && "Kickoff time to be announced"].filter(Boolean).join(" · "))}`, `URL:${APP_URL}#game-${e.id}`, "END:VEVENT");
+  }
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Sideline//NFL schedule//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    `X-WR-CALNAME:${icsEsc(team + " (Sideline)")}`, "X-PUBLISHED-TTL:PT6H", "REFRESH-INTERVAL;VALUE=DURATION:PT6H", ...lines, "END:VCALENDAR"].join("\r\n") + "\r\n";
 }
 
 /* ---------- the NFL's game highlight videos on YouTube ---------- */
@@ -191,11 +281,17 @@ export default {
         const k = (b.subscription.keys || {});
         if (!k.p256dh || !k.auth) return json({ error: "no keys" }, origin, 400);
         if (subs.length >= 50) return json({ error: "full" }, origin, 429);
-        subs.push({ sub: { endpoint, keys: { p256dh: k.p256dh, auth: k.auth } }, teams: (b.teams || []).map(String).slice(0, 32), prefs: b.prefs || {}, at: Date.now() });
+        subs.push({ sub: { endpoint, keys: { p256dh: k.p256dh, auth: k.auth } }, teams: (b.teams || []).map(String).slice(0, 32), prefs: b.prefs || {}, picked: b.picked && typeof b.picked === "object" ? Object.fromEntries(Object.entries(b.picked).slice(-4).map(([k, v]) => [String(k).slice(0, 12), v === "all" ? "all" : "some"])) : {}, at: Date.now() });
       }
       await env.SIDELINE.put("subs", JSON.stringify(subs));
       if (url.pathname === "/subscribe" && b.test) { try { await sendPush(subs[subs.length - 1].sub, { title: "Sideline notifications are on", body: "You'll get alerts for your teams here, even when the app is closed.", tag: "welcome", url: APP_URL }, env); } catch (e) {} }
       return json({ ok: true, devices: subs.length }, origin);
+    }
+    const cm = url.pathname.match(/^\/cal\/(\d{1,3})\.ics$/);
+    if (cm) {
+      const cache = caches.default, hit = await cache.match(req); if (hit) return hit;
+      const res = new Response(await calendar(cm[1]), { headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": `inline; filename="sideline-${cm[1]}.ics"`, "cache-control": "public, max-age=3600", ...cors(origin) } });
+      await cache.put(req, res.clone()); return res;
     }
     if (url.pathname === "/hl") return new Response((await env.SIDELINE.get("yt")) || "{}", { headers: { "content-type": "application/json", "cache-control": "public, max-age=300", ...cors(origin) } });
     return json({ ok: true, service: "sideline-push" }, origin);
@@ -205,5 +301,6 @@ export default {
     const m = new Date(event.scheduledTime).getUTCMinutes();
     if (m % 10 === 0) ctx.waitUntil(ytTick(env).catch(() => {}));
     if (m % 30 === 5) ctx.waitUntil(ytBackfill(env).catch(() => {}));
+    if (m % 30 === 17) ctx.waitUntil(injTick(env).catch(() => {}));
   }
 };

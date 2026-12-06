@@ -29,6 +29,8 @@ const checks = [
   ["Player page", `${WAPI}/athletes/3139477`, d => d.athlete?.displayName],
   ["Player game log", `${WAPI}/athletes/3139477/gamelog`, d => d.seasonTypes || d.events],
   ["Depth chart", `${CORE}/seasons/${season}/teams/26/depthcharts`, d => d.items?.length],
+  ["Kickoff weather: place lookup (optional, Open-Meteo)", `https://geocoding-api.open-meteo.com/v1/search?name=Green%20Bay&count=5&language=en&format=json`, d => d.results?.some(r => r.country_code === "US" && r.admin1 === "Wisconsin"), true],
+  ["Kickoff weather: forecast (optional, Open-Meteo)", `https://api.open-meteo.com/v1/forecast?latitude=44.5&longitude=-88&hourly=temperature_2m,precipitation_probability,wind_speed_10m,wind_gusts_10m,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=GMT&forecast_days=16`, d => d.hourly?.time?.length >= 300 && ["temperature_2m", "precipitation_probability", "wind_speed_10m", "wind_gusts_10m", "weather_code"].every(k => d.hourly[k]?.length === d.hourly.time.length), true],
   ["nflverse snap counts (optional)", `https://raw.githubusercontent.com/koso313/sideline/main/data/nflverse.json`, d => d.teams && Object.keys(d.teams).length >= 30, true]
 ];
 
@@ -42,6 +44,12 @@ for (const [name, url, ok, optional] of checks) {
     else { rows.push([name, optional ? "warning" : "BROKEN", "unexpected shape"]); if (!optional) broken++; }
   } catch (e) { rows.push([name, optional ? "warning" : "BROKEN", e.message]); if (!optional) broken++; }
 }
+// Sideline's own notification service: the calendar feed it serves to the iPhone Calendar
+try {
+  const r = await fetch("https://sideline-push.sl-97dcf8aa.workers.dev/cal/26.ics", { headers: UA }), t = r.ok ? await r.text() : "";
+  const n = (t.match(/BEGIN:VEVENT/g) || []).length;
+  rows.push(["Calendar feed (Sideline notification service)", /^BEGIN:VCALENDAR/.test(t) && n >= 17 ? "ok" : "warning", r.ok ? `${n} games` : `HTTP ${r.status}`]);
+} catch (e) { rows.push(["Calendar feed (Sideline notification service)", "warning", e.message]); }
 const md = `### ESPN feeds\n\n| Feed | Status | Note |\n|---|---|---|\n${rows.map(r => `| ${r.join(" | ")} |`).join("\n")}\n`;
 writeFileSync(new URL("./report-feeds.md", import.meta.url), md);
 console.log(md);

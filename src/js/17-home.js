@@ -40,8 +40,8 @@ function homeTile(x, selWeek, nextId) {
 function ribbonTile(g) {
   const hide = spoilOn(g), post = g.state === "post", pre = g.state === "pre";
   const row = (t, o) => `<div class="${post && !hide && +t.score < +o.score ? "lose" : ""}">${logo(t.id)}<b>${esc(t.abbr)}</b><span class="num">${pre || hide ? "" : esc(t.score)}</span></div>`;
-  const meta = hide ? "Score hidden" : g.state === "in" ? esc(g.detail) : post ? esc(g.detail || "Final") : `${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}`;
-  return `<button class="rbn${isMine(g.home.id) || isMine(g.away.id) ? " mine" : ""}${g.state === "in" ? " live" : ""}" data-game="${esc(g.id)}">${row(g.away, g.home)}${row(g.home, g.away)}<small>${meta}</small></button>`;
+  const meta = hide ? "Score hidden" : g.state === "in" ? esc(g.detail) : post ? esc(g.detail || "Final") : `${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}${wxFlag(g)}`;
+  return `<button class="rbn${isMine(g.home.id) || isMine(g.away.id) ? " mine" : ""}${g.state === "in" ? " live" : ""}${g.state === "in" && g.redzone && !hide ? " rz" : ""}" data-game="${esc(g.id)}">${row(g.away, g.home)}${row(g.home, g.away)}<small>${meta}</small></button>`;
 }
 function homeSubnav(cw) {
   const sub = $("#subnav"), id = homeTeam(), gdOn = gameDayAvail(cw);
@@ -57,7 +57,7 @@ function nextCardHTML(id, n, R) {
   const btn = t => `<button class="hpk${my === t.id ? " on" : ""}" data-act="pkset" data-id="${esc(g.id)}" data-team="${esc(t.id)}" aria-pressed="${my === t.id}">${logo(t.id)}<b>${esc(t.abbr)}</b><small>${esc(t.record || "")}</small></button>`;
   const line = g.odds && PREF.odds !== false ? ` · ${esc(g.odds)}` : "";
   return `<div class="card hnext"><div class="cardh"><h3>Next${w ? " · " + esc(w.label) : ""}</h3><button class="linkbtn" data-game="${esc(g.id)}">Preview ›</button></div>
-    <p class="pmeta">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}${g.tv ? " · " + esc(g.tv) : ""}</p>
+    <p class="pmeta">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}${g.tv ? " · " + esc(g.tv) : ""}${g.indoor ? "" : wxShort(g)}</p>
     <div class="hpkrow">${btn(g.away)}<span>@</span>${btn(g.home)}</div>
     <div class="hnm"><span>${my ? `Your pick: <b>${esc(abbr(my))}</b> · locks at kickoff` : "Tap a team to make your pick"}</span><span>${sp ? `Sideline: ${esc(abbr(sp.id))} ${Math.round(sp.p * 100)}%` : ""}${line}</span></div></div>`;
 }
@@ -94,9 +94,10 @@ function renderHome() {
   let selHTML = "";
   if (selItem && selItem.bye) selHTML = `<p class="pmeta hsel">${esc(selItem.wk.label)}: bye week.</p>`;
   else if (selItem && selItem.g && selItem.g.id !== nextId && !wide()) selHTML = `<div class="grid hsel">${gameCard(selItem.g)}</div>`;
-  const season = `<div class="card"><div class="cardh"><h3>${esc(D.season)} season</h3><small>${streak && !(lv && lvHide) ? streak : ""}</small></div>
+  const season = `<div class="card"><div class="cardh"><h3>${esc(D.season)} season</h3><small>${streak && !(lv && lvHide) ? streak : ""}</small>${D.live && !D.past ? `<button class="hcal" data-act="ics" data-id="${esc(id)}" aria-label="Add ${esc(tName(id))} games to Calendar" title="Add games to Calendar">${CAL}</button>` : ""}</div>
     <div class="hgrid">${items.map(x => homeTile(x, S.week, nextId)).join("")}</div>${selHTML}</div>`;
   const T = teamSections(id, R, loaded, homeAgain);
   $("#view").innerHTML = ribbon + hero + season + storyCard(id) + whatIfCard(id, loaded) + nextCardHTML(id, n, R) + agendaHTML(id) + T.odds + T.inj + milestonesCard(id, 2) + T.news +
     `<button class="cal" data-act="team" data-id="${esc(id)}">Full team page ›</button>`;
+  wxPrefetch([...((cw && cw.games) || []), n.next].filter(Boolean));
 }

@@ -56,7 +56,7 @@ function teamScheduleHTML(id, sched) {
   const bye = +sched.byeWeek, at = bye ? ev.findIndex(e => e.type !== 3 && +e.week > bye) : -1;
   if (bye && !ev.some(e => e.type !== 3 && +e.week === bye)) rows.splice(at < 0 ? ev.filter(e => e.type !== 3).length : at, 0, `<div class="srow byes"><span class="wk">W${bye}</span><span class="vs"></span><b>Bye week</b></div>`);
   return `
-    <div class="card"><h3>${esc(D.season)} schedule</h3>${rows.join("")}${upcoming ? `<button class="cal" data-act="ics" data-id="${esc(id)}">${CAL} Add ${upcoming} upcoming games to Calendar</button>` : ""}</div>`;
+    <div class="card"><h3>${esc(D.season)} schedule</h3>${rows.join("")}${upcoming ? `<button class="cal" data-act="ics" data-id="${esc(id)}">${CAL} Add the ${esc(tName(id))} schedule to Calendar</button><p class="pmeta calnote">Kickoff times that change later update in your calendar by themselves.</p>` : ""}</div>`;
 }
 const CAL = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>`;
 /* Madden-style ordering: offense, defense, special teams; positions in on-field order */
@@ -164,6 +164,11 @@ function teamStatsHTML(id, bt) {
   return `<div class="card"><h3>Season stats · NFL rank${L && L.live ? " " + liveTag : ""}</h3>${L && L.live ? `<p class="pmeta">Includes today's game so far.</p>` : ""}${rows}</div><p class="note">Ranks run 1–32, where 1st is best (most points, fewest allowed, and so on).</p>`;
 }
 function downloadICS(id) {
+  // Apple devices subscribe: Calendar refreshes the feed, so flexed kickoff times and playoff games appear on their own
+  if (/iPhone|iPad|Macintosh/.test(navigator.userAgent) && PUSH_URL) { location.href = PUSH_URL.replace(/^https:/, "webcal:") + "/cal/" + encodeURIComponent(id) + ".ics"; toast("Opening Calendar…"); return; }
+  icsFile(id);
+}
+function icsFile(id) {
   const sched = peek("sched-" + id); if (!sched) return;
   const ev = schedEvents(sched).filter(e => e.state === "pre");
   const z = d => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");

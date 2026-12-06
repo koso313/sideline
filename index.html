@@ -1283,6 +1283,31 @@ button.hht{text-align:left;color:inherit;-webkit-tap-highlight-color:transparent
 .hwp{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden;margin-top:5px;max-width:260px} .hwp i{display:block;height:100%;background:#fff;border-radius:3px;transition:width .6s ease-out}
 .hwpl{font-size:12px;opacity:.85}
 .wpwrap svg text{font-size:19px;fill:var(--muted)} .wpwrap .wpax text[font-weight="800"]{fill:var(--ink)}
+
+/* round 2 group B */
+.calnote{text-align:center;margin:6px 0 0}
+.hcal{margin-left:8px;width:30px;height:30px;border-radius:9px;background:var(--chip);color:var(--accent);display:inline-grid;place-items:center;flex:none}
+.hcal svg{width:16px;height:16px}
+.rbn.rz,.game.rz{border-color:var(--live);box-shadow:0 0 0 1px var(--live),0 0 14px color-mix(in srgb,var(--live) 45%,transparent);animation:rzglow 1.8s ease-in-out infinite}
+@keyframes rzglow{50%{box-shadow:0 0 0 1px var(--live),0 0 4px color-mix(in srgb,var(--live) 20%,transparent)}}
+#closealert{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translate(-50%,-140%);z-index:70;display:flex;align-items:center;gap:12px;min-width:300px;max-width:92vw;padding:10px 14px;border-radius:14px;background:var(--surface);color:var(--ink);border:1.5px solid var(--live);box-shadow:0 8px 28px rgba(0,0,0,.28);text-align:left;transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
+#closealert.on{transform:translate(-50%,0)}
+#closealert small{display:block;white-space:nowrap;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--live)}
+#closealert b{font-family:var(--display);font-size:18px}
+#closealert em{margin-left:auto;white-space:nowrap;padding-left:8px;font-style:normal;font-weight:700;color:var(--accent);font-size:14px}
+#closealert .cadot{width:10px;height:10px;border-radius:50%;background:var(--live);flex:none;animation:rzglow 1.2s infinite}
+@media (prefers-reduced-motion:reduce){.rbn.rz,.game.rz,#closealert .cadot{animation:none}#closealert{transition:none}}
+.wxc{display:flex;align-items:center;gap:12px}
+.wxc .wxsky{font-size:30px;line-height:1}
+.wxc small{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.wxc b{display:block;font-size:15px;margin-top:2px}
+.wxc.flag{border-color:color-mix(in srgb,var(--warn,#d98a00) 60%,var(--line))}
+.wxflags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.wxf{font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--warn,#d98a00) 18%,transparent);color:var(--ink);white-space:nowrap}
+.wxf.rain,.wxf.snow{background:color-mix(in srgb,#2f7de1 18%,transparent)}
+.hnext .wxf{margin-left:6px}
+.wxs{white-space:nowrap}
+.wxmini{margin-left:4px;font-size:12px}
 </style>
 
 <header class="top">
@@ -1537,9 +1562,9 @@ function gameCard(g) {
   else if (live) meta = `<span class="pill live">${esc(g.detail)}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.down ? `<span class="down${g.redzone ? " rz" : ""}">${esc(g.down)}${g.redzone ? " · Red zone" : ""}</span>` : ""}`;
   else if (post) meta = `<span class="pill">${esc(g.detail)}</span>${g.leaders[0] ? `<span>${esc(g.leaders[0].short || g.leaders[0].name)} ${esc(g.leaders[0].val)}</span>` : ""}`;
   else { const ci = cardInfo(), sp = (ci === "pick" || ci === "both") && D.live ? slPick(g) : null, my = D.live ? lsJSON(PEKEY(), {})[g.id] : null;
-    meta = `<span class="pill">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.odds && PREF.odds !== false && (ci === "line" || ci === "both" || (ci === "pick" && !sp)) ? `<span class="sep">|</span><span>${esc(g.odds)}${g.ou ? " · O/U " + esc(g.ou) : ""}</span>` : ""}${sp ? `<span class="slp">Sideline: ${sp.p < .52 ? "Toss-up" : esc(abbr(sp.id)) + " " + Math.round(sp.p * 100) + "%"}</span>` : ""}${my ? `<span class="slp me">You: ${esc(abbr(my))}</span>` : ""}`; }
+    meta = `<span class="pill">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.odds && PREF.odds !== false && (ci === "line" || ci === "both" || (ci === "pick" && !sp)) ? `<span class="sep">|</span><span>${esc(g.odds)}${g.ou ? " · O/U " + esc(g.ou) : ""}</span>` : ""}${sp ? `<span class="slp">Sideline: ${sp.p < .52 ? "Toss-up" : esc(abbr(sp.id)) + " " + Math.round(sp.p * 100) + "%"}</span>` : ""}${my ? `<span class="slp me">You: ${esc(abbr(my))}</span>` : ""}${wxFlag(g)}`; }
   const fl = !hide && PREF.flash !== false && FLASH.get(g.id) && Date.now() - FLASH.get(g.id) < 9000;
-  return `<button class="game${fl ? " flash" : ""}" data-game="${esc(g.id)}" aria-label="${esc(g.away.full)} at ${esc(g.home.full)}">${row(g.away, g.home)}${row(g.home, g.away)}<div class="gmeta">${meta}</div></button>`;
+  return `<button class="game${fl ? " flash" : ""}${live && g.redzone && !hide ? " rz" : ""}" data-game="${esc(g.id)}" aria-label="${esc(g.away.full)} at ${esc(g.home.full)}">${row(g.away, g.home)}${row(g.home, g.away)}<div class="gmeta">${meta}</div></button>`;
 }
 function renderScores() {
   if (homeOn()) return renderHome();
@@ -1568,7 +1593,7 @@ function renderScores() {
   if (!w.games.length) h = `<p class="empty">No games scheduled this week.</p>`;
   const disc = `<br>Unofficial. Data from ESPN. Not affiliated with the NFL or ESPN.`;
   h += D.past ? `<p class="note">Final results from the ${esc(D.season)} season.${disc}</p>` : D.live ? `<p class="note">Live from ESPN. Refreshes every 15 seconds while games are on.${disc}</p>` : `<p class="note">Scores as of ${esc(new Date(D.updated).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }))}.</p>`;
-  $("#view").innerHTML = h;
+  $("#view").innerHTML = h; wxPrefetch(w.games);
 }
 
 /* ---------- game sheet ---------- */
@@ -1645,6 +1670,7 @@ function renderGameBody(g, sm) {
       h += `<div class="card prose recap"><small class="rch">Recap</small><h4>${esc(recap.headline)}</h4>${recap.desc ? `<p>${esc(recap.desc)}</p>` : ""}${body.length ? `<details class="pmore"><summary><u>Read the whole recap</u></summary>${body.map(x => `<p>${esc(x)}</p>`).join("")}</details>` : ""}${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">Full story on ESPN</a></p>` : ""}<div style="font-size:12px;color:var(--faint)">Associated Press via ESPN</div></div>`; }
     if (g.state === "in" && g.lastPlay && !driveCard(g, sm)) h += `<div class="card"><h3>Last play</h3><div>${esc(g.lastPlay)}</div></div>`;
     if (sm && sm.wp && sm.wp.length > 3) h += `<div class="card wp"><h3>Win probability</h3><div class="wpwrap" id="wpwrap"></div>${swingsHTML(g, sm)}</div>`;
+    if (g.state === "pre") h += wxCard(g);
     h += predictionCard(g, sm);
     h += stakesCard(g);
     h += leadersBlock(g, sm);
@@ -3187,7 +3213,7 @@ function teamScheduleHTML(id, sched) {
   const bye = +sched.byeWeek, at = bye ? ev.findIndex(e => e.type !== 3 && +e.week > bye) : -1;
   if (bye && !ev.some(e => e.type !== 3 && +e.week === bye)) rows.splice(at < 0 ? ev.filter(e => e.type !== 3).length : at, 0, `<div class="srow byes"><span class="wk">W${bye}</span><span class="vs"></span><b>Bye week</b></div>`);
   return `
-    <div class="card"><h3>${esc(D.season)} schedule</h3>${rows.join("")}${upcoming ? `<button class="cal" data-act="ics" data-id="${esc(id)}">${CAL} Add ${upcoming} upcoming games to Calendar</button>` : ""}</div>`;
+    <div class="card"><h3>${esc(D.season)} schedule</h3>${rows.join("")}${upcoming ? `<button class="cal" data-act="ics" data-id="${esc(id)}">${CAL} Add the ${esc(tName(id))} schedule to Calendar</button><p class="pmeta calnote">Kickoff times that change later update in your calendar by themselves.</p>` : ""}</div>`;
 }
 const CAL = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>`;
 /* Madden-style ordering: offense, defense, special teams; positions in on-field order */
@@ -3295,6 +3321,11 @@ function teamStatsHTML(id, bt) {
   return `<div class="card"><h3>Season stats · NFL rank${L && L.live ? " " + liveTag : ""}</h3>${L && L.live ? `<p class="pmeta">Includes today's game so far.</p>` : ""}${rows}</div><p class="note">Ranks run 1–32, where 1st is best (most points, fewest allowed, and so on).</p>`;
 }
 function downloadICS(id) {
+  // Apple devices subscribe: Calendar refreshes the feed, so flexed kickoff times and playoff games appear on their own
+  if (/iPhone|iPad|Macintosh/.test(navigator.userAgent) && PUSH_URL) { location.href = PUSH_URL.replace(/^https:/, "webcal:") + "/cal/" + encodeURIComponent(id) + ".ics"; toast("Opening Calendar…"); return; }
+  icsFile(id);
+}
+function icsFile(id) {
   const sched = peek("sched-" + id); if (!sched) return;
   const ev = schedEvents(sched).filter(e => e.state === "pre");
   const z = d => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
@@ -4003,19 +4034,35 @@ function applyTheme() {
 /* ---------- notifications while the app is closed (web push through the Sideline worker) ---------- */
 const PUSH_URL = "https://sideline-push.sl-97dcf8aa.workers.dev";   // the Sideline notification service (Cloudflare Worker)
 const PUSH_KEY = "BADl4HflncXT5H9rSnftu4_6UlyDSj6T0y0OYLyKu_h11TziobyWWEce3vmL5-pqMh7KXiB7UtcdATVN0rTO-No";
-const pushPrefs = () => Object.assign({ start: true, score: true, final: true, close: true, closeAll: false, hideScores: PREF.spoil && PREF.spoil !== "off" }, PREF.pushPrefs || {});
+const pushPrefs = () => Object.assign({ start: true, score: true, final: true, close: true, closeAll: false, inj: true, pickem: true, hideScores: PREF.spoil && PREF.spoil !== "off" }, PREF.pushPrefs || {});
 const pushSupport = () => {
   if (!PUSH_URL) return "Notifications are almost ready: they switch on once the Sideline notification service is installed.";
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return (navigator.standalone === false || !matchMedia("(display-mode: standalone)").matches) ? "Open Sideline from its Home Screen icon to turn on notifications (iPhone allows them only for Home Screen apps, iOS 16.4 or later)." : "This device doesn't support web notifications.";
   return "";
 };
 const keyBytes = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+/* which weeks you've started or finished picking, so the pick'em reminder only goes to people who haven't */
+function pickedWeeks() {
+  if (!D || D.past) return {};
+  const PE = lsJSON(PEKEY(), {}), out = {};
+  for (const w of D.weeks.filter(x => x.type === 2 && x.games && x.games.some(g => g.state === "pre")).slice(0, 3)) {
+    const n = w.games.filter(g => PE[g.id]).length; if (n) out[D.season + "-" + w.num] = n >= w.games.length ? "all" : "some";
+  }
+  return out;
+}
+function pickedChanged() {   // re-sync only when a week goes from none to some, or some to all (a couple of saves a week)
+  if (!PREF.push) return;
+  const now = JSON.stringify(pickedWeeks()); let was = null; try { was = localStorage.getItem("sideline-pksent"); } catch (e) {}
+  if (now === was) return;
+  try { localStorage.setItem("sideline-pksent", now); } catch (e) {}
+  pushSync().catch(() => {});
+}
 async function pushSync(test) {
   if (!PREF.push || pushSupport()) return false;
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(PUSH_KEY) });
-  const r = await fetch(PUSH_URL + "/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subscription: sub.toJSON(), teams: PREF.my, prefs: pushPrefs(), test: !!test }) });
+  const r = await fetch(PUSH_URL + "/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subscription: sub.toJSON(), teams: PREF.my, prefs: pushPrefs(), picked: pickedWeeks(), test: !!test }) });
   if (!r.ok) throw new Error("subscribe " + r.status);
   return true;
 }
@@ -4037,7 +4084,9 @@ function pushCard(tog) {
   const opt = (k, label, help) => tog("pp-" + k, label, pp[k], help);
   return `<div class="card"><h3>Notifications</h3>${why ? `<p class="pmeta">${esc(why)}</p>` : ""}
     ${why ? "" : tog("pushOn", "Alerts when the app is closed", on, PREF.my.length ? `For ${PREF.my.map(tName).join(", ")}. Change them under Favorite teams above.` : "Pick a favorite team first under Favorite teams above.")}
-    ${on ? `${opt("start", "Kickoffs")}${opt("score", "Scoring plays")}${opt("final", "Final scores")}${opt("close", "Close games late in the 4th", "Within one score with five minutes or less left.")}${opt("closeAll", "Close games for every team, not just mine")}${opt("hideScores", "Keep scores out of alerts", "Spoiler-safe: alerts say something happened without the score.")}
+    ${on ? `<div class="qh">Your teams</div>${opt("score", "Your team scores")}${opt("final", "Final scores")}${opt("start", "Kickoffs")}${opt("inj", "Injury news on your starters", "When a starter lands on the injury report, a status changes, or a starter is cleared.")}
+      <div class="qh">Around the league</div>${opt("close", "Close games late", "Within one score with five minutes or less left in the 4th.")}${opt("closeAll", "Close games for every team, not just mine")}${opt("pickem", "Pick'em reminder", "An hour before each week's first kickoff, if you haven't finished your picks.")}
+      <div class="qh">Spoilers</div>${opt("hideScores", "Keep scores out of alerts", "Spoiler-safe: alerts say something happened without the score.")}
       <button class="cal" data-act="pushtest">Send a test alert</button>` : ""}</div>`;
 }
 function openSettings() {
@@ -4921,7 +4970,23 @@ function beep() {
   if (!PREF.sound) return;
   try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = "triangle"; o.frequency.value = 880; g.gain.setValueAtTime(.0001, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(.25, audioCtx.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, audioCtx.currentTime + .45); o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + .5); } catch (e) {}
 }
+/* close games: within one score in the 4th quarter (or overtime), flagged once per game while the app is open */
+function noteClose(games) {
+  if (!D.live || D.past) return;
+  const seen = lsJSON("sideline-close", {}), sh = $("#sheet");
+  const g = games.find(g => g.state === "in" && +g.period >= 4 && Math.abs(+g.away.score - +g.home.score) <= 8 && !seen[g.id] && !spoilOn(g));
+  if (!g) return;
+  seen[g.id] = Date.now(); for (const k in seen) if (Date.now() - seen[k] > 7 * 864e5) delete seen[k]; lsPut("sideline-close", seen);
+  if (!sh.hidden && sh.dataset.game === g.id) return;   // already watching it
+  const old = $("#closealert"); if (old) old.remove();
+  const b = document.createElement("button"); b.id = "closealert"; b.dataset.game = g.id;
+  b.innerHTML = `<span class="cadot"></span><span><small>Close game · ${esc(+g.period > 4 ? "Overtime" : g.detail || "4th quarter")}</small><b>${esc(g.away.abbr)} ${esc(g.away.score)}, ${esc(g.home.abbr)} ${esc(g.home.score)}</b></span><em>Watch ›</em>`;
+  document.body.appendChild(b); setTimeout(() => b.classList.add("on"), 30);
+  const bye = () => { b.classList.remove("on"); setTimeout(() => b.remove(), 400); };
+  b.addEventListener("click", bye); setTimeout(bye, 9000);
+}
 function noteScores(before, games) {
+  noteClose(games);
   const changed = [];
   for (const g of games) { const b = before[g.id]; if (b && (b[0] !== g.away.score || b[1] !== g.home.score) && !spoilOn(g)) { FLASH.set(g.id, Date.now()); changed.push(g); } }   // spoiler mode: no pop-ups or sounds for hidden games
   if (changed.length) {
@@ -5102,7 +5167,7 @@ async function boot() {
    app sees them before kickoff, because ESPN drops lines from finished games.
    ===================================================================== */
 const lsJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch (e) { return d; } };
-const lsPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const lsPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (D && k === PEKEY() && typeof pickedChanged === "function") setTimeout(pickedChanged, 0); };
 const LINEKEY = () => "sideline-lines-" + D.season, PEKEY = () => "sideline-pickem-" + D.season;
 const favFromOdds = g => { const mm = String(g.odds || "").match(/^([A-Z]{2,4})\s*-([\d.]+)/); return mm ? ([g.home.id, g.away.id].find(x => abbr(x) === mm[1]) || null) : null; };
 function noteLines(games) {
@@ -5288,7 +5353,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "8d9bb1f8bc27";   // set by make_web.py
+const BUILD = "c22e30fa6d64";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 60e3) return; verAt = Date.now();
@@ -5761,8 +5826,8 @@ function homeTile(x, selWeek, nextId) {
 function ribbonTile(g) {
   const hide = spoilOn(g), post = g.state === "post", pre = g.state === "pre";
   const row = (t, o) => `<div class="${post && !hide && +t.score < +o.score ? "lose" : ""}">${logo(t.id)}<b>${esc(t.abbr)}</b><span class="num">${pre || hide ? "" : esc(t.score)}</span></div>`;
-  const meta = hide ? "Score hidden" : g.state === "in" ? esc(g.detail) : post ? esc(g.detail || "Final") : `${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}`;
-  return `<button class="rbn${isMine(g.home.id) || isMine(g.away.id) ? " mine" : ""}${g.state === "in" ? " live" : ""}" data-game="${esc(g.id)}">${row(g.away, g.home)}${row(g.home, g.away)}<small>${meta}</small></button>`;
+  const meta = hide ? "Score hidden" : g.state === "in" ? esc(g.detail) : post ? esc(g.detail || "Final") : `${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}${wxFlag(g)}`;
+  return `<button class="rbn${isMine(g.home.id) || isMine(g.away.id) ? " mine" : ""}${g.state === "in" ? " live" : ""}${g.state === "in" && g.redzone && !hide ? " rz" : ""}" data-game="${esc(g.id)}">${row(g.away, g.home)}${row(g.home, g.away)}<small>${meta}</small></button>`;
 }
 function homeSubnav(cw) {
   const sub = $("#subnav"), id = homeTeam(), gdOn = gameDayAvail(cw);
@@ -5778,7 +5843,7 @@ function nextCardHTML(id, n, R) {
   const btn = t => `<button class="hpk${my === t.id ? " on" : ""}" data-act="pkset" data-id="${esc(g.id)}" data-team="${esc(t.id)}" aria-pressed="${my === t.id}">${logo(t.id)}<b>${esc(t.abbr)}</b><small>${esc(t.record || "")}</small></button>`;
   const line = g.odds && PREF.odds !== false ? ` · ${esc(g.odds)}` : "";
   return `<div class="card hnext"><div class="cardh"><h3>Next${w ? " · " + esc(w.label) : ""}</h3><button class="linkbtn" data-game="${esc(g.id)}">Preview ›</button></div>
-    <p class="pmeta">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}${g.tv ? " · " + esc(g.tv) : ""}</p>
+    <p class="pmeta">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}${g.tv ? " · " + esc(g.tv) : ""}${g.indoor ? "" : wxShort(g)}</p>
     <div class="hpkrow">${btn(g.away)}<span>@</span>${btn(g.home)}</div>
     <div class="hnm"><span>${my ? `Your pick: <b>${esc(abbr(my))}</b> · locks at kickoff` : "Tap a team to make your pick"}</span><span>${sp ? `Sideline: ${esc(abbr(sp.id))} ${Math.round(sp.p * 100)}%` : ""}${line}</span></div></div>`;
 }
@@ -5815,11 +5880,12 @@ function renderHome() {
   let selHTML = "";
   if (selItem && selItem.bye) selHTML = `<p class="pmeta hsel">${esc(selItem.wk.label)}: bye week.</p>`;
   else if (selItem && selItem.g && selItem.g.id !== nextId && !wide()) selHTML = `<div class="grid hsel">${gameCard(selItem.g)}</div>`;
-  const season = `<div class="card"><div class="cardh"><h3>${esc(D.season)} season</h3><small>${streak && !(lv && lvHide) ? streak : ""}</small></div>
+  const season = `<div class="card"><div class="cardh"><h3>${esc(D.season)} season</h3><small>${streak && !(lv && lvHide) ? streak : ""}</small>${D.live && !D.past ? `<button class="hcal" data-act="ics" data-id="${esc(id)}" aria-label="Add ${esc(tName(id))} games to Calendar" title="Add games to Calendar">${CAL}</button>` : ""}</div>
     <div class="hgrid">${items.map(x => homeTile(x, S.week, nextId)).join("")}</div>${selHTML}</div>`;
   const T = teamSections(id, R, loaded, homeAgain);
   $("#view").innerHTML = ribbon + hero + season + storyCard(id) + whatIfCard(id, loaded) + nextCardHTML(id, n, R) + agendaHTML(id) + T.odds + T.inj + milestonesCard(id, 2) + T.news +
     `<button class="cal" data-act="team" data-id="${esc(id)}">Full team page ›</button>`;
+  wxPrefetch([...((cw && cw.games) || []), n.next].filter(Boolean));
 }
 /* =====================================================================
    MOTION: score moments, screen transitions, loading shimmer, numbers that
@@ -6297,6 +6363,68 @@ document.addEventListener("click", e => {
   else if (a === "wpreplay") { const gid = $("#sheet").dataset.game || S.sel, [g] = findGame(gid), sm = D.summaries[gid]; if (g && sm && sm.wpp) wpReplay(g, sm, t); }
 });
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches('.unit[data-act="unitbd"]')) { e.preventDefault(); e.target.click(); } });
+/* =====================================================================
+   KICKOFF WEATHER for outdoor games (Open-Meteo: free, no key)
+   The venue's city is looked up once and remembered; the forecast is read for the kickoff hour.
+   Domes are skipped. Only games in the next 10 days (forecasts further out aren't worth showing).
+   ===================================================================== */
+const US_STATES = { AL: "Alabama", AZ: "Arizona", CA: "California", CO: "Colorado", FL: "Florida", GA: "Georgia", IL: "Illinois", IN: "Indiana", LA: "Louisiana", MA: "Massachusetts", MD: "Maryland", MI: "Michigan", MN: "Minnesota", MO: "Missouri", NC: "North Carolina", NJ: "New Jersey", NV: "Nevada", NY: "New York", OH: "Ohio", PA: "Pennsylvania", TN: "Tennessee", TX: "Texas", WA: "Washington", WI: "Wisconsin", DC: "District of Columbia" };
+const wxWanted = g => g && g.state === "pre" && !g.indoor && g.city && D.live && !D.past && new Date(g.date) - Date.now() < 10 * 864e5 && new Date(g.date) > Date.now() - 3600e3;
+async function wxPlace(g) {
+  const key = (g.city + "|" + (g.vstate || "")).toLowerCase(), memo = lsJSON("sideline-geo", {});
+  if (memo[key]) return memo[key];
+  const d = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(g.city)}&count=10&language=en&format=json`);
+  const list = d.results || [], want = US_STATES[g.vstate];
+  const hit = (want && list.find(r => r.country_code === "US" && r.admin1 === want)) || (g.vstate ? list.find(r => r.country_code === "US") : null) || list[0];
+  if (!hit) return null;
+  memo[key] = [+hit.latitude.toFixed(3), +hit.longitude.toFixed(3)]; lsPut("sideline-geo", memo);
+  return memo[key];
+}
+const loadWx = g => cached("wx-" + g.id, 90 * 60e3, () => wxFetch(g).catch(() => null));   // a failure is remembered too, so it isn't retried on every redraw
+async function wxFetch(g) {
+  const at = await wxPlace(g); if (!at) return null;
+  const d = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${at[0]}&longitude=${at[1]}&hourly=temperature_2m,precipitation_probability,wind_speed_10m,wind_gusts_10m,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=GMT&forecast_days=16`);
+  const H = d.hourly || {}, times = H.time || [], k = new Date(g.date).getTime();
+  let i = -1, best = Infinity; times.forEach((t, j) => { const dt = Math.abs(Date.parse(t + "Z") - k); if (dt < best) { best = dt; i = j; } });
+  if (i < 0 || best > 2 * 3600e3) return null;
+  const v = key => (H[key] || [])[i], t = Math.round(v("temperature_2m")), wind = Math.round(v("wind_speed_10m")), gust = Math.round(v("wind_gusts_10m") || 0), pop = Math.round(v("precipitation_probability") || 0), code = v("weather_code") || 0;
+  const snow = (code >= 71 && code <= 77) || code === 85 || code === 86 || (pop >= 40 && t <= 33);
+  const flags = [];
+  if (wind >= 15 || gust >= 28) flags.push(["wind", "Windy"]);
+  if (pop >= 50) flags.push([snow ? "snow" : "rain", snow ? "Snow likely" : "Rain likely"]);
+  if (t <= 25) flags.push(["cold", "Frigid"]); else if (t >= 88) flags.push(["hot", "Hot"]);
+  return { t, wind, gust, pop, code, snow, flags };
+}
+const WX_ICON = { wind: "💨", rain: "🌧️", snow: "❄️", cold: "🥶", hot: "🔥" };
+const wxSky = w => w.snow && w.pop >= 30 ? "❄️" : w.code >= 95 ? "⛈️" : w.code >= 51 || w.pop >= 50 ? "🌧️" : w.code >= 45 ? "🌫️" : w.code >= 2 ? "⛅" : "☀️";
+/* the line on the game screen's preview */
+function wxCard(g) {
+  if (!wxWanted(g)) return "";
+  const w = peek("wx-" + g.id);
+  if (w === undefined) { loadWx(g).then(x => { const sh = $("#sheet"); if (x && !sh.hidden && sh.dataset.game === g.id && (S.gtab || "overview") === "overview") renderGameBody(g, D.summaries[g.id]); }).catch(() => {}); return ""; }
+  if (!w) return "";
+  return `<div class="card wxc${w.flags.length ? " flag" : ""}"><span class="wxsky" aria-hidden="true">${wxSky(w)}</span><div><small>Kickoff forecast${g.city ? " · " + esc(g.city) : ""}</small><b>${w.t}°F · Wind ${w.wind} mph${w.gust >= w.wind + 8 ? ` (gusts ${w.gust})` : ""} · ${w.snow ? "Snow" : "Rain"} ${w.pop}%</b>${w.flags.length ? `<span class="wxflags">${w.flags.map(([k, l]) => `<em class="wxf ${k}">${WX_ICON[k]} ${esc(l)}</em>`).join("")}</span>` : ""}</div></div>`;
+}
+/* a small flag on upcoming score cards when the weather could matter (reads what's already loaded) */
+function wxFlag(g) {
+  const w = wxWanted(g) && peek("wx-" + g.id);
+  return w && w.flags.length ? `<span class="wxmini" title="${esc(w.flags.map(f => f[1]).join(", "))} · ${w.t}°F, wind ${w.wind} mph">${w.flags.map(([k]) => WX_ICON[k]).join("")}</span>` : "";
+}
+/* fetch forecasts for the next few days' outdoor games, then redraw once */
+let wxBusy = false;
+function wxPrefetch(games) {
+  if (wxBusy || !navigator.onLine) return;
+  const todo = (games || []).filter(g => wxWanted(g) && new Date(g.date) - Date.now() < 5 * 864e5 && peek("wx-" + g.id) === undefined).slice(0, 16);
+  if (!todo.length) return;
+  wxBusy = true;
+  Promise.allSettled(todo.map(loadWx)).then(r => { wxBusy = false; if (r.some(x => x.value)) softRerender(); });
+}
+/* one short line for Home's next-game card */
+function wxShort(g) {
+  const w = wxWanted(g) && peek("wx-" + g.id);
+  if (!w) return "";
+  return ` · <span class="wxs">${wxSky(w)} ${w.t}°F, wind ${w.wind} mph${w.pop >= 30 ? `, ${w.snow ? "snow" : "rain"} ${w.pop}%` : ""}</span>${w.flags.length ? `<em class="wxf ${w.flags[0][0]}">${WX_ICON[w.flags[0][0]]} ${esc(w.flags[0][1])}</em>` : ""}`;
+}
 boot();
 })();
 </script>

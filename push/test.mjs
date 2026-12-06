@@ -53,6 +53,15 @@ let s5 = await run(game("in", 20, 17, 4, "2:00", "4th 2:00"));
 ok(s5.length === 0, "close-game alert sent only once");
 let s6 = await run(game("post", 20, 24, 4, "0:00", "Final"));
 ok(s6.length === 1, "final alert");
+// pick'em reminder: an hour before the week's first kickoff, once, only to people who haven't finished the week
+store.subs = JSON.stringify([{ sub, teams: ["26"], prefs: {}, picked: { "2026-14": "all" } }, { sub: { ...sub, endpoint: "https://other.example/x" }, teams: ["12"], prefs: {}, picked: { "2026-14": "some" } }]);
+const wk = (mins, state = "pre") => ({ season: { year: 2026, type: 2 }, week: { number: 14 }, events: [{ ...game(state, 0, 0, 0, "", "Thu 8:15 PM").events[0], date: new Date(Date.now() + mins * 60e3).toISOString(), shortName: "SEA @ SF" }] });
+let p1 = await run(wk(180));
+ok(p1.length === 0, "no pick'em reminder three hours out");
+let p2 = await run(wk(58));
+ok(p2.length === 1 && p2[0].to === "https://other.example/x", "pick'em reminder an hour before, only to the one who hasn't finished");
+let p3 = await run(wk(55));
+ok(p3.length === 0, "pick'em reminder sent once a week");
 globalThis.fetch = realFetch;
 console.log(failures ? `${failures} failed` : "all push checks passed");
 process.exit(failures ? 1 : 0);

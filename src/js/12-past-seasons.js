@@ -131,7 +131,23 @@ function beep() {
   if (!PREF.sound) return;
   try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = "triangle"; o.frequency.value = 880; g.gain.setValueAtTime(.0001, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(.25, audioCtx.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, audioCtx.currentTime + .45); o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + .5); } catch (e) {}
 }
+/* close games: within one score in the 4th quarter (or overtime), flagged once per game while the app is open */
+function noteClose(games) {
+  if (!D.live || D.past) return;
+  const seen = lsJSON("sideline-close", {}), sh = $("#sheet");
+  const g = games.find(g => g.state === "in" && +g.period >= 4 && Math.abs(+g.away.score - +g.home.score) <= 8 && !seen[g.id] && !spoilOn(g));
+  if (!g) return;
+  seen[g.id] = Date.now(); for (const k in seen) if (Date.now() - seen[k] > 7 * 864e5) delete seen[k]; lsPut("sideline-close", seen);
+  if (!sh.hidden && sh.dataset.game === g.id) return;   // already watching it
+  const old = $("#closealert"); if (old) old.remove();
+  const b = document.createElement("button"); b.id = "closealert"; b.dataset.game = g.id;
+  b.innerHTML = `<span class="cadot"></span><span><small>Close game · ${esc(+g.period > 4 ? "Overtime" : g.detail || "4th quarter")}</small><b>${esc(g.away.abbr)} ${esc(g.away.score)}, ${esc(g.home.abbr)} ${esc(g.home.score)}</b></span><em>Watch ›</em>`;
+  document.body.appendChild(b); setTimeout(() => b.classList.add("on"), 30);
+  const bye = () => { b.classList.remove("on"); setTimeout(() => b.remove(), 400); };
+  b.addEventListener("click", bye); setTimeout(bye, 9000);
+}
 function noteScores(before, games) {
+  noteClose(games);
   const changed = [];
   for (const g of games) { const b = before[g.id]; if (b && (b[0] !== g.away.score || b[1] !== g.home.score) && !spoilOn(g)) { FLASH.set(g.id, Date.now()); changed.push(g); } }   // spoiler mode: no pop-ups or sounds for hidden games
   if (changed.length) {

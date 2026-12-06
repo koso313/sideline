@@ -5,7 +5,7 @@
    app sees them before kickoff, because ESPN drops lines from finished games.
    ===================================================================== */
 const lsJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch (e) { return d; } };
-const lsPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const lsPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (D && k === PEKEY() && typeof pickedChanged === "function") setTimeout(pickedChanged, 0); };
 const LINEKEY = () => "sideline-lines-" + D.season, PEKEY = () => "sideline-pickem-" + D.season;
 const favFromOdds = g => { const mm = String(g.odds || "").match(/^([A-Z]{2,4})\s*-([\d.]+)/); return mm ? ([g.home.id, g.away.id].find(x => abbr(x) === mm[1]) || null) : null; };
 function noteLines(games) {

@@ -222,9 +222,9 @@ function gameCard(g) {
   else if (live) meta = `<span class="pill live">${esc(g.detail)}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.down ? `<span class="down${g.redzone ? " rz" : ""}">${esc(g.down)}${g.redzone ? " · Red zone" : ""}</span>` : ""}`;
   else if (post) meta = `<span class="pill">${esc(g.detail)}</span>${g.leaders[0] ? `<span>${esc(g.leaders[0].short || g.leaders[0].name)} ${esc(g.leaders[0].val)}</span>` : ""}`;
   else { const ci = cardInfo(), sp = (ci === "pick" || ci === "both") && D.live ? slPick(g) : null, my = D.live ? lsJSON(PEKEY(), {})[g.id] : null;
-    meta = `<span class="pill">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.odds && PREF.odds !== false && (ci === "line" || ci === "both" || (ci === "pick" && !sp)) ? `<span class="sep">|</span><span>${esc(g.odds)}${g.ou ? " · O/U " + esc(g.ou) : ""}</span>` : ""}${sp ? `<span class="slp">Sideline: ${sp.p < .52 ? "Toss-up" : esc(abbr(sp.id)) + " " + Math.round(sp.p * 100) + "%"}</span>` : ""}${my ? `<span class="slp me">You: ${esc(abbr(my))}</span>` : ""}`; }
+    meta = `<span class="pill">${esc(fmtShortDay(g.date))} · ${esc(fmtTime(g.date))}</span>${g.tv ? `<span>${esc(g.tv)}</span>` : ""}${g.odds && PREF.odds !== false && (ci === "line" || ci === "both" || (ci === "pick" && !sp)) ? `<span class="sep">|</span><span>${esc(g.odds)}${g.ou ? " · O/U " + esc(g.ou) : ""}</span>` : ""}${sp ? `<span class="slp">Sideline: ${sp.p < .52 ? "Toss-up" : esc(abbr(sp.id)) + " " + Math.round(sp.p * 100) + "%"}</span>` : ""}${my ? `<span class="slp me">You: ${esc(abbr(my))}</span>` : ""}${wxFlag(g)}`; }
   const fl = !hide && PREF.flash !== false && FLASH.get(g.id) && Date.now() - FLASH.get(g.id) < 9000;
-  return `<button class="game${fl ? " flash" : ""}" data-game="${esc(g.id)}" aria-label="${esc(g.away.full)} at ${esc(g.home.full)}">${row(g.away, g.home)}${row(g.home, g.away)}<div class="gmeta">${meta}</div></button>`;
+  return `<button class="game${fl ? " flash" : ""}${live && g.redzone && !hide ? " rz" : ""}" data-game="${esc(g.id)}" aria-label="${esc(g.away.full)} at ${esc(g.home.full)}">${row(g.away, g.home)}${row(g.home, g.away)}<div class="gmeta">${meta}</div></button>`;
 }
 function renderScores() {
   if (homeOn()) return renderHome();
@@ -253,7 +253,7 @@ function renderScores() {
   if (!w.games.length) h = `<p class="empty">No games scheduled this week.</p>`;
   const disc = `<br>Unofficial. Data from ESPN. Not affiliated with the NFL or ESPN.`;
   h += D.past ? `<p class="note">Final results from the ${esc(D.season)} season.${disc}</p>` : D.live ? `<p class="note">Live from ESPN. Refreshes every 15 seconds while games are on.${disc}</p>` : `<p class="note">Scores as of ${esc(new Date(D.updated).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }))}.</p>`;
-  $("#view").innerHTML = h;
+  $("#view").innerHTML = h; wxPrefetch(w.games);
 }
 
 /* ---------- game sheet ---------- */
@@ -330,6 +330,7 @@ function renderGameBody(g, sm) {
       h += `<div class="card prose recap"><small class="rch">Recap</small><h4>${esc(recap.headline)}</h4>${recap.desc ? `<p>${esc(recap.desc)}</p>` : ""}${body.length ? `<details class="pmore"><summary><u>Read the whole recap</u></summary>${body.map(x => `<p>${esc(x)}</p>`).join("")}</details>` : ""}${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">Full story on ESPN</a></p>` : ""}<div style="font-size:12px;color:var(--faint)">Associated Press via ESPN</div></div>`; }
     if (g.state === "in" && g.lastPlay && !driveCard(g, sm)) h += `<div class="card"><h3>Last play</h3><div>${esc(g.lastPlay)}</div></div>`;
     if (sm && sm.wp && sm.wp.length > 3) h += `<div class="card wp"><h3>Win probability</h3><div class="wpwrap" id="wpwrap"></div>${swingsHTML(g, sm)}</div>`;
+    if (g.state === "pre") h += wxCard(g);
     h += predictionCard(g, sm);
     h += stakesCard(g);
     h += leadersBlock(g, sm);
