@@ -452,7 +452,7 @@ function drawWP(g, wp, sm = {}) {
   </svg><div class="tip" id="wptip" hidden></div>
   <div style="margin-top:8px;font-weight:600">${esc(leadH ? g.home.name : g.away.name)} ${(Math.max(last, 1 - last) * 100).toFixed(1)}%${g.state === "post" ? "" : " to win"}</div>`;
   const svg = box.querySelector("svg"), hit = $("#wphit"), xl = $("#wpx"), tip = $("#wptip"); box._wpx = x;
-  if (sm.wpp) box.insertAdjacentHTML("beforeend", `<div id="wpscrub" class="wpscrub" hidden></div><button class="chip wprep" data-act="wpreplay">▶ Replay the game</button>`);
+  if (sm.wpp) box.insertAdjacentHTML("beforeend", `<input type="range" class="srx" id="wpslide" min="0" max="${wp.length - 1}" step="1" value="${wp.length - 1}" aria-label="Move through the game, play by play" aria-valuetext="${esc(wpSliderText(g, sm, wp.length - 1))}"><div id="wpscrub" class="wpscrub" hidden></div><button class="chip wprep" data-act="wpreplay">▶ Replay the game</button>`);
   const move = e => {
     const r = svg.getBoundingClientRect(); const sx = (e.clientX - r.left) / r.width * W;
     const i = Math.max(0, Math.min(wp.length - 1, Math.round((sx - pl) / (W - pl - pr) * (wp.length - 1))));
@@ -462,6 +462,9 @@ function drawWP(g, wp, sm = {}) {
     if (sm.wpp) wpScrubAt(g, sm, i);
   };
   hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move);
+  const sl = $("#wpslide");
+  if (sl) sl.addEventListener("input", () => { const i = +sl.value, v = wp[i]; xl.setAttribute("x1", x(i)); xl.setAttribute("x2", x(i)); xl.setAttribute("visibility", "visible"); sl.setAttribute("aria-valuetext", wpSliderText(g, sm, i)); wpScrubAt(g, sm, i); });
+  if (sl) sl.addEventListener("focus", () => sl.dispatchEvent(new Event("input")));
   hit.addEventListener("pointerleave", () => { tip.hidden = true; xl.setAttribute("visibility", "hidden"); });
 }
 
@@ -607,6 +610,7 @@ document.addEventListener("click", e => {
   else if (a === "aiundo") { if (S.aiUndo) { const p = getPicks(); for (const k of Object.keys(p)) delete p[k]; Object.assign(p, S.aiUndo); savePicks(); S.aiUndo = null; S.aiRes = null; toast("Your picks are back"); rerender(); } }
   else if (a === "aiclose") { S.aiRes = null; rerender(); }
   else if (a === "injscope") { S.injScope = id; rerender(); }
+  else if (a === "picproj") { S.picProj = id === "proj"; softRerender(); }
   else if (a === "playsmode") { S.playsMode = id; const gid = $("#sheet").dataset.game; const [g] = findGame(gid); if (g) renderGameBody(g, D.summaries[gid]); }
   else if (a === "injstart") { S.injStarters = !S.injStarters; rerender(); }
   else if (a === "sharegame") shareGame(id).catch(() => toast("Couldn't share"));
@@ -824,12 +828,16 @@ async function ensureTab(tab, force) {
   if (tab === "news") D.news = X.news(await getJSON(API + "/news?limit=18"));
   LV.at[tab] = Date.now(); return true;
 }
+const focusSel = el => { if (el.id) return "#" + CSS.escape(el.id); const ks = ["act", "id", "team", "game", "gtab", "week"].filter(k => el.dataset[k] != null); return ks.length ? ks.map(k => `[data-${k}="${CSS.escape(el.dataset[k])}"]`).join("") : null; };
 function rerender() {
   const y = SCR().scrollTop, row = $("#subnav"), sx = row.scrollLeft, sh = $("#sheet"), st = sh.scrollTop;
   const pane = () => [...document.querySelectorAll("#view>.pane")], py = pane().map(p => p.scrollTop);   // the open Duo's sides scroll separately
   const kx = () => [...document.querySelectorAll("#view [data-keepx]")], px = kx().map(e => e.scrollLeft);   // sideways rows (Home's score ribbon) keep their place
+  // keep focus on the same control through a redraw (VoiceOver and keyboards would otherwise jump to the top)
+  const fa = document.activeElement, fsel = fa && fa !== document.body && fa.closest && fa.closest("#view, #sheet") ? focusSel(fa) : null;
   $("#view").dataset.tab = ""; route();
   row.scrollLeft = sx; SCR().scrollTop = y; sh.scrollTop = st;
+  if (fsel && !document.activeElement.closest("#view, #sheet")) { const nf = document.querySelector(fsel); if (nf) nf.focus({ preventScroll: true }); }
   const now = pane(); if (now.length === py.length) now.forEach((p, i) => p.scrollTop = py[i]);
   const nx = kx(); if (nx.length === px.length) nx.forEach((e, i) => e.scrollLeft = px[i]);
   S.quietUntil = performance.now() + 60;   // a refresh of the same screen: no entrance animations

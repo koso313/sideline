@@ -52,11 +52,12 @@ function whatIfCard(id, loaded) {
   const me = buildRecords(games, teamMeta(), actualWinner)[id] || { w: 0, l: 0, t: 0 };
   const pw = left.filter(g => fixed[g.id] === id).length, pl = n - pw;
   const rows = left.map(g => { const op = oppOf(g, id), v = W[g.id];
-    return `<div class="wifr"><span class="wk">W${g.wk}</span><span class="vs">${g.home.id === id ? "vs" : "@"}</span>${logo(op.id)}<b>${esc(tName(op.id))}</b><span class="seg mini wifb"><button data-act="wif" data-id="${esc(g.id)}" data-team="${esc(id)}" aria-pressed="${v === id}" aria-label="${esc(tName(id))} win">W</button><button data-act="wif" data-id="${esc(g.id)}" data-team="${esc(op.id)}" aria-pressed="${!!v && v !== id}" aria-label="${esc(tName(id))} lose">L</button></span></div>`; }).join("");
+    return `<div class="wifr"><span class="wk">W${g.wk}</span><span class="vs">${g.home.id === id ? "vs" : "@"}</span>${logo(op.id)}<b>${esc(tName(op.id))}</b><span class="seg mini wifb" role="group" aria-label="Week ${g.wk}, ${g.home.id === id ? "vs" : "at"} ${esc(tName(op.id))}"><button data-act="wif" data-id="${esc(g.id)}" data-team="${esc(id)}" aria-pressed="${v === id}" aria-label="${esc(tName(id))} beat the ${esc(tName(op.id))}, week ${g.wk}">W</button><button data-act="wif" data-id="${esc(g.id)}" data-team="${esc(op.id)}" aria-pressed="${!!v && v !== id}" aria-label="${esc(tName(id))} lose to the ${esc(tName(op.id))}, week ${g.wk}">L</button></span></div>`; }).join("");
   const cell = (label, a, b) => { const d = a != null && b != null ? Math.round((b - a) * 100) : null;
     return `<div class="wifc"><b class="num">${b == null ? "…" : fmtP(b)}${d ? `<i class="${d > 0 ? "up" : "dn"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</i>` : ""}</b><span>${label}</span></div>`; };
   const res = n ? `<div class="wifres"><div class="wifc"><b class="num">${me.w + pw}-${me.l + pl}${me.t ? "-" + me.t : ""}</b><span>Record${n < left.length ? " so far" : ""}</span></div>${cell("Make playoffs", base && base.po[id], alt && alt.po[id])}${cell("Win division", base && base.div[id], alt && alt.div[id])}</div>`
     : `<p class="pmeta">Tap W or L on any game to see how ${esc(tName(id))}' odds change.</p>`;
+  if (n && alt) { const key = id + JSON.stringify(fixed); if (S.wifSaid !== key) { S.wifSaid = key; announce(`${tName(id)} ${me.w + pw}-${me.l + pl}${me.t ? "-" + me.t : ""}${n < left.length ? " so far" : ""}. Make playoffs ${fmtP(alt.po[id])}, was ${fmtP(base && base.po[id])}. Win division ${fmtP(alt.div[id])}.`); } }
   const M = magicNumbers(id), mg = M ? M.rows.filter(x => x.m != null || x.done).map(x => `${x.k === "div" ? "Division" : x.k === "po" ? "Playoffs" : "No. 1 seed"} ${x.done ? "clinched" : x.m}`).join(" · ") : "";
   return `<div class="card wif"><div class="cardh"><h3>What if…</h3><small><button class="linkbtn" data-act="wifall" data-id="${esc(id)}">Win out</button>${n ? ` · <button class="linkbtn" data-act="wifall" data-id="">Reset</button>` : ` · <button class="linkbtn" data-act="wifclose">Close</button>`}</small></div>
     ${res}<div class="wifl">${rows}</div>${mg ? `<p class="pmeta">Magic number: ${esc(mg)}. <button class="linkbtn" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook">Clinch tracker ›</button></p>` : ""}</div>`;
@@ -130,7 +131,7 @@ function unitBreakdown(id, u, R) {
   const rank = (pid, f, low) => { const v = val(pid, f); if (v == null) return null; const vs = pool.map(p => val(p, f)).filter(z => z != null); return { r: 1 + vs.filter(z => low ? z < v : z > v).length, n: vs.length }; };
   const rows = st.map(p => { const x = ply[p.id];
     const cells = defs.map(([lab, f, dp, low]) => { const v = val(p.id, f), rk = p.w >= .5 ? rank(p.id, f, low) : null, top = rk && rk.r <= Math.ceil(rk.n / 4), bot = rk && rk.r > rk.n - Math.ceil(rk.n / 4);
-      return `<div class="bdc"><b>${v == null ? "–" : v.toFixed(dp)}</b><span>${esc(lab)}</span>${rk ? `<em class="${top ? "hi" : bot ? "lo" : ""}">${ordinal(rk.r)}</em>` : ""}</div>`; }).join("");
+      return `<div class="bdc"><span class="srx">${esc(lab)} ${v == null ? "not available" : v.toFixed(dp)}${rk ? `, ${ordinal(rk.r)} of ${rk.n} starters` : ""}</span><b aria-hidden="true">${v == null ? "–" : v.toFixed(dp)}</b><span aria-hidden="true">${esc(lab)}</span>${rk ? `<em class="${top ? "hi" : bot ? "lo" : ""}" aria-hidden="true">${ordinal(rk.r)}</em>` : ""}</div>`; }).join("");
     return `<div class="bdp"><button class="tlink" data-act="player" data-id="${esc(p.id)}"><b>${esc(p.name || (x && x.n) || "Player")}</b><small>${p.w >= .5 ? "Starter" : "Rotation"}${x && x.gp ? ` · ${x.gp} games` : ""}</small></button><div class="bdcs">${cells}</div></div>`; }).join("");
   return `<div class="ubd">${rows}<p class="pmeta">Ranks are among the ${pool.length} starters at this spot across the league.</p></div>`;
 }
@@ -200,7 +201,23 @@ document.addEventListener("click", e => {
   else if (a === "jumprow") { const row = document.querySelector(`#view .lrow[data-id="${CSS.escape(id)}"]`); if (!row) { go("#player-" + id); return; }
     row.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "center" }); row.classList.remove("jumped"); void row.offsetWidth; row.classList.add("jumped"); }
   else if (a === "storyshare") shareStory(id);
-  else if (a === "unitbd") { S.unitBd = S.unitBd === id ? null : id; const sh = $("#sheet"), mm = (sh.dataset.key || "").match(/^team-(\d+)$/); if (mm) { const tp = sh.scrollTop; openTeam(mm[1]); sh.scrollTop = tp; } }
+  else if (a === "unitbd") { S.unitBd = S.unitBd === id ? null : id; const sh = $("#sheet"), mm = (sh.dataset.key || "").match(/^team-(\d+)$/); if (mm) { const tp = sh.scrollTop; openTeam(mm[1]); sh.scrollTop = tp; } refocus(`.unit[data-act="unitbd"][data-id="${CSS.escape(id)}"]`); }
   else if (a === "wpreplay") { const gid = $("#sheet").dataset.game || S.sel, [g] = findGame(gid), sm = D.summaries[gid]; if (g && sm && sm.wpp) wpReplay(g, sm, t); }
 });
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches('.unit[data-act="unitbd"]')) { e.preventDefault(); e.target.click(); } });
+/* ---------- VoiceOver helpers ---------- */
+// a polite live region that stays on the page, so results computed after a tap get read out
+function announce(msg) {
+  let el = document.getElementById("srlive");
+  if (!el) { el = document.createElement("div"); el.id = "srlive"; el.className = "srx"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
+  el.textContent = ""; setTimeout(() => { el.textContent = msg; }, 60);
+}
+// a redraw replaces the tapped button; put focus back on its replacement so VoiceOver stays in place
+function refocus(sel) { requestAnimationFrame(() => { const b = document.querySelector(sel); if (b) b.focus({ preventScroll: true }); }); }
+/* the win-probability scrubber for VoiceOver and keyboards: an adjustable slider over the same moments */
+function wpSliderText(g, sm, i) {
+  const p = sm.wpp && sm.wpp[Math.max(0, Math.min(sm.wpp.length - 1, i))], v = sm.wp[i];
+  if (!p) return v == null ? "" : `Kickoff. ${v >= .5 ? g.home.abbr : g.away.abbr} ${Math.round(Math.max(v, 1 - v) * 100)} percent to win.`;
+  const [q, clk, as, hs, txt] = p;
+  return `${q > 4 ? "Overtime" : "Quarter " + q} ${clk || ""}. ${g.away.abbr} ${as}, ${g.home.abbr} ${hs}. ${v >= .5 ? g.home.abbr : g.away.abbr} ${Math.round(Math.max(v, 1 - v) * 100)} percent to win. ${txt || ""}`;
+}

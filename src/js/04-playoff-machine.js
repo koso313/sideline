@@ -48,12 +48,31 @@ function confCard(conf, P, opts) {
     <button class="cal" data-act="poseg" data-id="bracket">Wild Card matchups ›</button>
     <div class="qh">In the hunt</div><div class="seeds">${seedRows(conf, P, Object.assign({}, opts, { upto: opts.all ? 16 : 12 })).split('<div class="seed-row').slice(8).map(x => '<div class="seed-row' + x).join("")}</div></div>`;
 }
+/* projected results: each team ends near its expected wins (its wins so far plus its chances in the games left,
+   the same odds the simulation uses). Surest games go to the favorite first; once a team reaches its expected
+   total, its closer games go the other way. NFL tiebreakers then seed the result like real standings. */
+function projWinners(games) {
+  const R = teamRatings(games), open = games.filter(g => g.state !== "post"), p = new Map(open.map(g => [g.id, homeWinProb(g, R)]));
+  const exp = {}; for (const g of open) { const ph = p.get(g.id); exp[g.home.id] = (exp[g.home.id] || 0) + ph; exp[g.away.id] = (exp[g.away.id] || 0) + 1 - ph; }
+  const got = {}, pick = {}, room = id => Math.round(exp[id] || 0) - (got[id] || 0);
+  [...open].sort((a, b) => Math.abs(p.get(b.id) - .5) - Math.abs(p.get(a.id) - .5)).forEach(g => {
+    const fav = p.get(g.id) >= .5 ? g.home.id : g.away.id, dog = fav === g.home.id ? g.away.id : g.home.id;
+    const w = room(fav) <= 0 && room(dog) > 0 ? dog : fav; pick[g.id] = w; got[w] = (got[w] || 0) + 1;
+  });
+  return g => g.state === "post" ? actualWinner(g) : pick[g.id];
+}
 function picturePage(games) {
-  const P = playoffPicture(actualWinner, games); if (!P) return spinner();
-  const marks = clinchMarks(P, games);
+  const now = playoffPicture(actualWinner, games); if (!now) return spinner();
+  const left = !D.past && games.some(g => g.state !== "post"), proj = left && S.picProj;
+  let P = now;
+  if (proj) P = playoffPicture(projWinners(games), games) || now;
+  const marks = clinchMarks(now, games);
   const pct = simPlayoffs(games, null, rerenderIf("playoffs", "picture"));
-  return scenariosCard() + panes(confCard("AFC", P, { pct, marks, all: true }), confCard("NFC", P, { pct, marks, all: true })) +
-    `<div class="note">${howTo("If the season ended today. x clinched playoffs · z clinched division · out eliminated.", "Seeds use NFL tiebreakers: head-to-head, division, common games, conference, strength of victory and schedule. Playoff chances come from simulating the rest of the season, using betting lines where posted and each team's scoring margin otherwise.")}</div>`;
+  const moved = proj ? ["AFC", "NFC"].flatMap(c => P[c].seeds.slice(0, 7).filter(id => !now[c].seeds.slice(0, 7).includes(id))) : [];
+  const tog = left ? `<div class="seg mini pictog" role="group" aria-label="Playoff picture view">${[["now", "If it ended today"], ["proj", "Projected"]].map(([k, l]) => `<button data-act="picproj" data-id="${k}" aria-pressed="${(k === "proj") === !!proj}">${l}</button>`).join("")}</div>
+    <p class="pmeta pictxt">${proj ? `Final records projected from each team's chances in the games it has left.${moved.length ? ` Moves in: ${moved.map(id => `<b>${esc(abbr(id))}</b>`).join(", ")}.` : " Same seven teams in each conference as today."}` : "Seeds as the standings stand right now."}</p>` : "";
+  return scenariosCard() + tog + panes(confCard("AFC", P, { pct, marks, all: true }), confCard("NFC", P, { pct, marks, all: true })) +
+    `<div class="note">${howTo((proj ? "Projected." : "If the season ended today.") + " x clinched playoffs · z clinched division · out eliminated.", "Seeds use NFL tiebreakers: head-to-head, division, common games, conference, strength of victory and schedule. Playoff chances come from simulating the rest of the season, using betting lines where posted and each team's scoring margin otherwise.")}</div>`;
 }
 /* ---------- the real bracket: live playoff games, projected before the playoffs start, Super Bowl odds ---------- */
 function bracketPage(games) {
