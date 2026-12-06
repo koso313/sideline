@@ -162,7 +162,7 @@ function predictorPage(games) {
   else if (S.pmView === "bracket") body = pmBracket(P);
   else body = pmGames(games, remaining, picks, P, base, pct);
   const aiBar = `<button class="aibtn" data-act="aisim" ${S.aiBusy ? "disabled" : ""}><b>🤖 AI sim</b><span>${S.aiBusy ? "Playing out the rest of the season…" : "Play out the rest of the season and pick every game for me"}</span></button>`;
-  return (S.pmView === "games" ? mineSummary(P, pct, marks, { picks, games, base }) : "") + aiBar + aiCard() + seg + body;
+  return (S.pmView === "games" ? mineLine(P, pct, marks, picks) : "") + aiBar + aiCard() + seg + body;
 }
 function pmGames(games, remaining, picks, P, base, pct) {
   const weeks = [...new Set(remaining.map(g => g.wk))].sort((a, b) => a - b);

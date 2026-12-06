@@ -90,6 +90,13 @@ function centerMine(key) {
   S.centeredKey = key;
   requestAnimationFrame(() => el.scrollIntoView({ block: "center", behavior: "smooth" }));
 }
+// the predictor's one-line status for your teams (records, seeds and odds include your picks)
+function mineLine(P, pct, marks, picks) {
+  if (!PREF.my.length || !P || D.past) return "";
+  const n = Object.keys(picks || {}).length;
+  return `<div class="ytline">${PREF.my.map(id => { const c = P.meta[id] && P.meta[id].conf; if (!c) return ""; const s = P[c].seeds.indexOf(id) + 1, p = pct && pct.po[id];
+    return `<button class="ytl" data-act="team" data-id="${esc(id)}">${logo(id)}<b>${esc(abbr(id))}</b><span class="num">${recStr(P.R[id])}</span><span>${s <= 7 ? "No. " + s : ordinal(s)}</span><em class="pp ${pClass(p)}">${fmtP(p, marks && marks[id])}</em></button>`; }).join("")}<small>${n ? "With your picks" : "If it ended today · playoff chance"}</small></div>`;
+}
 function mineSummary(P, pct, marks, pk) {
   if (!PREF.my.length || !P) return "";
   // in the predictor, say plainly that records and odds include your picks

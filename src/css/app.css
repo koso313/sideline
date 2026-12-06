@@ -339,7 +339,7 @@ details.drive summary img{width:28px;height:28px;object-fit:contain}
 details.drive summary .txt{flex:1;min-width:0}
 details.drive summary b{display:block}
 details.drive summary span{display:block;font-size:12.5px;color:var(--muted)}
-.sc-tag{font-family:var(--display);font-weight:800;font-size:11px;letter-spacing:.06em;color:var(--accent-ink);background:var(--win);border-radius:4px;padding:1px 6px}
+.sc-tag{font-family:var(--display);font-weight:800;font-size:11px;letter-spacing:.06em;color:#fff;background:var(--win);border-radius:4px;padding:1px 6px}
 .plays{margin:0 0 10px;padding-left:20px;font-size:13.5px;display:grid;gap:8px}
 .plays small{display:block;color:var(--muted);font-size:12px}
 .plays li.scoring{font-weight:700}
@@ -422,7 +422,7 @@ table.heat tr.futrow td,table.heat tr.byerow td{border-radius:6px}
 .dline:last-child{border-bottom:0}
 .dpos small{font-size:11px;margin-left:1px;color:var(--muted)}
 .dpos{width:38px;flex:none;font-family:var(--display);font-weight:800;font-size:17px;color:var(--ink);text-align:center;background:var(--chip);border-radius:8px;padding:6px 0}
-.dcards{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding:2px}
+.dcards{display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:0;padding:2px}   /* wraps onto a second line instead of hiding players off the edge */
 .dcards.wrapc{flex-wrap:wrap;overflow:visible}
 .dcard{flex:none;width:86px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;border-radius:12px;background:var(--raised);border:1.5px solid var(--line);text-align:center;position:relative}
 .dcard .hs{width:48px;height:48px}
@@ -1233,3 +1233,29 @@ button.hht{text-align:left;color:inherit;-webkit-tap-highlight-color:transparent
 .wpball{position:absolute;top:50%;width:13px;height:8px;margin:-4px 0 0 -6.5px;border-radius:50%;background:#8b4a1f;box-shadow:0 0 0 1.5px #fff;transition:left .25s ease-out}
 .wpscrub p{margin:0;font-size:13px;line-height:1.35}
 @media (prefers-reduced-motion:reduce){.wpball{transition:none}}
+/* round 2 */
+.wifc0{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;width:100%;text-align:left}
+.wifc0 b{font-family:var(--display);font-weight:800;font-size:17px;letter-spacing:.04em;text-transform:uppercase} .wifc0 span{grid-column:1;font-size:13.5px;color:var(--muted)}
+.wifc0 i{grid-row:1/3;grid-column:2;font-style:normal;font-size:22px;color:var(--accent)}
+.injmore{display:block;width:100%;padding:10px 0 2px;text-align:center;font-weight:700;font-size:14px;color:var(--accent)}
+.plmode{display:flex;margin:12px 0 0} .recap .rch{display:block;font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.ytline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:14px 0 4px}
+.ytl{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:999px;background:var(--surface);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line))}
+.ytl img{width:20px;height:20px;object-fit:contain} .ytl b{font-family:var(--display);font-weight:800} .ytl span{font-size:13px;color:var(--muted)} .ytl em{font-style:normal;font-weight:800}
+.ytline small{font-size:12px;color:var(--faint)}
+.jumpto{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 4px} .jumpto>span{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-right:2px}
+.jumpto .chip{font-size:14px;padding:5px 10px} .jumpto .chip small{color:var(--muted);font-size:.85em}
+.lrow.jumped{animation:jumped 1.6s ease-out} @keyframes jumped{0%,40%{box-shadow:inset 0 0 0 2px var(--accent)}100%{box-shadow:inset 0 0 0 2px transparent}}
+@media (prefers-reduced-motion:reduce){.lrow.jumped{animation:none;box-shadow:inset 0 0 0 2px var(--accent)}}
+/* news: the top story keeps its big photo; the rest are compact rows with a thumbnail, so 6-8 fit on a screen */
+.ngrid .news:not(:first-child){flex-direction:row-reverse;align-items:center}
+.ngrid .news:not(:first-child) img{width:96px;height:96px;aspect-ratio:1;flex:none;margin:10px 10px 10px 0;border-radius:10px}
+.ngrid .news:not(:first-child) .b{flex:1;min-width:0;padding:10px 12px;gap:4px}
+.ngrid .news:not(:first-child) h3{font-size:16.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ngrid .news:not(:first-child) p{display:none}
+.ngrid{gap:8px}
+.rrow2 .rbio{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdown{display:block;font-size:13px;font-weight:700;opacity:.95} .hdown.rz{color:#FFD54A}
+.hwp{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden;margin-top:5px;max-width:260px} .hwp i{display:block;height:100%;background:#fff;border-radius:3px;transition:width .6s ease-out}
+.hwpl{font-size:12px;opacity:.85}
+.wpwrap svg text{font-size:19px;fill:var(--muted)} .wpwrap .wpax text[font-weight="800"]{fill:var(--ink)}

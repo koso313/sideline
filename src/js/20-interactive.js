@@ -45,6 +45,8 @@ function whatIfCard(id, loaded) {
   const games = seasonGames(), left = games.filter(g => g.state === "pre" && (g.home.id === id || g.away.id === id)).sort((a, b) => a.wk - b.wk);
   if (!left.length) return "";
   const W = S.whatIf, fixed = {}; for (const g of left) if (W[g.id]) fixed[g.id] = W[g.id];
+  // folded to one line until you open it (or have picks in it)
+  if (!S.wifOpen && !Object.keys(fixed).length) return `<button class="card wif wifc0" data-act="wifopen"><b>What if…</b><span>Pick wins and losses for ${esc(tName(id))}' ${left.length} game${left.length === 1 ? "" : "s"} left and watch the odds move</span><i>›</i></button>`;
   const again = () => { if (($("#view").dataset.tab || "scores") === "scores" && !S.allScores) softRerender(); };
   const base = simPlayoffs(games, null, again), n = Object.keys(fixed).length, alt = n ? simPlayoffs(games, fixed, again) : null;
   const me = buildRecords(games, teamMeta(), actualWinner)[id] || { w: 0, l: 0, t: 0 };
@@ -56,7 +58,7 @@ function whatIfCard(id, loaded) {
   const res = n ? `<div class="wifres"><div class="wifc"><b class="num">${me.w + pw}-${me.l + pl}${me.t ? "-" + me.t : ""}</b><span>Record${n < left.length ? " so far" : ""}</span></div>${cell("Make playoffs", base && base.po[id], alt && alt.po[id])}${cell("Win division", base && base.div[id], alt && alt.div[id])}</div>`
     : `<p class="pmeta">Tap W or L on any game to see how ${esc(tName(id))}' odds change.</p>`;
   const M = magicNumbers(id), mg = M ? M.rows.filter(x => x.m != null || x.done).map(x => `${x.k === "div" ? "Division" : x.k === "po" ? "Playoffs" : "No. 1 seed"} ${x.done ? "clinched" : x.m}`).join(" · ") : "";
-  return `<div class="card wif"><div class="cardh"><h3>What if…</h3><small><button class="linkbtn" data-act="wifall" data-id="${esc(id)}">Win out</button>${n ? ` · <button class="linkbtn" data-act="wifall" data-id="">Reset</button>` : ""}</small></div>
+  return `<div class="card wif"><div class="cardh"><h3>What if…</h3><small><button class="linkbtn" data-act="wifall" data-id="${esc(id)}">Win out</button>${n ? ` · <button class="linkbtn" data-act="wifall" data-id="">Reset</button>` : ` · <button class="linkbtn" data-act="wifclose">Close</button>`}</small></div>
     ${res}<div class="wifl">${rows}</div>${mg ? `<p class="pmeta">Magic number: ${esc(mg)}. <button class="linkbtn" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook">Clinch tracker ›</button></p>` : ""}</div>`;
 }
 
@@ -173,12 +175,30 @@ function wpReplay(g, sm, btn) {
   }, Math.max(60, Math.min(160, 9000 / n)));
 }
 
+/* ---------- "jump to" buttons for your team's players in a long list (instead of repeating their rows in a box) ---------- */
+function jumpTo(list, shown) {
+  if (!list.length) return "";
+  return `<div class="jumpto"><span>${PREF.my.length > 1 ? "Your teams" : "Your team"}</span>${list.slice(0, 6).map(([id, name, i]) => `<button class="chip" data-act="${i < shown ? "jumprow" : "player"}" data-id="${esc(id)}">${esc(shortName(name))} <small>${ordinal(i + 1)}</small></button>`).join("")}</div>`;
+}
+/* ---------- the Home team card while your game is on: down and distance, and a win-probability bar ---------- */
+function liveHeroExtra(g, id) {
+  const sm = D.summaries[g.id], wpH = sm && sm.wp && sm.wp.length ? sm.wp[sm.wp.length - 1] : g.wpH != null ? +g.wpH : null;
+  const dn = g.down ? `<span class="hdown${g.redzone ? " rz" : ""}">${esc(abbr(g.poss))} ball · ${esc(g.down)}${g.redzone ? " · red zone" : ""}</span>` : "";
+  if (wpH == null || !isFinite(wpH)) return dn;
+  const p = g.home.id === id ? wpH : 1 - wpH;
+  return `${dn}<span class="hwp" title="Chance to win"><i style="width:${(p * 100).toFixed(1)}%"></i></span><small class="hwpl">${Math.round(p * 100)}% to win</small>`;
+}
 /* ---------- taps ---------- */
 document.addEventListener("click", e => {
   const t = e.target.closest && e.target.closest("[data-act]"); if (!t || !D) return;
   const a = t.dataset.act, id = t.dataset.id;
-  if (a === "wif") { if (S.whatIf[id] === t.dataset.team) delete S.whatIf[id]; else S.whatIf[id] = t.dataset.team; softRerender(); }
+  if (a === "wifopen") { S.wifOpen = true; softRerender(); }
+  else if (a === "injmore") { S.injOpen[id] = !S.injOpen[id]; softRerender(); }
+  else if (a === "wif") { if (S.whatIf[id] === t.dataset.team) delete S.whatIf[id]; else S.whatIf[id] = t.dataset.team; softRerender(); }
   else if (a === "wifall") { const tid = id; for (const g of seasonGames()) if (g.state === "pre" && (g.home.id === homeTeam() || g.away.id === homeTeam())) { if (tid) S.whatIf[g.id] = tid; else delete S.whatIf[g.id]; } softRerender(); }
+  else if (a === "wifclose") { S.wifOpen = false; softRerender(); }
+  else if (a === "jumprow") { const row = document.querySelector(`#view .lrow[data-id="${CSS.escape(id)}"]`); if (!row) { go("#player-" + id); return; }
+    row.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "center" }); row.classList.remove("jumped"); void row.offsetWidth; row.classList.add("jumped"); }
   else if (a === "storyshare") shareStory(id);
   else if (a === "unitbd") { S.unitBd = S.unitBd === id ? null : id; const sh = $("#sheet"), mm = (sh.dataset.key || "").match(/^team-(\d+)$/); if (mm) { const tp = sh.scrollTop; openTeam(mm[1]); sh.scrollTop = tp; } }
   else if (a === "wpreplay") { const gid = $("#sheet").dataset.game || S.sel, [g] = findGame(gid), sm = D.summaries[gid]; if (g && sm && sm.wpp) wpReplay(g, sm, t); }

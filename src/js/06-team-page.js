@@ -4,14 +4,15 @@
 S.teamTab = S.teamTab || "schedule";
 function openTeam(id) {
   const t = D.teams[id]; if (!t) { goBack(); return; }
-  const sh = showSheet("team-" + id, () => { const n = S.teamTabNext; const fresh = n && n.id === id && Date.now() - n.at < 3000; S.teamTab = fresh ? n.tab : "schedule"; S.rosterInj = !!(fresh && n.inj); });
+  const sh = showSheet("team-" + id, () => { const n = S.teamTabNext; const fresh = n && n.id === id && Date.now() - n.at < 3000; S.teamTab = fresh ? n.tab : "schedule"; S.rosterInj = !!(fresh && n.inj); S.rosterDepth = false; });
   if (S.teamTab === "injuries") { S.teamTab = "roster"; S.rosterInj = true; }
+  if (S.teamTab === "depth") { S.teamTab = "roster"; S.rosterDepth = true; S.rosterInj = false; }   // the depth chart is a view of the roster
   const sched = peek("sched-" + id);
   const tm = sched && sched.team || {};
   const head = `<section class="thero" style="background:linear-gradient(120deg, ${deep(id)}, ${deep(id)} 60%, rgba(0,0,0,.6)), ${deep(id)}">
       ${logo(id)}<div class="ti"><div class="tn2">${esc(t.full || tName(id))}</div><div class="ts">${esc(tm.recordSummary || "")}${tm.standingSummary ? " · " + esc(tm.standingSummary) : ""}</div>${(() => { const R = ovrNow(() => { const s2 = $("#sheet"); if (!s2.hidden && s2.dataset.key === "team-" + id && !s2.querySelector(".tovr")) { const tp = s2.scrollTop; openTeam(id); s2.scrollTop = tp; } }), r = R && R.by[id]; return r ? `<button class="tovr" data-act="teamtab" data-id="ratings">${ovrB(r.ovr)}<span>OVR</span><i>OFF <b>${r.off}</b></i><i>DEF <b>${r.def}</b></i><i>ST <b>${r.st}</b></i></button>` : ""; })()}</div>
       <div class="hacts">${D.live && !D.past ? `<button class="star" data-act="tcmpgo" data-id="${esc(id)}" aria-label="Compare with another team" title="Compare">${CMPI}</button>` : ""}<button class="star${isMine(id) ? " on" : ""}" data-act="mine" data-id="${esc(id)}" aria-pressed="${isMine(id)}" aria-label="${isMine(id) ? "Remove from" : "Add to"} My Teams">${STAR}</button></div></section>`;
-  const tabs = [["schedule", "Schedule"], ["ratings", "Ratings"], ...(D.past ? [] : [["outlook", "Playoff path"]]), ["roster", "Roster"], ["depth", "Depth chart"], ["tstats", "Stats"]];
+  const tabs = [["schedule", "Schedule"], ["ratings", "Ratings"], ...(D.past ? [] : [["outlook", "Playoff path"]]), ["roster", "Roster"], ["tstats", "Stats"]];
   sh.innerHTML = sheetBar(t.name || abbr(id), [id]) + `<div class="wrap">${head}<div class="seg scroll">${tabs.map(([k, l]) => `<button data-act="teamtab" data-id="${k}" aria-pressed="${S.teamTab === k}">${l}</button>`).join("")}</div><div id="tbody"></div></div>`;
   { const sg = sh.querySelector(".seg.scroll"), on = sg && sg.querySelector('[aria-pressed="true"]'); if (on && on.offsetLeft + on.offsetWidth > sg.clientWidth) sg.scrollLeft = on.offsetLeft - (sg.clientWidth - on.offsetWidth) / 2; }
   renderTeamBody(id);
@@ -25,8 +26,9 @@ function renderTeamBody(id) {
   const sched = peek("sched-" + id);
   if (S.teamTab === "schedule") el.innerHTML = teamScheduleHTML(id, sched);
   else if (S.teamTab === "roster") { if (need("roster-" + id, () => teamRoster(id))) return; const ro = peek("roster-" + id), nInj = injuredList(ro).length;
-    el.innerHTML = `<div class="seg rosseg"><button data-act="rosinj" data-id="all" aria-pressed="${!S.rosterInj}">All players</button><button data-act="rosinj" data-id="inj" aria-pressed="${!!S.rosterInj}">Injured only <small>${nInj}</small></button></div>` + (S.rosterInj ? injuriesHTML(ro) : rosterHTML(ro)); }
-  else if (S.teamTab === "depth") { if (need("roster-" + id, () => teamRoster(id))) return; if (need("depth-" + id, () => teamDepth(id))) return; el.innerHTML = depthHTML(peek("depth-" + id), peek("roster-" + id)); }
+    const seg = `<div class="seg rosseg"><button data-act="rosinj" data-id="all" aria-pressed="${!S.rosterInj && !S.rosterDepth}">All players</button><button data-act="rosinj" data-id="depth" aria-pressed="${!!S.rosterDepth}">Depth chart</button><button data-act="rosinj" data-id="inj" aria-pressed="${!!S.rosterInj}">Injured <small>${nInj}</small></button></div>`;
+    if (S.rosterDepth) { if (need("depth-" + id, () => teamDepth(id))) return; el.innerHTML = seg + depthHTML(peek("depth-" + id), ro); }
+    else el.innerHTML = seg + (S.rosterInj ? injuriesHTML(ro) : rosterHTML(ro)); }
   else if (S.teamTab === "outlook") el.innerHTML = outlookHTML(id);
   else if (S.teamTab === "ratings") el.innerHTML = ratingsTabHTML(id);
   else { if (need("byteam", ensureByTeam)) return; el.innerHTML = teamStatsHTML(id, peek("byteam")); }
@@ -73,7 +75,7 @@ function rosterHTML(r) {
     const pay = items.reduce((t, a) => t + ((a.contract || {}).salary || 0), 0);
     return `<div class="card ros"><h3>${esc(GROUP_LABEL[g.position] || g.position)} <span class="hcount">${items.length}${pay ? " · " + money(pay) : ""}</span></h3>${items.map(a => {
       const inj = (a.injuries || [])[0], c = a.contract || {};
-      return `<button class="rrow2" data-act="player" data-id="${esc(a.id)}"><span class="rpos">${esc((a.position || {}).abbreviation || "")}</span>${headshot(a.id, a.displayName)}<div class="txt"><b><span class="nmt">${esc(a.displayName)}</span>${inj ? `${injBadge(inj.status)}` : ""}</b><span>#${esc(a.jersey || "–")} · ${a.age ? esc(a.age) + " yrs · " : ""}${esc(a.displayHeight || "")} ${esc(a.displayWeight || "")}${(a.experience || {}).years != null ? " · " + (a.experience.years ? a.experience.years + " yr exp" : "Rookie") : ""}${(a.college || {}).name ? " · " + esc(a.college.name) : ""}</span></div><span class="sal">${c.salary ? `<b>${money(c.salary)}</b><small>${c.signedThrough ? "thru " + esc(c.signedThrough) : ""}</small>` : `<small>–</small>`}</span></button>`;
+      return `<button class="rrow2" data-act="player" data-id="${esc(a.id)}"><span class="rpos">${esc((a.position || {}).abbreviation || "")}</span>${headshot(a.id, a.displayName)}<div class="txt"><b><span class="nmt">${esc(a.displayName)}</span>${inj ? `${injBadge(inj.status)}` : ""}</b><span class="rbio">${[`#${esc(a.jersey || "–")}`, a.age ? esc(a.age) : "", (a.experience || {}).years === 0 ? "Rookie" : "", esc(a.displayHeight || ""), (a.college || {}).name ? esc(a.college.name) : ""].filter(Boolean).join(" · ")}</span></div><span class="sal">${c.salary ? `<b>${money(c.salary)}</b><small>${c.signedThrough ? "thru " + esc(c.signedThrough) : ""}</small>` : `<small>–</small>`}</span></button>`;
     }).join("")}</div>`;
   }).join("") || `<p class="empty">No roster listed.</p>`;
 }
@@ -86,7 +88,7 @@ function injuriesHTML(r) {
   return `<div class="card"><h3>Injury report</h3>${list.map(({ a, inj, ir }) => `<button class="prow" data-act="player" data-id="${esc(a.id)}">${headshot(a.id, a.displayName)}<div class="txt"><b>${esc(a.displayName)}</b><span>${esc((a.position || {}).abbreviation || "")}${inj && inj.date ? " · updated " + esc(fmtShortDay(inj.date)) : ""}</span></div>${injBadge(inj ? inj.status : "Injured Reserve")}</button>`).join("")}</div>`;
 }
 /* ---------- league-wide injury report ---------- */
-S.injScope = S.injScope || "all"; S.injStarters = S.injStarters ?? false;
+S.injScope = S.injScope || "all"; S.injStarters = S.injStarters ?? false; S.injOpen = S.injOpen || {};
 /* one look for injuries everywhere: a status badge colored by how serious it is, and a player row
    (photo, position, what's wrong, expected return, and for starters what it costs the rating) */
 const injBadge = st => { st = String(st || ""); return `<span class="injb ${/question/i.test(st) ? "st-q" : /doubt/i.test(st) ? "st-d" : "st-o"}" title="${esc(st)}">${esc(shortInj(st))}</span>`; };
@@ -107,9 +109,11 @@ function renderInjuries() {
     const st = starterOf(tid); let list = byTeam[tid].sort((a, b) => (st[b.id] ? 1 : 0) - (st[a.id] ? 1 : 0) || (order[a.status] ?? 5) - (order[b.status] ?? 5) || posRank(a.pos) - posRank(b.pos));
     if (S.injStarters) list = list.filter(p => st[p.id]);
     if (!list.length) return "";
+    // the starters who are out first; backups wait behind "+N more" so 32 teams don't make a 40-screen page
+    const open = S.injOpen[tid] || S.injScope === "mine", lead = list.filter(p => st[p.id]), shown = open ? list : lead.length ? lead : list.slice(0, 2), more = list.length - shown.length;
     const r = R && R.by[tid];
     return `<div class="card injt${isMine(tid) ? " mine" : ""}"><div class="injh">${tbtn(tid, `${logo(tid)}<b>${esc(tName(tid))}</b>`)}<span>${byTeam[tid].length} hurt · ${Object.keys(st).length} ${Object.keys(st).length === 1 ? "starter" : "starters"}</span>${r ? `<em title="Rating cost of injured starters">−${r.inj.pts.toFixed(1)} OVR</em>` : ""}</div>
-      ${list.map(p => injRow(p, tid, st[p.id])).join("")}</div>`;
+      ${shown.map(p => injRow(p, tid, st[p.id])).join("")}${more ? `<button class="injmore" data-act="injmore" data-id="${esc(tid)}">+${more} more</button>` : S.injOpen[tid] ? `<button class="injmore" data-act="injmore" data-id="${esc(tid)}">Show fewer</button>` : ""}</div>`;
   };
   const chips = `<div class="chips inview"><button class="chip" data-act="injscope" data-id="all" aria-pressed="${S.injScope === "all"}">All teams</button><button class="chip" data-act="injscope" data-id="mine" aria-pressed="${S.injScope === "mine"}">My teams</button><button class="chip" data-act="injstart" aria-pressed="${S.injStarters}">Starters only</button></div>`;
   const cards = teams.map(team).filter(Boolean);

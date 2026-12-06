@@ -282,9 +282,11 @@ function openGame(id) {
   const foot = [g.venue && `${esc(g.venue)}${g.city ? ", " + esc(g.city) : ""}`, g.tv && esc(g.tv), sm && sm.weather && esc(sm.weather), PREF.odds === false ? "" : (sm && sm.odds && sm.odds.line) ? esc(sm.odds.line) + (sm.odds.ou ? " · O/U " + esc(sm.odds.ou) : "") : g.odds && esc(g.odds)].filter(Boolean);
   const tabs = [["overview", "Overview"]];
   if (sm && !pre && sm.players && sm.players.some(p => p.groups.length)) tabs.push(["box", "Box score"]);
-  if (sm && (sm.drive || (sm.drives && sm.drives.length))) tabs.push(["plays", "Plays"]);
-  if (sm && sm.scoring && sm.scoring.length) tabs.push(["scoring", "Scoring"]);
-  if (sm && sm.preview) tabs.push(["preview", sm.preview.type === "Recap" ? "Recap" : "Preview"]);
+  // scoring plays live inside Plays (a switch), and a recap sits at the top of Overview: four tabs that fit
+  const hasDrives = sm && (sm.drive || (sm.drives && sm.drives.length)), hasScoring = sm && sm.scoring && sm.scoring.length;
+  if (hasDrives || hasScoring) tabs.push(["plays", "Plays"]);
+  if (S.gtab === "scoring") { S.gtab = "plays"; S.playsMode = "scoring"; }
+  if (sm && sm.preview && sm.preview.type !== "Recap") tabs.push(["preview", "Preview"]);
   if (D.live && !pre) { ytFor(g); gameClips(g, sm); tabs.push(["video", "Highlights"]); }   // from kickoff on; it explains when ESPN has none
   if (hide) tabs.splice(1);
   if (!tabs.some(t => t[0] === S.gtab)) S.gtab = "overview";
@@ -317,12 +319,15 @@ function renderGameBody(g, sm) {
   }
   if (S.gtab === "overview") {
     h += driveCard(g, sm);
+    const recap = sm && sm.preview && sm.preview.type === "Recap" ? sm.preview : null;
     if (g.state !== "pre" && A.lines.length) {
       const n = Math.max(A.lines.length, H.lines.length);
       const qh = Array.from({ length: n }, (_, i) => `<th>${i < 4 ? i + 1 : i === 4 ? "OT" : "OT" + (i - 3)}</th>`).join("");
       const r = t => `<tr><td><span class="tcell">${logo(t.id)}<b>${esc(t.abbr)}</b></span></td>${Array.from({ length: n }, (_, i) => `<td>${t.lines[i] ?? "–"}</td>`).join("")}<td class="tot">${esc(t.score)}</td></tr>`;
       h += `<div class="card ls"><div class="scroll-x" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table><thead><tr><th></th>${qh}<th class="tot">T</th></tr></thead><tbody>${r(A)}${r(H)}</tbody></table></div></div>`;
     }
+    if (recap) { const link = safeUrl(recap.link), body = PUBLIC ? [] : (recap.body || []).filter(x => x && x !== recap.desc);
+      h += `<div class="card prose recap"><small class="rch">Recap</small><h4>${esc(recap.headline)}</h4>${recap.desc ? `<p>${esc(recap.desc)}</p>` : ""}${body.length ? `<details class="pmore"><summary><u>Read the whole recap</u></summary>${body.map(x => `<p>${esc(x)}</p>`).join("")}</details>` : ""}${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">Full story on ESPN</a></p>` : ""}<div style="font-size:12px;color:var(--faint)">Associated Press via ESPN</div></div>`; }
     if (g.state === "in" && g.lastPlay && !driveCard(g, sm)) h += `<div class="card"><h3>Last play</h3><div>${esc(g.lastPlay)}</div></div>`;
     if (sm && sm.wp && sm.wp.length > 3) h += `<div class="card wp"><h3>Win probability</h3><div class="wpwrap" id="wpwrap"></div>${swingsHTML(g, sm)}</div>`;
     h += predictionCard(g, sm);
@@ -338,8 +343,11 @@ function renderGameBody(g, sm) {
     h += infoCard(g, sm);
     if (!sm) h += D.live ? `${spinner(`Loading box score…`)}` : `<p class="note">Full box scores are included for this week's games. Earlier weeks show the final score and top performers.</p>`;
   } else if (S.gtab === "box") h += boxBlock(g, sm);
-  else if (S.gtab === "plays") h += playsHTML(g, sm);
-  else if (S.gtab === "scoring") h += scoringBlock(g, sm);
+  else if (S.gtab === "plays") {
+    const hasDrives = sm && (sm.drive || (sm.drives && sm.drives.length)), hasScoring = sm && sm.scoring && sm.scoring.length, sc = !hasDrives || S.playsMode === "scoring";
+    if (hasDrives && hasScoring) h += `<div class="seg mini plmode"><button data-act="playsmode" data-id="all" aria-pressed="${!sc}">All plays</button><button data-act="playsmode" data-id="scoring" aria-pressed="${sc}">Scoring only</button></div>`;
+    h += sc ? scoringBlock(g, sm) : playsHTML(g, sm);
+  }
   else if (S.gtab === "video") h += highlightsTab(g, sm);
   else if (S.gtab === "preview") {
     const p = sm.preview, link = safeUrl(p.link);
@@ -421,7 +429,7 @@ function scoringBlock(g, sm) {
 }
 function drawWP(g, wp, sm = {}) {
   const box = $("#wpwrap"); if (!box) return;
-  const W = 600, Hh = 190, pl = 40, pr = 12, pt = 12, pb = 22;
+  const W = 600, Hh = 210, pl = 112, pr = 12, pt = 16, pb = 30;   // a 600-wide drawing shown about 340 wide: labels are drawn big enough to read
   const x = i => pl + (W - pl - pr) * i / (wp.length - 1), y = v => pt + (Hh - pt - pb) * (1 - v);
   const pts = wp.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
   const line = "M" + pts.join("L");
@@ -432,11 +440,11 @@ function drawWP(g, wp, sm = {}) {
   box.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Win probability chart. ${esc(leadH ? g.home.abbr : g.away.abbr)} ${(Math.max(last, 1 - last) * 100).toFixed(1)} percent at last update">
     <defs><clipPath id="cTop"><rect x="0" y="0" width="${W}" height="${y(.5)}"/></clipPath><clipPath id="cBot"><rect x="0" y="${y(.5)}" width="${W}" height="${Hh}"/></clipPath></defs>
     ${[0, .25, .5, .75, 1].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v === .5 ? 1.5 : 1}" ${v === .5 ? "" : 'stroke-dasharray="2 4"'}/>`).join("")}
-    <text x="${pl - 6}" y="${y(1) + 4}" text-anchor="end">100</text><text x="${pl - 6}" y="${y(.5) + 4}" text-anchor="end">50</text><text x="${pl - 6}" y="${y(0) + 4}" text-anchor="end">100</text>
+    <g class="wpax"><text x="${pl - 8}" y="${y(1) + 7}" text-anchor="end" font-weight="800">${esc(g.home.abbr)} 100%</text><text x="${pl - 8}" y="${y(.5) + 7}" text-anchor="end">50%</text><text x="${pl - 8}" y="${y(0) + 7}" text-anchor="end" font-weight="800">${esc(g.away.abbr)} 100%</text></g>
     <path d="${area}" fill="${ch}" fill-opacity=".28" clip-path="url(#cTop)"/><path d="${area}" fill="${ca}" fill-opacity=".28" clip-path="url(#cBot)"/>
     <path d="${line}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
     <circle cx="${x(wp.length - 1)}" cy="${y(last)}" r="4.5" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>
-    <text x="${pl + 6}" y="${y(1) + 14}" font-weight="700" style="fill:var(--ink)">${esc(g.home.abbr)}</text><text x="${pl + 6}" y="${y(0) - 6}" font-weight="700" style="fill:var(--ink)">${esc(g.away.abbr)}</text>
+
     <text x="${pl}" y="${Hh - 4}">Kickoff</text><text x="${W - pr}" y="${Hh - 4}" text-anchor="end">${g.state === "post" ? "Final" : "Latest"}</text>
     <line id="wpx" x1="0" x2="0" y1="${pt}" y2="${Hh - pb}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/>
     <rect x="${pl}" y="0" width="${W - pl - pr}" height="${Hh}" fill="transparent" id="wphit"/>
@@ -584,7 +592,7 @@ document.addEventListener("click", e => {
   else if (a === "fpos") { S.fpos = id; rerender(); }
   else if (a === "teamtab") { S.teamTab = id; rerender(); }
   else if (a === "mtab") { S.mtab = id; const sh = $("#sheet"), mm = (sh.dataset.key || "").match(/^tcmp-(\d+)-(\d+)$/); if (mm) { const tp = sh.scrollTop; openTeamCompare(mm[1], mm[2]); sh.scrollTop = tp; } else { const gid = sh.dataset.game; const [g] = findGame(gid); if (g) renderGameBody(g, D.summaries[gid]); } }
-  else if (a === "rosinj") { S.rosterInj = id === "inj"; rerender(); }
+  else if (a === "rosinj") { S.rosterInj = id === "inj"; S.rosterDepth = id === "depth"; rerender(); }
   else if (a === "pltab") { S.plTab = id; rerender(); }
   else if (a === "pick") { const p = getPicks(); if (p[id] === t.dataset.team) delete p[id]; else p[id] = t.dataset.team; savePicks(); rerender(); }
   else if (a === "pwk") { S.pwk = +id; rerender(); }
@@ -598,6 +606,7 @@ document.addEventListener("click", e => {
   else if (a === "aiundo") { if (S.aiUndo) { const p = getPicks(); for (const k of Object.keys(p)) delete p[k]; Object.assign(p, S.aiUndo); savePicks(); S.aiUndo = null; S.aiRes = null; toast("Your picks are back"); rerender(); } }
   else if (a === "aiclose") { S.aiRes = null; rerender(); }
   else if (a === "injscope") { S.injScope = id; rerender(); }
+  else if (a === "playsmode") { S.playsMode = id; const gid = $("#sheet").dataset.game; const [g] = findGame(gid); if (g) renderGameBody(g, D.summaries[gid]); }
   else if (a === "injstart") { S.injStarters = !S.injStarters; rerender(); }
   else if (a === "sharegame") shareGame(id).catch(() => toast("Couldn't share"));
   else if (a === "sharerating") shareRating(id).catch(() => toast("Couldn't share"));
@@ -682,7 +691,8 @@ const X = {
     return { id: e.id, date: e.date, name: e.shortName, state: ty.state, detail: ty.shortDetail, long: ty.detail, away: ts[0], home: ts[1],
       venue: v.fullName, city: (v.address || {}).city, tv: (c.broadcasts || []).flatMap(b => b.names || []).join(", "),
       odds: odds.details, ou: odds.overUnder, leaders: X.leaders(c.leaders), poss: sit.possession, down: sit.downDistanceText,
-      redzone: sit.isRedZone, lastPlay: (sit.lastPlay || {}).text, yl: sit.yardLine, dist: sit.distance };
+      redzone: sit.isRedZone, lastPlay: (sit.lastPlay || {}).text, yl: sit.yardLine, dist: sit.distance,
+      wpH: ((sit.lastPlay || {}).probability || {}).homeWinPercentage, indoor: v.indoor, vstate: (v.address || {}).state, period: st.period };
   },
   games: sb => (sb.events || []).map(X.event).sort((a, b) => a.date < b.date ? -1 : 1),
   paras(html) {
