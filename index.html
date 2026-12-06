@@ -1330,6 +1330,14 @@ button.hht{text-align:left;color:inherit;-webkit-tap-highlight-color:transparent
 .pvsg{display:grid;grid-template-columns:auto 22px auto 1fr;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .pvsg b{text-align:right} .pvsg i{font-style:normal;font-weight:800} .pvsg i.W{color:var(--win)} .pvsg i.L{color:var(--loss)}
 .srx{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
+/* standings: the seed rides on the logo's corner and a live score sits under the name, so every row lines up */
+.std .tlg{position:relative;flex:none;display:inline-flex}
+.std .tlg .sdb{position:absolute;right:-7px;bottom:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font:800 11px/17px var(--display);font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--surface)}
+.std .tnm{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:1.15}
+.std .tnm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.std .tnm .lvchip{margin:2px 0 0;font-size:11px}
+.std .tcell{gap:12px}
+.std .tnm .mystar{margin-left:5px}
 </style>
 
 <header class="top">
@@ -1856,10 +1864,10 @@ function confHTML(conf, past) {
   const sign = v => { const n = parseInt(v); return isNaN(n) ? "" : n > 0 ? "pos" : n < 0 ? "neg" : ""; };
   const hasT = conf.divs.some(d => d.rows.some(r => +r.t));   // the same columns in every division, so they line up
   const cols = `<colgroup><col class="c-team">${"<col class=\"c-n\">".repeat(hasT ? 3 : 2)}<col class="c-pct"><col class="c-pct"><col class="c-strk"><col class="c-pt"><col class="c-pt"><col class="c-rec"><col class="c-rec"><col class="c-rec">${SOSC ? '<col class="c-sos">' : ""}</colgroup>`, tw = 158 + 30 * (hasT ? 3 : 2) + 52 * 2 + 48 + 44 * 2 + 54 * 3 + (SOSC ? 66 : 0);
-  return `<h2 class="sect-h">${esc(conf.name)} ${past ? `after week ${esc(S.stWeek)}` : "standings"} · seeds = playoff spot</h2><div class="sgrid">${conf.divs.map(d => `
+  return `<h2 class="sect-h">${esc(conf.name)} ${past ? `after week ${esc(S.stWeek)}` : "standings"} · badge = playoff seed</h2><div class="sgrid">${conf.divs.map(d => `
     <div class="card div"><h3>${esc(d.name.replace(/^(AFC|NFC) /, ""))}</h3><div class="scroll-x" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table class="std" style="min-width:${tw}px">${cols}
       <thead><tr><th>Team</th><th>W</th><th>L</th>${hasT ? "<th>T</th>" : ""}<th>Pct</th><th>Diff</th><th>Strk</th><th>PF</th><th>PA</th><th>Home</th><th>Road</th><th>Div</th>${SOSC ? '<th title="Strength of remaining schedule, 1 = hardest">SOS left</th>' : ""}</tr></thead>
-      <tbody>${d.rows.map(r => `<tr data-tid="${esc(r.id)}"${isMine(r.id) ? ' class="mine"' : ""}><td><button class="tcell tlink" data-act="team" data-id="${esc(r.id)}"><span class="seed">${+r.seed && +r.seed <= 7 ? esc(r.seed) : ""}</span>${logo(r.id)}<b>${esc(r.name)}</b>${isMine(r.id) ? '<span class="mystar">★</span>' : ""}${past ? "" : liveChip(r.id)}</button></td><td>${esc(r.w)}</td><td>${esc(r.l)}</td>${hasT ? `<td>${esc(r.t || 0)}</td>` : ""}<td>${esc(r.pct)}</td><td class="${sign(r.diff)}">${esc(r.diff)}</td><td>${esc(r.strk)}</td><td>${esc(r.pf)}</td><td>${esc(r.pa)}</td><td>${esc(r.home)}</td><td>${esc(r.road)}</td><td>${esc(r.div)}</td>${SOSC ? `<td class="${SOSC.rank[r.id] <= 8 ? "neg" : SOSC.rank[r.id] >= 25 ? "pos" : ""}">${SOSC.rank[r.id] ? ordinal(SOSC.rank[r.id]) : "–"}</td>` : ""}</tr>`).join("")}</tbody>
+      <tbody>${d.rows.map(r => `<tr data-tid="${esc(r.id)}"${isMine(r.id) ? ' class="mine"' : ""}><td><button class="tcell tlink" data-act="team" data-id="${esc(r.id)}"><span class="tlg">${logo(r.id)}${+r.seed && +r.seed <= 7 ? `<i class="sdb" aria-label="playoff seed ${esc(r.seed)}">${esc(r.seed)}</i>` : ""}</span><span class="tnm"><b>${esc(r.name)}${isMine(r.id) ? '<span class="mystar">★</span>' : ""}</b>${past ? "" : liveChip(r.id)}</span></button></td><td>${esc(r.w)}</td><td>${esc(r.l)}</td>${hasT ? `<td>${esc(r.t || 0)}</td>` : ""}<td>${esc(r.pct)}</td><td class="${sign(r.diff)}">${esc(r.diff)}</td><td>${esc(r.strk)}</td><td>${esc(r.pf)}</td><td>${esc(r.pa)}</td><td>${esc(r.home)}</td><td>${esc(r.road)}</td><td>${esc(r.div)}</td>${SOSC ? `<td class="${SOSC.rank[r.id] <= 8 ? "neg" : SOSC.rank[r.id] >= 25 ? "pos" : ""}">${SOSC.rank[r.id] ? ordinal(SOSC.rank[r.id]) : "–"}</td>` : ""}</tr>`).join("")}</tbody>
     </table></div></div>`).join("")}</div><p class="note">Swipe a table sideways for points, home/road and division records.</p>`;
 }
 
@@ -5455,7 +5463,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "705ddee7fa8f";   // set by make_web.py
+const BUILD = "c785e5c747d3";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 60e3) return; verAt = Date.now();

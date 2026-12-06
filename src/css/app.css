@@ -1302,3 +1302,11 @@ button.hht{text-align:left;color:inherit;-webkit-tap-highlight-color:transparent
 .pvsg{display:grid;grid-template-columns:auto 22px auto 1fr;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .pvsg b{text-align:right} .pvsg i{font-style:normal;font-weight:800} .pvsg i.W{color:var(--win)} .pvsg i.L{color:var(--loss)}
 .srx{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
+/* standings: the seed rides on the logo's corner and a live score sits under the name, so every row lines up */
+.std .tlg{position:relative;flex:none;display:inline-flex}
+.std .tlg .sdb{position:absolute;right:-7px;bottom:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font:800 11px/17px var(--display);font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--surface)}
+.std .tnm{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:1.15}
+.std .tnm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.std .tnm .lvchip{margin:2px 0 0;font-size:11px}
+.std .tcell{gap:12px}
+.std .tnm .mystar{margin-left:5px}
