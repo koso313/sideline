@@ -80,7 +80,7 @@ main{padding-block:14px}
 .tn b{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.02em;min-width:2.55em;flex:none}   /* fixed so the rating badge and name line up from game to game */
 .tn .covr{flex:none;min-width:2.1em;text-align:center;margin-left:0;font-variant-numeric:tabular-nums} .tn .mystar{flex:none}
 .tn span{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tn .poss{width:14px;height:9px;flex:none;align-self:center}
+.trow{position:relative} .tn .poss{position:absolute;left:23px;bottom:1px;width:17px;height:11px;filter:drop-shadow(0 0 1.5px var(--surface)) drop-shadow(0 0 1px var(--surface))}   /* sits on the logo corner, so it never pushes the row */
 .sc{font-family:var(--display);font-weight:700;font-size:28px;line-height:1;min-width:2ch;text-align:right}
 .trow.lost{color:var(--faint)} .trow.lost .tn b{color:var(--muted)}
 .gmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
@@ -755,7 +755,7 @@ tr.proj td{color:var(--muted)}
 /* compact game cards whenever their column is phone-narrow (folded, or one half of the unfolded screen) */
 @container (max-width:430px){
   .game{padding:8px 10px}
-  .trow{grid-template-columns:30px 1fr auto;gap:8px;padding:3px 0}
+  .trow{grid-template-columns:30px 1fr auto;gap:8px;padding:3px 0} .tn .poss{left:18px}
   .trow img,.logo-fb{width:30px;height:30px}
   .tn b{font-size:17px}
   .tn span{font-size:12px}
@@ -5455,7 +5455,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "51aa441a893d";   // set by make_web.py
+const BUILD = "705ddee7fa8f";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 60e3) return; verAt = Date.now();

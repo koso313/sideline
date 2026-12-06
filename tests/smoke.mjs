@@ -111,6 +111,7 @@ try {
   const s = chk.seeds;
   if (!s.total) warn("Tiebreakers match ESPN's seeds", "ESPN isn't publishing seeds right now");
   else if (s.same === s.total) pass("Tiebreakers match ESPN's seeds", `${s.same}/${s.total}`);
+  else if (chk.lag && chk.lag.length && s.same >= s.total - 4) warn("Tiebreakers match ESPN's seeds", `${s.same}/${s.total} while ESPN's standings are behind on today's finals: ${s.diffs.join("; ")}`);
   else if (s.same >= s.total - 2) warn("Tiebreakers match ESPN's seeds", `${s.same}/${s.total}: ${s.diffs.join("; ")}`);
   else fail("Tiebreakers match ESPN's seeds", `${s.same}/${s.total}: ${s.diffs.join("; ")}`);
   chk.ratings.n === 32 && !chk.ratings.bad && chk.ratings.ranks === 32 ? pass("Team ratings", "32 teams, all in range") : fail("Team ratings", JSON.stringify(chk.ratings));
