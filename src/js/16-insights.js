@@ -123,7 +123,7 @@ function milestones(tid, pid) {
 }
 const fmtN = n => Number(n).toLocaleString();
 function milestonesCard(tid) {
-  const m = milestones(tid).slice(0, 5); if (!m.length) return "";
+  const seen = new Set(), m = milestones(tid).filter(x => !seen.has(x.p.id) && seen.add(x.p.id)).slice(0, 3); if (!m.length) return "";   // the nearest one per player
   return `<div class="card"><h3>Milestones within reach</h3>${m.map(x => `<div class="msrow">${pbtn(x.p.id, `<b>${esc(x.p.name)}</b><span>${fmtN(x.need)} from ${fmtN(x.next)} ${esc(x.label)} · on pace for ${fmtN(x.pace)}</span>`)}</div>`).join("")}</div>`;
 }
 function milestoneLine(tid, pid) {

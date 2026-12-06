@@ -45,8 +45,8 @@ function ribbonTile(g) {
 }
 function homeSubnav(cw) {
   const sub = $("#subnav"), id = homeTeam(), gdOn = gameDayAvail(cw);
-  if (!gdOn) S.gameday = false;
-  sub.innerHTML = (gdOn ? gdChip(cw) : "") + homeFavs().map(f => `<button class="chip nchip" data-act="hub" data-id="${esc(f)}" aria-pressed="${!S.gameday && f === id}">${logo(f)}${esc(tName(f))}</button>`).join("") +
+  S.gameday = false;   // live games are in the score strip here; the Live view is in All scores
+  sub.innerHTML = homeFavs().map(f => `<button class="chip nchip" data-act="hub" data-id="${esc(f)}" aria-pressed="${!S.gameday && f === id}">${logo(f)}${esc(tName(f))}</button>`).join("") +
     `<button class="chip" data-act="settings" aria-label="Add a favorite team">+ Team</button>`;
   sub.dataset.kind = "home";
 }
@@ -64,7 +64,6 @@ function nextCardHTML(id, n, R) {
 function renderHome() {
   const id = homeTeam(), cw = curWeek() || D.weeks[D.week - 1];
   homeSubnav(cw);
-  if (S.gameday && cw && cw.games) { $("#view").innerHTML = gameDayHTML(cw); return; }
   const reg = D.weeks.filter(w => w.type === 2), loaded = reg.every(w => w.games) && !!D.standings;
   if (!loaded && !renderHome.asked) { renderHome.asked = true; Promise.all([ensureStandings(), ensureSeason()]).then(homeAgain).catch(() => {}); }
   const R = ovrNow(homeAgain), n = teamNow(id);
@@ -95,7 +94,7 @@ function renderHome() {
   let selHTML = "";
   if (selItem && selItem.bye) selHTML = `<p class="pmeta hsel">${esc(selItem.wk.label)}: bye week.</p>`;
   else if (selItem && selItem.g && selItem.g.id !== nextId && !wide()) selHTML = `<div class="grid hsel">${gameCard(selItem.g)}</div>`;
-  const season = `<div class="card"><div class="cardh"><h3>${esc(D.season)} season</h3><small>${esc(rec)}${streak && !(lv && lvHide) ? " · " + streak : ""}</small></div>
+  const season = `<div class="card"><div class="cardh"><h3>${esc(D.season)} season</h3><small>${streak && !(lv && lvHide) ? streak : ""}</small></div>
     <div class="hgrid">${items.map(x => homeTile(x, S.week, nextId)).join("")}</div>${selHTML}</div>`;
   const T = teamSections(id, R, loaded, homeAgain);
   $("#view").innerHTML = ribbon + hero + season + nextCardHTML(id, n, R) + agendaHTML(id) + T.odds + T.inj + milestonesCard(id) + T.news +

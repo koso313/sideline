@@ -109,5 +109,7 @@ function tstatRanks(bt, s) {
   const ranks = {}; ids.forEach((id, i) => { const v = tstatVal(bt, id, s).v; ranks[id] = i && tstatVal(bt, ids[i - 1], s).v === v ? ranks[ids[i - 1]] : i + 1; });
   return { ids, ranks };
 }
+// one line of explanation, with the detail one tap away
+const howTo = (short, long) => `<details class="pmore"><summary>${short} <u>How it works</u></summary><p>${long}</p></details>`;
 const rankChip = r => r ? `<span class="rk ${typeof PREF !== "undefined" && PREF.heat === false ? (r <= 8 ? "good" : r >= 25 ? "bad" : "") : (r <= 8 ? "h-g" : r <= 20 ? "h-y" : "h-r")}">${ordinal(r)}</span>` : "";
 

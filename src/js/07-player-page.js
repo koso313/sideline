@@ -24,8 +24,9 @@ function openPlayer(id) {
      <span class="hs xl${a.headshot ? "" : " nophoto"}">${a.headshot ? `<img class="ph" src="${esc(safeUrl(a.headshot.href) || "")}" alt="" onerror="this.parentNode.classList.add('nophoto');this.remove()">` : ""}</span>
      <div><div class="pn">${esc(a.displayName || "")}</div><div class="ps">${esc(a.displayJersey || "")} · ${esc(pos)}${tid ? " · " : ""}${tid ? tbtn(tid, esc(tName(tid))) : ""}</div>${playing && playing.live ? `<button class="livegame" data-act="game" data-id="${esc(playing.gid)}">${liveTag} ${esc(playing.g.away.abbr)} ${esc(playing.g.away.score)}, ${esc(playing.g.home.abbr)} ${esc(playing.g.home.score)} · ${esc(playing.g.detail)}</button>` : ""}</div></section>`;
   const tabs = [["overview", "Overview"], ["log", "Game log"], ["career", "Career"]];
-  const cmpBtn = `<button class="cmpbtn" data-act="compare" data-id="${esc(id)}">⇄ Compare with another player</button>`;
-  sh.innerHTML = sheetBar(a.shortName || a.displayName || "Player", tid ? [tid] : null) + `<div class="wrap">${hero}${cmpBtn}<div class="seg">${tabs.map(([k, l]) => `<button data-act="pltab" data-id="${k}" aria-pressed="${S.plTab === k}">${l}</button>`).join("")}</div><div id="plbody"></div></div>`;
+  const cmpBtn = `<button class="star hcmp" data-act="compare" data-id="${esc(id)}" aria-label="Compare with another player" title="Compare">${CMPI}</button>`;
+  sh.innerHTML = sheetBar(a.shortName || a.displayName || "Player", tid ? [tid] : null) + `<div class="wrap">${hero.replace("</section>", cmpBtn + "</section>")}<div class="seg">${tabs.map(([k, l]) => `<button data-act="pltab" data-id="${k}" aria-pressed="${S.plTab === k}">${l}</button>`).join("")}</div><div id="plbody"></div></div>`;
+  fitLine(sh.querySelector(".phero .pn"), 16);
   const el = $("#plbody");
   if (S.plTab === "overview") {
     const ss = (a.statsSummary || {}).statistics || [];

@@ -158,8 +158,7 @@ function renderAdvRankings(s, chips) {
   const w = id => Math.max(4, (s.low ? hi - val(id) : val(id) - lo) / ((hi - lo) || 1) * 100).toFixed(1);
   const row = id => `<button class="trank${isMine(id) ? " mine" : ""}" data-act="team" data-id="${esc(id)}"><span class="r">${ranks[id]}</span>${logo(id)}<b class="nmrow"><span class="nmt">${esc(tName(id))}</span></b><span class="tbar"><i style="width:${w(id)}%;background:${tcolor(id)}"></i></span><span class="v num">${esc(s.fmt(val(id)))}</span></button>`;
   const half = Math.ceil(ids.length / 2);
-  const ytr = PREF.my.filter(id => ranks[id]).map(id => `<div class="ytrow">${tbtn(id, `${logo(id)}<b>${esc(tName(id))}</b>`)}<span class="v num">${esc(s.fmt(val(id)))}</span>${rankChip(ranks[id])}</div>`).join("");
-  $("#view").innerHTML = chips + (ytr ? `<div class="card yt"><h3>${PREF.my.length > 1 ? "Your teams" : "Your team"} · ${esc(s.label)}</h3>${ytr}</div>` : "") + `<h2 class="sect-h">${esc(s.label)} · ${s.low ? "lowest first" : "highest first"}</h2><p class="pmeta">${esc(s.help)} Through Week ${esc(d.week)}, from nflverse play-by-play (CC BY 4.0).</p>` + panes(`<div class="card tlist">${ids.slice(0, half).map(row).join("")}</div>`, `<div class="card tlist">${ids.slice(half).map(row).join("")}</div>`);
+  $("#view").innerHTML = chips + `<h2 class="sect-h">${esc(s.label)} · ${s.low ? "lowest first" : "highest first"}</h2><p class="pmeta">${esc(s.help)} Through Week ${esc(d.week)}, from nflverse play-by-play (CC BY 4.0).</p>` + panes(`<div class="card tlist">${ids.slice(0, half).map(row).join("")}</div>`, `<div class="card tlist">${ids.slice(half).map(row).join("")}</div>`);
   centerChipIn();
 }
 function renderTeamRankings() {
@@ -179,8 +178,7 @@ function renderTeamRankings() {
   const max = Math.max(...ids.map(id => Math.abs(tstatVal(B, id, s).v))) || 1;
   const row = id => { const v = tstatVal(B, id, s).v, lv = TL.live[id] && TL.live[id].live; return `<button class="trank${isMine(id) ? " mine" : ""}" data-act="team" data-id="${esc(id)}"><span class="r">${ranks[id]}</span>${logo(id)}<b class="nmrow"><span class="nmt">${esc(tName(id))}</span>${lv ? liveTag : ""}</b><span class="tbar"><i style="width:${Math.max(4, Math.abs(v) / max * 100).toFixed(1)}%;background:${tcolor(id)}"></i></span><span class="v num">${esc(s.fmt(v))}${tdl(s, teamDelta(TL, id, s))}</span></button>`; };
   const half = Math.ceil(ids.length / 2);
-  const ytr = PREF.my.filter(id => ranks[id]).map(id => `<div class="ytrow">${tbtn(id, `${logo(id)}<b>${esc(tName(id))}</b>`)}${TL.live[id] && TL.live[id].live ? liveTag : ""}<span class="v num">${esc(s.fmt(tstatVal(B, id, s).v))}${tdl(s, teamDelta(TL, id, s))}</span>${rankChip(ranks[id])}</div>`).join("");
-  $("#view").innerHTML = chips + (ytr ? `<div class="card yt"><h3>${PREF.my.length > 1 ? "Your teams" : "Your team"} · ${esc(s.label)}</h3>${ytr}</div>` : "") + `<h2 class="sect-h">${esc(s.label)} · ${s.low ? "fewest first" : "most first"}</h2>` + panes(`<div class="card tlist">${ids.slice(0, half).map(row).join("")}</div>`, `<div class="card tlist">${ids.slice(half).map(row).join("")}</div>`);
+  $("#view").innerHTML = chips + `<h2 class="sect-h">${esc(s.label)} · ${s.low ? "fewest first" : "most first"}</h2>` + panes(`<div class="card tlist">${ids.slice(0, half).map(row).join("")}</div>`, `<div class="card tlist">${ids.slice(half).map(row).join("")}</div>`);
   centerChipIn();
 }
 /* fantasy points from box scores */
@@ -235,6 +233,6 @@ function renderFantasy() {
   const rows = all.slice(0, 40).map((p, i) => `<button class="lrow fr${isMine(p.team) ? " mine" : ""}" data-act="player" data-id="${esc(p.id)}"><span class="r">${i + 1}</span>${posBadge(p, headshot(p.id, p.name, p.team))}<div class="pl"><div class="txt"><b>${esc(p.name)}</b><span>${esc(abbr(p.team))} · ${esc(line(p))}</span></div></div><span class="v num fpts ${fantHeat(p.pos, p[key], S.fppr)}">${p[key].toFixed(1)}</span></button>`);
   const half = Math.ceil(rows.length / 2);
   $("#view").innerHTML = head + fpinHTML + (rows.length ? panes(`<div class="llist">${rows.slice(0, half).join("")}</div>`, `<div class="llist">${rows.slice(half).join("")}</div>`) : `<p class="empty">No games played yet this week.</p>`) +
-    `<p class="note">Points worked out from box scores: 1 per 25 passing yards, 4 per passing TD, −2 per interception, 1 per 10 rushing or receiving yards, 6 per rushing or receiving TD, −2 per lost fumble${S.fppr ? ", 1 per catch (PPR)" : ""}.${RPOS ? "" : " Positions are estimated until team rosters load."} FLEX is running backs, receivers and tight ends.</p>`;
+    `<div class="note">${howTo(`Standard ${S.fppr ? "PPR " : ""}scoring from box scores.`, `1 per 25 passing yards, 4 per passing TD, −2 per interception, 1 per 10 rushing or receiving yards, 6 per rushing or receiving TD, −2 per lost fumble${S.fppr ? ", 1 per catch (PPR)" : ""}.${RPOS ? "" : " Positions are estimated until team rosters load."} FLEX is running backs, receivers and tight ends.`)}</div>`;
 }
 

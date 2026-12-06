@@ -393,7 +393,7 @@ function matchupCard(g, inner) {
     const met = schedEvents(sched).filter(e => e.opp === H && e.state === "post" && e.id !== g.id);
     if (met.length) h2h = `<div class="qh">Earlier this season</div>${met.map(e => `<button class="srow" data-act="game" data-id="${esc(e.id)}"><span class="wk">W${esc(e.week)}</span><span class="vs"></span>${logo(e.win ? A : H)}<b>${esc(abbr(e.win ? A : H))} won ${esc(Math.max(+e.my, +e.their))}-${esc(Math.min(+e.my, +e.their))}</b></button>`).join("")}`;
   } else teamSchedule(A).then(() => reGame(g)).catch(() => {});
-  const body = `<div class="mhead"><span>${logo(A)}${esc(g.away.abbr)}</span><span>${esc(g.home.abbr)}${logo(H)}</span></div>${rows}${h2h}<p class="pmeta">Season averages with each team's league rank.</p>`;
+  const body = `<div class="mhead"><span>${logo(A)}${esc(g.away.abbr)}</span><span>${esc(g.home.abbr)}${logo(H)}</span></div>${rows}${h2h}<p class="pmeta">Season averages with each team's league rank. <a class="linkbtn" href="#tcmp-${esc(A)}-${esc(H)}">Full comparison ›</a></p>`;
   return inner ? body : `<div class="card"><h3>Season matchup</h3>${body}</div>`;
 }
 /* ---------- head-to-head: every meeting over the last six seasons ---------- */
@@ -409,7 +409,7 @@ function h2hCard(g) {
         if (y < D.season) try { const po = await getJSON(`${API}/teams/${A}/schedule?season=${y}&seasontype=3`); for (const e of schedEvents(po)) if (e.opp === H && e.state === "post") out.push(Object.assign({ season: y, po: true }, e)); } catch (e) {} }));
       return out.filter((e, i, arr) => arr.findIndex(x => x.id === e.id) === i).sort((a, b) => a.date < b.date ? 1 : -1);
     }).then(() => reGame(g)).catch(() => {});
-    return `<div class="card"><h3>Head to head</h3><p class="loading">Looking up past meetings…</p></div>`;
+    return `<div class="card"><h3>Head to head</h3>${spinner(`Looking up past meetings…`)}</div>`;
   }
   const met = (c || []).filter(e => e.id !== g.id);
   if (!met.length) return `<div class="card"><h3>Head to head</h3><p class="pmeta">These teams haven't met since ${D.season - 5}.</p></div>`;
@@ -449,7 +449,7 @@ function predictionCard(g, sm) {
   }
   const bet = bettingCard(g, sm, true);
   if (!rows.length && !mine && !bet) return "";
-  return `<div class="card pred"><h3>Prediction${win ? "<small>How the picks did</small>" : ""}</h3>${rows.join("")}${pre ? `<p class="pmeta">Sideline uses its team ratings; ESPN's Football Power Index is ESPN's own model.</p>` : ""}${mine}${bet}</div>`;
+  return `<div class="card pred"><h3>Prediction${win ? "<small>How the picks did</small>" : ""}</h3>${rows.join("")}${mine}${bet}</div>`;
 }
 /* ---------- one Matchup card: team ratings and season stats, side by side ---------- */
 function matchupCombined(g) {
@@ -562,6 +562,6 @@ function highlightsTab(g, sm) {
   const q = encodeURIComponent(`${A.full || g.away.abbr} vs ${H.full || g.home.abbr} ${w ? w.label : ""} ${D.season} highlights`);
   const yt = `<a class="cal" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Find this game's highlights on YouTube ›</a>`;
   if (g.state === "pre") return `<p class="empty">Highlights show up here once the game starts.</p>`;
-  if (!gameClips.none[g.id] && D.live && !D.past) return `<p class="loading">Looking for highlights…</p>`;
-  return `<div class="card"><h3>No highlights here yet</h3><p class="pmeta">The NFL's highlight video for this game hasn't come through yet. Sideline picks it up from the NFL's YouTube channel within about 10 minutes of it being posted, usually an hour or two after the final whistle. Games from before Sideline started watching the channel can be found on YouTube.</p>${yt}</div>`;
+  if (!gameClips.none[g.id] && D.live && !D.past) return `${spinner(`Looking for highlights…`)}`;
+  return `<div class="card"><h3>No highlights here yet</h3><p class="pmeta">The NFL's highlight video usually posts an hour or two after the final whistle.</p>${yt}</div>`;
 }

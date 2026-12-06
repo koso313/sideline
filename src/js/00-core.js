@@ -236,7 +236,7 @@ function renderScores() {
   if (same) sub.scrollLeft = keepX; else centerChip(sub);
   const w = D.weeks.find(x => x.week === S.week);
   if (!w.games) {
-    $("#view").innerHTML = `<p class="loading">Loading ${esc(w.label)}…</p>`;
+    $("#view").innerHTML = `${spinner(`Loading ${esc(w.label)}…`)}`;
     ensureWeek(w).then(() => { if (S.week === w.week && ($("#view").dataset.tab || "scores") === "scores") rerender(); }).catch(() => { $("#view").innerHTML = `<p class="empty">Couldn't load ${esc(w.label)}. Check your connection.</p>`; });
     return;
   }
@@ -285,7 +285,7 @@ function openGame(id) {
   if (sm && (sm.drive || (sm.drives && sm.drives.length))) tabs.push(["plays", "Plays"]);
   if (sm && sm.scoring && sm.scoring.length) tabs.push(["scoring", "Scoring"]);
   if (sm && sm.preview) tabs.push(["preview", sm.preview.type === "Recap" ? "Recap" : "Preview"]);
-  if (D.live) { ytFor(g); gameClips(g, sm); tabs.push(["video", "Highlights"]); }   // always offered; it explains when ESPN has none
+  if (D.live && !pre) { ytFor(g); gameClips(g, sm); tabs.push(["video", "Highlights"]); }   // from kickoff on; it explains when ESPN has none
   if (hide) tabs.splice(1);
   if (!tabs.some(t => t[0] === S.gtab)) S.gtab = "overview";
   sh.innerHTML = `
@@ -336,7 +336,7 @@ function renderGameBody(g, sm) {
       h += `<div class="card"><h3>Last five games</h3>${sm.last5.map(t => `<div class="tcell" style="margin:8px 0">${logo(t.id)}<b style="width:3em">${esc(abbr(t.id))}</b><div class="f5">${t.games.map(x => `<span class="${esc(x.res)}" title="${esc(x.at)} ${esc(x.opp)} ${esc(x.score)}">${esc(x.res || "–")}</span>`).join("")}</div></div>`).join("")}</div>`;
     }
     h += infoCard(g, sm);
-    if (!sm) h += D.live ? `<p class="loading">Loading box score…</p>` : `<p class="note">Full box scores are included for this week's games. Earlier weeks show the final score and top performers.</p>`;
+    if (!sm) h += D.live ? `${spinner(`Loading box score…`)}` : `<p class="note">Full box scores are included for this week's games. Earlier weeks show the final score and top performers.</p>`;
   } else if (S.gtab === "box") h += boxBlock(g, sm);
   else if (S.gtab === "plays") h += playsHTML(g, sm);
   else if (S.gtab === "scoring") h += scoringBlock(g, sm);
@@ -350,12 +350,16 @@ function renderGameBody(g, sm) {
   if (S.gtab === "overview" && sm && sm.wp && sm.wp.length > 3) drawWP(g, sm.wp);
   shEl.scrollTop = keep;
 }
+// "Michael Penix Jr." -> "M. Penix Jr.", so names fit side by side
+// shrink a one-line heading until it fits (stops at min px; the CSS ellipsis covers anything still too long)
+const fitLine = (el, min) => { if (!el || !el.clientWidth) return; el.style.fontSize = ""; let f = parseFloat(getComputedStyle(el).fontSize); while (el.scrollWidth > el.clientWidth + 1 && f > min) el.style.fontSize = --f + "px"; };
+const shortName = n => { const p = String(n || "").trim().split(/\s+/); return p.length > 1 ? p[0][0] + ". " + p.slice(1).join(" ") : n || ""; };
 function leadersBlock(g, sm) {
   if (sm && sm.leaders && sm.leaders.length === 2 && sm.leaders.some(t => t.items.length)) {
     const byId = Object.fromEntries(sm.leaders.map(t => [t.id, t.items]));
     const a = byId[g.away.id] || [], b = byId[g.home.id] || [];
     const cats = [...new Set([...a, ...b].map(x => x.cat))];
-    const cell = (it, tid) => it ? `<button class="pl" data-act="player" data-id="${esc(it.id)}">${headshot(it.id, it.name, tid)}<div class="txt"><b>${esc(it.name)}</b><span>${esc(it.val)}</span></div></button>` : `<div class="pl"><div class="txt"><span>—</span></div></div>`;
+    const cell = (it, tid) => it ? `<button class="pl" data-act="player" data-id="${esc(it.id)}">${headshot(it.id, it.name, tid)}<div class="txt"><b>${esc(it.short || shortName(it.name))}</b><span>${esc(it.val)}</span></div></button>` : `<div class="pl"><div class="txt"><span>—</span></div></div>`;
     return `<div class="card"><h3>${g.state === "pre" ? "Season leaders" : "Game leaders"}</h3><div class="ldr">${cats.map(c => `<div class="cat">${esc(c)}</div>${cell(a.find(x => x.cat === c), g.away.id)}${cell(b.find(x => x.cat === c), g.home.id)}`).join("")}</div></div>`;
   }
   if (g.leaders && g.leaders.length) {
@@ -454,7 +458,7 @@ function lazyTab(tab) {
   if (!D.live) return false;
   const missing = !D[tab];
   ensureTab(tab).then(ch => { if (ch && ($("#view").dataset.tab === tab)) rerender(); }).catch(() => { if (missing && $("#view").dataset.tab === tab) $("#view").innerHTML = `<p class="empty">Couldn't load this. Check your connection.</p>`; });
-  if (missing) { $("#view").innerHTML = `<p class="loading">Loading…</p>`; return true; }
+  if (missing) { $("#view").innerHTML = `${spinner(`Loading…`)}`; return true; }
   return false;
 }
 /* ---------- standings ---------- */
@@ -697,7 +701,7 @@ const X = {
       name: g.name, labels: g.labels || [], totals: g.totals,
       rows: (g.athletes || []).slice(0, 15).map(a => [a.athlete.id, a.athlete.displayName, a.athlete.jersey, a.stats || []]) })).filter(g => g.rows.length) }));
     out.leaders = (d.leaders || []).map(tl => ({ id: tl.team.id, items: (tl.leaders || []).filter(c => c.leaders && c.leaders.length).map(c => {
-      const L = c.leaders[0], a = L.athlete || {}; return { cat: c.displayName, id: a.id, name: a.displayName, val: L.displayValue }; }) }));
+      const L = c.leaders[0], a = L.athlete || {}; return { cat: c.displayName, id: a.id, name: a.displayName, short: a.shortName, val: L.displayValue }; }) }));
     out.scoring = (d.scoringPlays || []).map(p => ({ q: (p.period || {}).number, clock: (p.clock || {}).displayValue, type: (p.type || {}).abbreviation || (p.type || {}).text,
       team: (p.team || {}).id, text: p.text, a: p.awayScore, h: p.homeScore }));
     const wp = d.winprobability || [];

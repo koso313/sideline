@@ -413,10 +413,10 @@ function stakesCard(g) {
   const wk = D.weeks.find(w => (w.games || []).some(x => x.id === g.id)); if (!wk || wk.type !== 2) return "";
   const reopen = () => { const sh = $("#sheet"); if (!sh.hidden && sh.dataset.game === g.id && S.gtab === "overview") { const t = sh.scrollTop; openGame(g.id); sh.scrollTop = t; } };
   const loaded = D.weeks.filter(w => w.type === 2).every(w => w.games) && D.standings;
-  if (!loaded) { Promise.all([ensureStandings(), ensureSeason()]).then(reopen).catch(() => {}); return `<div class="card"><h3>What's at stake</h3><p class="loading">Loading the season…</p></div>`; }
+  if (!loaded) { Promise.all([ensureStandings(), ensureSeason()]).then(reopen).catch(() => {}); return `<div class="card"><h3>What's at stake</h3>${spinner(`Loading the season…`)}</div>`; }
   const games = seasonGames(), A = g.away.id, H = g.home.id;
   const now = simPlayoffs(games, null, reopen), hw = simPlayoffs(games, { [g.id]: H }, reopen), aw = simPlayoffs(games, { [g.id]: A }, reopen);
-  if (!now || !hw || !aw) return `<div class="card"><h3>What's at stake</h3><p class="loading">Simulating the rest of the season…</p></div>`;
+  if (!now || !hw || !aw) return `<div class="card"><h3>What's at stake</h3>${spinner(`Simulating the rest of the season…`)}</div>`;
   const pc = p => Math.round(p * 100);
   const team = id => {
     const win = id === H ? hw : aw, lose = id === H ? aw : hw, sw = pc(win.po[id]) - pc(lose.po[id]);
@@ -427,12 +427,12 @@ function stakesCard(g) {
   };
   const big = [A, H].map(id => { const w = id === H ? hw : aw, l = id === H ? aw : hw; return [id, pc(w.po[id]) - pc(l.po[id])]; }).sort((a, b) => b[1] - a[1])[0];
   return `<div class="card stakes"><h3>What's at stake<small>Playoff chances</small></h3>${team(A)}${team(H)}
-    <p class="pmeta">${big[1] >= 15 ? `A big one for the ${esc(tName(big[0]))}: their playoff chances swing ${big[1]} points on this result.` : big[1] >= 5 ? `This game moves the ${esc(tName(big[0]))}${/s$/.test(tName(big[0])) ? "'" : "'s"} playoff chances by ${big[1]} points.` : "Neither team's playoff chances move much on this result."} Based on simulating the rest of the season with NFL tiebreakers.</p></div>`;
+    <p class="pmeta">${big[1] >= 15 ? `A big one for the ${esc(tName(big[0]))}: their playoff chances swing ${big[1]} points on this result.` : big[1] >= 5 ? `This game moves the ${esc(tName(big[0]))}${/s$/.test(tName(big[0])) ? "'" : "'s"} playoff chances by ${big[1]} points.` : "Neither team's playoff chances move much on this result."}</p></div>`;
 }
 function gameRatingsCard(g, inner) {
   const A = g.away.id, H = g.home.id;
   const R = ovrNow();
-  if (!R) return D.live ? (inner ? `<p class="loading">Building ratings…</p>` : `<div class="card"><h3>Team ratings</h3><p class="loading">Building ratings…</p></div>`) : "";
+  if (!R) return D.live ? (inner ? `${spinner(`Building ratings…`)}` : `<div class="card"><h3>Team ratings</h3>${spinner(`Building ratings…`)}</div>`) : "";
   const a = R.by[A], h = R.by[H]; if (!a || !h) return "";
   const row = (label, va, vh) => `<div class="rcmp"><span class="v ${tierOf(va)}${va > vh ? " best" : ""}">${va}</span><div class="bar l"><i class="${tierOf(va)}" style="width:${Math.max(4, (va - 50) * 2)}%"></i></div><span class="lab">${label}</span><div class="bar"><i class="${tierOf(vh)}" style="width:${Math.max(4, (vh - 50) * 2)}%"></i></div><span class="v ${tierOf(vh)}${vh > va ? " best" : ""}">${vh}</span></div>`;
   const edge = (o, d) => { const diff = R.by[o].off - R.by[d].def; return `<div class="redge">${logo(o)}<span><b>${esc(abbr(o))} offense ${R.by[o].off}</b> vs <b>${esc(abbr(d))} defense ${R.by[d].def}</b><small>${Math.abs(diff) < 3 ? "Even matchup" : "Edge: " + esc(abbr(diff > 0 ? o : d)) + (diff > 0 ? " offense" : " defense") + " by " + Math.abs(diff)}</small></span></div>`; };

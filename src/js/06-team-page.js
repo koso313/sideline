@@ -10,9 +10,9 @@ function openTeam(id) {
   const tm = sched && sched.team || {};
   const head = `<section class="thero" style="background:linear-gradient(120deg, ${deep(id)}, ${deep(id)} 60%, rgba(0,0,0,.6)), ${deep(id)}">
       ${logo(id)}<div class="ti"><div class="tn2">${esc(t.full || tName(id))}</div><div class="ts">${esc(tm.recordSummary || "")}${tm.standingSummary ? " · " + esc(tm.standingSummary) : ""}</div>${(() => { const R = ovrNow(() => { const s2 = $("#sheet"); if (!s2.hidden && s2.dataset.key === "team-" + id && !s2.querySelector(".tovr")) { const tp = s2.scrollTop; openTeam(id); s2.scrollTop = tp; } }), r = R && R.by[id]; return r ? `<button class="tovr" data-act="teamtab" data-id="ratings">${ovrB(r.ovr)}<span>OVR</span><i>OFF <b>${r.off}</b></i><i>DEF <b>${r.def}</b></i><i>ST <b>${r.st}</b></i></button>` : ""; })()}</div>
-      <button class="star${isMine(id) ? " on" : ""}" data-act="mine" data-id="${esc(id)}" aria-pressed="${isMine(id)}" aria-label="${isMine(id) ? "Remove from" : "Add to"} My Teams">${STAR}</button></section>`;
+      <div class="hacts">${D.live && !D.past ? `<button class="star" data-act="tcmpgo" data-id="${esc(id)}" aria-label="Compare with another team" title="Compare">${CMPI}</button>` : ""}<button class="star${isMine(id) ? " on" : ""}" data-act="mine" data-id="${esc(id)}" aria-pressed="${isMine(id)}" aria-label="${isMine(id) ? "Remove from" : "Add to"} My Teams">${STAR}</button></div></section>`;
   const tabs = [["schedule", "Schedule"], ["ratings", "Ratings"], ...(D.past ? [] : [["outlook", "Playoff path"]]), ["roster", "Roster"], ["depth", "Depth chart"], ["tstats", "Stats"]];
-  sh.innerHTML = sheetBar(t.name || abbr(id), [id]) + `<div class="wrap">${head}${D.live && !D.past ? `<button class="cmpbtn" data-act="tcmpgo" data-id="${esc(id)}">⇄ Compare with another team</button>` : ""}<div class="seg scroll">${tabs.map(([k, l]) => `<button data-act="teamtab" data-id="${k}" aria-pressed="${S.teamTab === k}">${l}</button>`).join("")}</div><div id="tbody"></div></div>`;
+  sh.innerHTML = sheetBar(t.name || abbr(id), [id]) + `<div class="wrap">${head}<div class="seg scroll">${tabs.map(([k, l]) => `<button data-act="teamtab" data-id="${k}" aria-pressed="${S.teamTab === k}">${l}</button>`).join("")}</div><div id="tbody"></div></div>`;
   { const sg = sh.querySelector(".seg.scroll"), on = sg && sg.querySelector('[aria-pressed="true"]'); if (on && on.offsetLeft + on.offsetWidth > sg.clientWidth) sg.scrollLeft = on.offsetLeft - (sg.clientWidth - on.offsetWidth) / 2; }
   renderTeamBody(id);
 }
@@ -32,6 +32,7 @@ function renderTeamBody(id) {
   else { if (need("byteam", ensureByTeam)) return; el.innerHTML = teamStatsHTML(id, peek("byteam")); }
 }
 const SHAREICON = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>`;
+const CMPI = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8"/></svg>`;
 const STAR = `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="currentColor"/></svg>`;
 function schedEvents(sched) {
   return (sched.events || []).map(e => {
@@ -47,13 +48,12 @@ function teamScheduleHTML(id, sched) {
   ev.forEach(e => { const w = D.weeks.find(x => x.type === e.type && x.num === e.week); if (w) S.eventWeek[e.id] = w.week; });
   const played = ev.filter(e => e.state === "post");
   const hid = e => spoilOn({ id: e.id, state: e.state, date: e.date }, [String(id), String(e.opp)]);
-  const form = played.filter(e => !hid(e)).slice(-5).map(e => `<span class="${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}">${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}</span>`).join("");
   const rows = ev.map(e => `<button class="srow${e.state === "in" ? " live" : ""}" data-act="game" data-id="${esc(e.id)}"><span class="wk">${e.type === 3 ? "PO" : "W" + esc(e.week)}</span><span class="vs">${e.home ? "vs" : "@"}</span>${logo(e.opp)}<b>${esc(tName(e.opp))}</b><span class="res">${e.state !== "pre" && hid(e) ? `<i class="hid">🙈</i> Hidden` : e.state === "post" ? `<i class="${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}">${e.win ? "W" : (+e.my === +e.their ? "T" : "L")}</i> ${esc(e.my)}-${esc(e.their)}` : e.state === "in" ? `<i class="lv">LIVE</i> ${esc(e.my)}-${esc(e.their)}` : esc(fmtShortDay(e.date) + " · " + fmtTime(e.date))}</span></button>`);
   const upcoming = ev.filter(e => e.state === "pre").length;
   // the bye week, in its place among the regular-season games
   const bye = +sched.byeWeek, at = bye ? ev.findIndex(e => e.type !== 3 && +e.week > bye) : -1;
   if (bye && !ev.some(e => e.type !== 3 && +e.week === bye)) rows.splice(at < 0 ? ev.filter(e => e.type !== 3).length : at, 0, `<div class="srow byes"><span class="wk">W${bye}</span><span class="vs"></span><b>Bye week</b></div>`);
-  return `${form ? `<div class="card"><h3>Recent form</h3><div class="f5">${form}</div></div>` : ""}
+  return `
     <div class="card"><h3>${esc(D.season)} schedule</h3>${rows.join("")}${upcoming ? `<button class="cal" data-act="ics" data-id="${esc(id)}">${CAL} Add ${upcoming} upcoming games to Calendar</button>` : ""}</div>`;
 }
 const CAL = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>`;
@@ -114,7 +114,7 @@ function renderInjuries() {
   const chips = `<div class="chips inview"><button class="chip" data-act="injscope" data-id="all" aria-pressed="${S.injScope === "all"}">All teams</button><button class="chip" data-act="injscope" data-id="mine" aria-pressed="${S.injScope === "mine"}">My teams</button><button class="chip" data-act="injstart" aria-pressed="${S.injStarters}">Starters only</button></div>`;
   const cards = teams.map(team).filter(Boolean);
   const half = Math.ceil(cards.length / 2);
-  $("#view").innerHTML = chips + `<p class="pmeta">Everyone listed out, doubtful, questionable or on injured reserve, from each team's roster and ESPN's injury feed. Teams are sorted by how much their injured starters cost their rating.</p>` +
+  $("#view").innerHTML = chips + `<p class="pmeta">Teams sorted by how much their injured starters cost their rating.</p>` +
     (cards.length ? (wide() ? panes(cards.slice(0, half).join(""), cards.slice(half).join(""), true) : cards.join("")) : `<p class="empty">${S.injScope === "mine" ? "No injuries on your teams right now, or you haven't picked a favorite yet." : "No injuries listed."}</p>`);
 }
 
