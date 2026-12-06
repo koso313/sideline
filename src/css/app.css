@@ -1113,3 +1113,59 @@ a.ytcard:active .ytplay{transform:translate(-50%,-50%) scale(.94)}
 
 /* one-line explanations with the detail one tap away */
 .pmore{font-size:12.5px;color:var(--muted);margin:8px 0 2px}.pmore summary{list-style:none;cursor:pointer}.pmore summary::-webkit-details-marker{display:none}.pmore summary u{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap}.pmore[open] summary u{display:none}.pmore p{margin:6px 0 0;line-height:1.45}
+
+/* ===== motion, part 2 ===== */
+/* logos and photos glide into page headers */
+img.glide{position:fixed;z-index:300;pointer-events:none;transform-origin:0 0;will-change:transform;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+.sheet.sh-glide{animation:shfade .22s ease-out}
+/* standings time machine */
+.tmach{display:flex;align-items:center;gap:12px;margin:14px 0 2px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.tmach #tmlbl{flex:none;min-width:7.6em;font-size:13.5px;color:var(--muted)} .tmach #tmlbl b{font-family:var(--display);font-size:17px;color:var(--ink)}
+.tmach input{flex:1;min-width:0;accent-color:var(--accent);height:28px}
+.tmach .linkbtn{flex:none;font-size:13px}
+tr.tmmv{position:relative;z-index:2}
+.std tr.tmmv td{background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+/* odds flash their change */
+.hodds b,[data-dk]{position:relative}
+.dflash.dup{animation:dfup 1.6s ease-out} .dflash.ddn{animation:dfdn 1.6s ease-out}
+@keyframes dfup{0%,30%{color:var(--accent)}100%{color:inherit}} @keyframes dfdn{0%,30%{color:var(--loss)}100%{color:inherit}}
+em.dlt{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-style:normal;font-family:var(--display);font-weight:800;font-size:12px;letter-spacing:.02em;padding:1px 6px;border-radius:999px;white-space:nowrap;pointer-events:none;animation:dlt 2.6s ease-out forwards}
+em.dlt.up{background:var(--accent);color:var(--accent-ink)} em.dlt.dn{background:var(--loss);color:#fff}
+@keyframes dlt{0%{opacity:0;transform:translate(-50%,6px) scale(.7)}12%{opacity:1;transform:translate(-50%,-2px) scale(1.05)}20%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-8px)}}
+/* your team scored: the card pulses in their color */
+.rbn.mypulse,.game.mypulse,.gdt.mypulse{animation:mypulse 1.1s ease-out 3}
+@keyframes mypulse{0%{box-shadow:0 0 0 0 var(--fc);background-color:color-mix(in srgb,var(--fc) 35%,var(--surface))}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent;background-color:var(--surface)}}
+/* the score banner's mini replay */
+#scorebanner .sbin em{display:block;font-style:normal;font-size:12.5px;line-height:1.3;opacity:.9;margin-top:4px;max-width:250px}
+.sbmini{position:relative;width:150px;height:16px;margin-top:6px;border-radius:4px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 1px,transparent 1px 15px),rgba(0,0,0,.25);overflow:hidden}
+.sbmini .ez{position:absolute;right:0;top:0;bottom:0;width:15px;background:rgba(255,255,255,.85)}
+.sbmini .ball{position:absolute;top:50%;left:20%;width:10px;height:6px;margin-top:-3px;border-radius:50%;background:#8b4a1f;box-shadow:0 0 0 1px #fff}
+.sbmini.td .ball{animation:sbtd 1.1s .3s cubic-bezier(.4,.1,.3,1) forwards}
+.sbmini.fg{overflow:visible} .sbmini.fg .ez{display:none}
+.sbmini.fg .up{position:absolute;right:12px;top:-8px;width:12px;height:14px;border:2px solid #ffd54a;border-top:0;border-bottom:0}
+.sbmini.fg .ball{left:30%;animation:sbfg 1.1s .3s cubic-bezier(.3,.2,.3,1) forwards}
+.sbmini.pt .ball{left:70%;animation:sbtd 1s .3s ease-out forwards}
+@keyframes sbtd{to{left:calc(100% - 13px)}}
+@keyframes sbfg{50%{transform:translateY(-12px)}100%{left:calc(100% - 20px);transform:translateY(-6px) scale(.7)}}
+/* one-time win celebration */
+#cheer{position:fixed;inset:0;z-index:95;pointer-events:none;overflow:hidden}
+#cheer .chin{position:absolute;left:50%;top:38%;border:2px solid rgba(255,255,255,.85);transform:translate(-50%,-50%);display:flex;align-items:center;gap:14px;padding:16px 22px 16px 16px;border-radius:20px;color:#fff;background:linear-gradient(120deg,var(--tc),color-mix(in srgb,var(--tc) 55%,#000));box-shadow:0 0 0 100vmax rgba(0,0,0,.35),0 18px 50px rgba(0,0,0,.5);pointer-events:auto;animation:chin .6s cubic-bezier(.2,1.5,.3,1);max-width:calc(100vw - 32px)}
+#cheer .chin img{width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,.4))}
+#cheer .chin b{display:block;white-space:nowrap;font-family:var(--display);font-weight:800;font-size:clamp(22px,7vw,30px);line-height:1;text-transform:uppercase;letter-spacing:.03em}
+#cheer .chin small{display:block;font-size:13px;opacity:.9;margin-top:4px}
+#cheer i{position:absolute;z-index:2;top:-20px;left:var(--x);width:var(--w);height:calc(var(--w) * 1.6);border-radius:2px;background:var(--tc);animation:chfall var(--t) var(--dl) cubic-bezier(.3,.6,.5,1) forwards}
+#cheer i:nth-child(3n){background:#fff} #cheer i:nth-child(5n){background:var(--accent)}
+@keyframes chfall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(110vh) rotate(var(--r));opacity:.6}}
+@keyframes chin{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}100%{transform:translate(-50%,-50%);opacity:1}}
+#cheer.out{transition:opacity .55s;opacity:0}
+/* segment controls: the highlight slides */
+.seg{position:relative}
+.seg button,.chips .chip{position:relative;z-index:1}
+.chips .segpill.chp{position:absolute;z-index:2;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;margin:0;background:var(--accent);color:var(--accent-ink);box-shadow:none}
+.chips .chip.segto{color:transparent}
+.hht .nw{white-space:nowrap}
+.seg .segpill{position:absolute;z-index:0;border-radius:8px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.12);transform-origin:0 50%;pointer-events:none}
+.seg button.segto{background:transparent;box-shadow:none}
+@media (prefers-reduced-motion:reduce){
+  .sheet.sh-glide,.dflash.dup,.dflash.ddn,em.dlt,.rbn.mypulse,.game.mypulse,.gdt.mypulse,.sbmini .ball,#cheer .chin,#cheer i{animation:none}
+}

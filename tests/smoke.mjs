@@ -99,6 +99,10 @@ try {
     const games = X.seasonGames().filter(g => g.state === "post"), gp = {};
     for (const g of games) for (const t of [g.home.id, g.away.id]) gp[t] = (gp[t] || 0) + 1;
     out.records = Object.keys(gp).filter(t => { const r = P.R[t]; return !r || r.w + r.l + r.t !== gp[t]; }).map(X.abbr);
+    // time machine: rebuilt through the latest week, every team's W-L-T must match ESPN's standings
+    const lw = X.lastDoneWeek();   // both sides count every finished game, so this works mid-week too
+    if (lw) { const tm = X.asOf(lw), ours = {}; for (const c of tm) for (const d of c.divs) for (const r of d.rows) ours[r.id] = `${r.w}-${r.l}-${r.t}`;
+      out.tm = []; for (const c of D.standings || []) for (const d of c.divs) for (const r of d.rows) { const e = `${+r.w}-${+r.l}-${+(r.t || 0)}`; if (ours[r.id] !== e) out.tm.push(`${X.abbr(r.id)} ESPN ${e}, ours ${ours[r.id]}`); } }
     return out;
   });
   const s = chk.seeds;
@@ -107,6 +111,9 @@ try {
   else if (s.same >= s.total - 2) warn("Tiebreakers match ESPN's seeds", `${s.same}/${s.total}: ${s.diffs.join("; ")}`);
   else fail("Tiebreakers match ESPN's seeds", `${s.same}/${s.total}: ${s.diffs.join("; ")}`);
   chk.ratings.n === 32 && !chk.ratings.bad && chk.ratings.ranks === 32 ? pass("Team ratings", "32 teams, all in range") : fail("Team ratings", JSON.stringify(chk.ratings));
+  if (!chk.tm) warn("Time machine matches ESPN", "no finished games yet");
+  else if (chk.tm.length && chk.tm.length <= 2) warn("Time machine matches ESPN", "ESPN may not have posted the latest final yet: " + chk.tm.join("; "));
+  else chk.tm.length ? fail("Time machine matches ESPN", chk.tm.slice(0, 6).join("; ")) : pass("Time machine matches ESPN", "standings rebuilt from the results match all 32 teams");
   chk.records.length ? fail("Records add up", chk.records.join(", ")) : pass("Records add up", "every team's W-L-T equals games played");
 } catch (e) { fail("Math checks", e.message.slice(0, 200)); }
 

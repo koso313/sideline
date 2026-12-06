@@ -97,7 +97,7 @@ function openCompare(a, b) {
 }
 
 /* read-only hook for automated checks */
-window.__sideline = { ovr: () => computeOVR(), clinch: () => { CLINCH.key = ""; return clinchScenarios(); }, pages: () => PAGESTATE, playoffPicture: (...a) => playoffPicture(...a), actualWinner, seasonGames: () => seasonGames(), abbr: id => abbr(id), get D() { return D; } };
+window.__sideline = { ovr: () => computeOVR(), asOf: n => standingsAsOf(n), lastDoneWeek: () => lastDoneWeek(), clinch: () => { CLINCH.key = ""; return clinchScenarios(); }, pages: () => PAGESTATE, playoffPicture: (...a) => playoffPicture(...a), actualWinner, seasonGames: () => seasonGames(), abbr: id => abbr(id), get D() { return D; } };
 let searchTimer = null;
 function openSearch() {
   const sh = showSheet("search");

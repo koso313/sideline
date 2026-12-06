@@ -17,10 +17,10 @@ function afterRefresh() {
     ROLLS.push({ id, g, gained }); ROLLS.until = performance.now() + 1200;
     // the banner: your teams' scores, and any score in the game you have open
     const sh = $("#sheet"), watching = !sh.hidden && sh.dataset.game === id;
-    if (!banner) for (const [t, d] of gained) if ((isMine(t.id) || watching) && d !== 1) { banner = { t, d }; break; }
+    if (!banner) for (const [t, d] of gained) if ((isMine(t.id) || watching) && d !== 1) { banner = { t, d, g }; break; }
   }
   applyRolls();
-  if (banner) scoreBanner(banner.t, banner.d);
+  if (banner) scoreBanner(banner.t, banner.d, banner.g);
 }
 // the scored numbers roll and their tiles flash; a redraw right after a score shows the motion again instead of cutting it off
 let ROLLS = []; ROLLS.until = 0;
@@ -30,6 +30,7 @@ function applyRolls() {
     document.querySelectorAll(`[data-game="${id}"]`).forEach(el => {
       if (el.dataset.fx === "1") return; el.dataset.fx = "1";
       el.classList.add("flash"); el.style.setProperty("--fc", tcolor((gained[0] || [g.home])[0].id));
+      const mineT = gained.find(([t]) => isMine(t.id)); if (mineT) { el.classList.add("mypulse"); el.style.setProperty("--fc", tcolor(mineT[0].id)); }
       for (const [t] of gained) el.querySelectorAll(".num").forEach(n => { if (n.textContent.trim() === String(t.score)) n.classList.add("roll"); });
     });
     const sh = $("#sheet");
@@ -37,13 +38,16 @@ function applyRolls() {
   }
 }
 if (window.MutationObserver) ["view", "sheet"].forEach(k => { const el = document.getElementById(k); if (el) new MutationObserver(() => { if (ROLLS.length) applyRolls(); }).observe(el, { childList: true }); });
-function scoreBanner(t, d) {
+function scoreBanner(t, d, g) {
   const word = d >= 6 ? "Touchdown" : d === 3 ? "Field goal" : d === 2 ? "Two points" : "Score";
   const old = $("#scorebanner"); if (old) old.remove();
   const tst = $("#toast"); if (tst) tst.classList.remove("on");   // the banner says it; no second pop-up underneath
   const b = document.createElement("div"); b.id = "scorebanner"; b.setAttribute("role", "status"); b.style.setProperty("--tc", tcolor(t.id));
-  b.innerHTML = `<div class="sbin">${logo(t.id)}<div><small>${esc(tName(t.id))}</small><b>${esc(word)}</b></div></div>${Array.from({ length: 14 }, (_, i) => `<i style="--a:${i * 360 / 14}deg;--d:${60 + (i % 3) * 30}px"></i>`).join("")}`;
-  document.body.appendChild(b); setTimeout(() => b.classList.add("out"), 2600); setTimeout(() => b.remove(), 3200);
+  const td = d >= 6, play = g && g.lastPlay ? String(g.lastPlay).replace(/\s*\(.*?(kick|pass|run).*?\)\s*$/i, "").slice(0, 90) : "";
+  // the mini replay: the ball runs into the end zone (a touchdown) or sails through the uprights (a field goal)
+  const mini = `<div class="sbmini ${td ? "td" : d === 3 ? "fg" : "pt"}" aria-hidden="true"><span class="ez"></span><i class="ball"></i>${d === 3 ? '<span class="up"></span>' : ""}</div>`;
+  b.innerHTML = `<div class="sbin">${logo(t.id)}<div><small>${esc(tName(t.id))}</small><b>${esc(word)}</b>${mini}${play ? `<em>${esc(play)}</em>` : ""}</div></div>${Array.from({ length: 14 }, (_, i) => `<i style="--a:${i * 360 / 14}deg;--d:${60 + (i % 3) * 30}px"></i>`).join("")}`;
+  document.body.appendChild(b); setTimeout(() => b.classList.add("out"), play ? 3600 : 2600); setTimeout(() => b.remove(), play ? 4200 : 3200);
 }
 
 /* ---------- screen transitions ---------- */
@@ -57,8 +61,8 @@ function tabEntrance(v) {
   new MutationObserver(() => {
     const hidden = sh.hidden, key = sh.dataset.key || null;
     if (!hidden && !calm()) {
-      const cls = wasHidden ? (wide() ? "sh-fade" : "sh-in") : key !== lastKey ? (S.navDir === "back" ? "sh-back" : "sh-fwd") : null;
-      if (cls) { sh.classList.remove("sh-in", "sh-fade", "sh-back", "sh-fwd"); void sh.offsetWidth; sh.classList.add(cls); }
+      const cls = glideFresh() ? "sh-glide" : wasHidden ? (wide() ? "sh-fade" : "sh-in") : key !== lastKey ? (S.navDir === "back" ? "sh-back" : "sh-fwd") : null;
+      if (cls) { sh.classList.remove("sh-in", "sh-fade", "sh-back", "sh-fwd", "sh-glide"); void sh.offsetWidth; sh.classList.add(cls); }
     }
     wasHidden = hidden; lastKey = hidden ? null : key;
   }).observe(sh, { attributes: true, attributeFilter: ["hidden", "data-key"] });

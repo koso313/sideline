@@ -1137,6 +1137,62 @@ a.ytcard:active .ytplay{transform:translate(-50%,-50%) scale(.94)}
 
 /* one-line explanations with the detail one tap away */
 .pmore{font-size:12.5px;color:var(--muted);margin:8px 0 2px}.pmore summary{list-style:none;cursor:pointer}.pmore summary::-webkit-details-marker{display:none}.pmore summary u{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap}.pmore[open] summary u{display:none}.pmore p{margin:6px 0 0;line-height:1.45}
+
+/* ===== motion, part 2 ===== */
+/* logos and photos glide into page headers */
+img.glide{position:fixed;z-index:300;pointer-events:none;transform-origin:0 0;will-change:transform;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+.sheet.sh-glide{animation:shfade .22s ease-out}
+/* standings time machine */
+.tmach{display:flex;align-items:center;gap:12px;margin:14px 0 2px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.tmach #tmlbl{flex:none;min-width:7.6em;font-size:13.5px;color:var(--muted)} .tmach #tmlbl b{font-family:var(--display);font-size:17px;color:var(--ink)}
+.tmach input{flex:1;min-width:0;accent-color:var(--accent);height:28px}
+.tmach .linkbtn{flex:none;font-size:13px}
+tr.tmmv{position:relative;z-index:2}
+.std tr.tmmv td{background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+/* odds flash their change */
+.hodds b,[data-dk]{position:relative}
+.dflash.dup{animation:dfup 1.6s ease-out} .dflash.ddn{animation:dfdn 1.6s ease-out}
+@keyframes dfup{0%,30%{color:var(--accent)}100%{color:inherit}} @keyframes dfdn{0%,30%{color:var(--loss)}100%{color:inherit}}
+em.dlt{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-style:normal;font-family:var(--display);font-weight:800;font-size:12px;letter-spacing:.02em;padding:1px 6px;border-radius:999px;white-space:nowrap;pointer-events:none;animation:dlt 2.6s ease-out forwards}
+em.dlt.up{background:var(--accent);color:var(--accent-ink)} em.dlt.dn{background:var(--loss);color:#fff}
+@keyframes dlt{0%{opacity:0;transform:translate(-50%,6px) scale(.7)}12%{opacity:1;transform:translate(-50%,-2px) scale(1.05)}20%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-8px)}}
+/* your team scored: the card pulses in their color */
+.rbn.mypulse,.game.mypulse,.gdt.mypulse{animation:mypulse 1.1s ease-out 3}
+@keyframes mypulse{0%{box-shadow:0 0 0 0 var(--fc);background-color:color-mix(in srgb,var(--fc) 35%,var(--surface))}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent;background-color:var(--surface)}}
+/* the score banner's mini replay */
+#scorebanner .sbin em{display:block;font-style:normal;font-size:12.5px;line-height:1.3;opacity:.9;margin-top:4px;max-width:250px}
+.sbmini{position:relative;width:150px;height:16px;margin-top:6px;border-radius:4px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 1px,transparent 1px 15px),rgba(0,0,0,.25);overflow:hidden}
+.sbmini .ez{position:absolute;right:0;top:0;bottom:0;width:15px;background:rgba(255,255,255,.85)}
+.sbmini .ball{position:absolute;top:50%;left:20%;width:10px;height:6px;margin-top:-3px;border-radius:50%;background:#8b4a1f;box-shadow:0 0 0 1px #fff}
+.sbmini.td .ball{animation:sbtd 1.1s .3s cubic-bezier(.4,.1,.3,1) forwards}
+.sbmini.fg{overflow:visible} .sbmini.fg .ez{display:none}
+.sbmini.fg .up{position:absolute;right:12px;top:-8px;width:12px;height:14px;border:2px solid #ffd54a;border-top:0;border-bottom:0}
+.sbmini.fg .ball{left:30%;animation:sbfg 1.1s .3s cubic-bezier(.3,.2,.3,1) forwards}
+.sbmini.pt .ball{left:70%;animation:sbtd 1s .3s ease-out forwards}
+@keyframes sbtd{to{left:calc(100% - 13px)}}
+@keyframes sbfg{50%{transform:translateY(-12px)}100%{left:calc(100% - 20px);transform:translateY(-6px) scale(.7)}}
+/* one-time win celebration */
+#cheer{position:fixed;inset:0;z-index:95;pointer-events:none;overflow:hidden}
+#cheer .chin{position:absolute;left:50%;top:38%;border:2px solid rgba(255,255,255,.85);transform:translate(-50%,-50%);display:flex;align-items:center;gap:14px;padding:16px 22px 16px 16px;border-radius:20px;color:#fff;background:linear-gradient(120deg,var(--tc),color-mix(in srgb,var(--tc) 55%,#000));box-shadow:0 0 0 100vmax rgba(0,0,0,.35),0 18px 50px rgba(0,0,0,.5);pointer-events:auto;animation:chin .6s cubic-bezier(.2,1.5,.3,1);max-width:calc(100vw - 32px)}
+#cheer .chin img{width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,.4))}
+#cheer .chin b{display:block;white-space:nowrap;font-family:var(--display);font-weight:800;font-size:clamp(22px,7vw,30px);line-height:1;text-transform:uppercase;letter-spacing:.03em}
+#cheer .chin small{display:block;font-size:13px;opacity:.9;margin-top:4px}
+#cheer i{position:absolute;z-index:2;top:-20px;left:var(--x);width:var(--w);height:calc(var(--w) * 1.6);border-radius:2px;background:var(--tc);animation:chfall var(--t) var(--dl) cubic-bezier(.3,.6,.5,1) forwards}
+#cheer i:nth-child(3n){background:#fff} #cheer i:nth-child(5n){background:var(--accent)}
+@keyframes chfall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(110vh) rotate(var(--r));opacity:.6}}
+@keyframes chin{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}100%{transform:translate(-50%,-50%);opacity:1}}
+#cheer.out{transition:opacity .55s;opacity:0}
+/* segment controls: the highlight slides */
+.seg{position:relative}
+.seg button,.chips .chip{position:relative;z-index:1}
+.chips .segpill.chp{position:absolute;z-index:2;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;margin:0;background:var(--accent);color:var(--accent-ink);box-shadow:none}
+.chips .chip.segto{color:transparent}
+.hht .nw{white-space:nowrap}
+.seg .segpill{position:absolute;z-index:0;border-radius:8px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.12);transform-origin:0 50%;pointer-events:none}
+.seg button.segto{background:transparent;box-shadow:none}
+@media (prefers-reduced-motion:reduce){
+  .sheet.sh-glide,.dflash.dup,.dflash.ddn,em.dlt,.rbn.mypulse,.game.mypulse,.gdt.mypulse,.sbmini .ball,#cheer .chin,#cheer i{animation:none}
+}
 </style>
 
 <header class="top">
@@ -1637,23 +1693,22 @@ function renderStandings() {
   const pw = `<button class="chip" data-act="stview" data-id="ratings" aria-pressed="${S.stView === "ratings"}">Rankings</button>`;
   if (S.stView === "ratings") { $("#subnav").innerHTML = `<button class="chip" data-act="stview" data-id="div">Divisions</button>` + pw; return renderRatings(); }
   $("#subnav").innerHTML = (wide() ? `<button class="chip" data-act="stview" data-id="div" aria-pressed="true">AFC · NFC</button>` : D.standings.map(c => `<button class="chip" data-conf="${esc(c.name)}" aria-pressed="${c.name === S.conf}">${esc(c.name)}</button>`).join("")) + pw;
-  if (wide()) { $("#view").innerHTML = panes(...D.standings.map(confHTML)) ; return; }
-  $("#view").innerHTML = confHTML(D.standings.find(c => c.name === S.conf) || D.standings[0]);
+  $("#view").innerHTML = tmBar() + tmBody();
 }
 function liveChip(id) {
   const w = D.weeks[D.week - 1]; const g = w && (w.games || []).find(x => x.state === "in" && (x.home.id === id || x.away.id === id)); if (!g) return "";
   const me = g.home.id === id ? g.home : g.away, op = g.home.id === id ? g.away : g.home;
   return `<span class="lvchip" title="Playing now">${liveTag} ${esc(me.score)}-${esc(op.score)}</span>`;
 }
-function confHTML(conf) {
-  const SOSC = D.live && !D.past ? sosLeft() : null;   // hardest remaining schedules in red, easiest in green
+function confHTML(conf, past) {
+  const SOSC = D.live && !D.past && !past ? sosLeft() : null;   // hardest remaining schedules in red, easiest in green
   const sign = v => { const n = parseInt(v); return isNaN(n) ? "" : n > 0 ? "pos" : n < 0 ? "neg" : ""; };
   const hasT = conf.divs.some(d => d.rows.some(r => +r.t));   // the same columns in every division, so they line up
   const cols = `<colgroup><col class="c-team">${"<col class=\"c-n\">".repeat(hasT ? 3 : 2)}<col class="c-pct"><col class="c-pct"><col class="c-strk"><col class="c-pt"><col class="c-pt"><col class="c-rec"><col class="c-rec"><col class="c-rec">${SOSC ? '<col class="c-sos">' : ""}</colgroup>`, tw = 158 + 30 * (hasT ? 3 : 2) + 52 * 2 + 48 + 44 * 2 + 54 * 3 + (SOSC ? 66 : 0);
-  return `<h2 class="sect-h">${esc(conf.name)} standings · seeds = playoff spot</h2><div class="sgrid">${conf.divs.map(d => `
+  return `<h2 class="sect-h">${esc(conf.name)} ${past ? `after week ${esc(S.stWeek)}` : "standings"} · seeds = playoff spot</h2><div class="sgrid">${conf.divs.map(d => `
     <div class="card div"><h3>${esc(d.name.replace(/^(AFC|NFC) /, ""))}</h3><div class="scroll-x" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table class="std" style="min-width:${tw}px">${cols}
       <thead><tr><th>Team</th><th>W</th><th>L</th>${hasT ? "<th>T</th>" : ""}<th>Pct</th><th>Diff</th><th>Strk</th><th>PF</th><th>PA</th><th>Home</th><th>Road</th><th>Div</th>${SOSC ? '<th title="Strength of remaining schedule, 1 = hardest">SOS left</th>' : ""}</tr></thead>
-      <tbody>${d.rows.map(r => `<tr${isMine(r.id) ? ' class="mine"' : ""}><td><button class="tcell tlink" data-act="team" data-id="${esc(r.id)}"><span class="seed">${+r.seed && +r.seed <= 7 ? esc(r.seed) : ""}</span>${logo(r.id)}<b>${esc(r.name)}</b>${isMine(r.id) ? '<span class="mystar">★</span>' : ""}${liveChip(r.id)}</button></td><td>${esc(r.w)}</td><td>${esc(r.l)}</td>${hasT ? `<td>${esc(r.t || 0)}</td>` : ""}<td>${esc(r.pct)}</td><td class="${sign(r.diff)}">${esc(r.diff)}</td><td>${esc(r.strk)}</td><td>${esc(r.pf)}</td><td>${esc(r.pa)}</td><td>${esc(r.home)}</td><td>${esc(r.road)}</td><td>${esc(r.div)}</td>${SOSC ? `<td class="${SOSC.rank[r.id] <= 8 ? "neg" : SOSC.rank[r.id] >= 25 ? "pos" : ""}">${SOSC.rank[r.id] ? ordinal(SOSC.rank[r.id]) : "–"}</td>` : ""}</tr>`).join("")}</tbody>
+      <tbody>${d.rows.map(r => `<tr data-tid="${esc(r.id)}"${isMine(r.id) ? ' class="mine"' : ""}><td><button class="tcell tlink" data-act="team" data-id="${esc(r.id)}"><span class="seed">${+r.seed && +r.seed <= 7 ? esc(r.seed) : ""}</span>${logo(r.id)}<b>${esc(r.name)}</b>${isMine(r.id) ? '<span class="mystar">★</span>' : ""}${past ? "" : liveChip(r.id)}</button></td><td>${esc(r.w)}</td><td>${esc(r.l)}</td>${hasT ? `<td>${esc(r.t || 0)}</td>` : ""}<td>${esc(r.pct)}</td><td class="${sign(r.diff)}">${esc(r.diff)}</td><td>${esc(r.strk)}</td><td>${esc(r.pf)}</td><td>${esc(r.pa)}</td><td>${esc(r.home)}</td><td>${esc(r.road)}</td><td>${esc(r.div)}</td>${SOSC ? `<td class="${SOSC.rank[r.id] <= 8 ? "neg" : SOSC.rank[r.id] >= 25 ? "pos" : ""}">${SOSC.rank[r.id] ? ordinal(SOSC.rank[r.id]) : "–"}</td>` : ""}</tr>`).join("")}</tbody>
     </table></div></div>`).join("")}</div><p class="note">Swipe a table sideways for points, home/road and division records.</p>`;
 }
 
@@ -4714,7 +4769,7 @@ function openCompare(a, b) {
 }
 
 /* read-only hook for automated checks */
-window.__sideline = { ovr: () => computeOVR(), clinch: () => { CLINCH.key = ""; return clinchScenarios(); }, pages: () => PAGESTATE, playoffPicture: (...a) => playoffPicture(...a), actualWinner, seasonGames: () => seasonGames(), abbr: id => abbr(id), get D() { return D; } };
+window.__sideline = { ovr: () => computeOVR(), asOf: n => standingsAsOf(n), lastDoneWeek: () => lastDoneWeek(), clinch: () => { CLINCH.key = ""; return clinchScenarios(); }, pages: () => PAGESTATE, playoffPicture: (...a) => playoffPicture(...a), actualWinner, seasonGames: () => seasonGames(), abbr: id => abbr(id), get D() { return D; } };
 let searchTimer = null;
 function openSearch() {
   const sh = showSheet("search");
@@ -5114,7 +5169,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "fd5df1094080";   // set by make_web.py
+const BUILD = "579de10793db";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 60e3) return; verAt = Date.now();
@@ -5631,9 +5686,9 @@ function renderHome() {
   if (!rec && lastPost) rec = lastPost.rec;
   const sim = loaded ? simPlayoffs(seasonGames(), null, homeAgain) : null, po = sim ? sim.po[id] : null;
   const lv = n.live, lvHide = lv && spoilOn(lv);
-  const sub = lv ? (lvHide ? `<b class="lv">LIVE</b> ${esc(atVs(lv, id))} ${esc(oppOf(lv, id).abbr)}` : `<b class="lv">LIVE</b> ${esc(lv.away.abbr)} ${esc(lv.away.score)}, ${esc(lv.home.abbr)} ${esc(lv.home.score)} · ${esc(lv.detail)}`) : esc([rec, place].filter(Boolean).join(" · "));
+  const sub = lv ? (lvHide ? `<b class="lv">LIVE</b> ${esc(atVs(lv, id))} ${esc(oppOf(lv, id).abbr)}` : `<b class="lv">LIVE</b> ${esc(lv.away.abbr)} ${esc(lv.away.score)}, ${esc(lv.home.abbr)} ${esc(lv.home.score)} · ${esc(lv.detail)}`) : [rec, place].filter(Boolean).join(" · ").split(" · ").map(x => `<span class="nw">${esc(x)}</span>`).join(" · ");
   const r = R && R.by[id];
-  const hero = `<div class="card hhero" style="--pc:${deep(id)}">${logo(id)}<div class="hht"><b>${esc((D.teams[id] || {}).full || tName(id))}${r ? ovrB(r.ovr) : ""}</b><span>${sub}</span></div>${sim ? `<div class="hodds3">${[["Make playoffs", po, "po"], ["Win division", sim.div[id], "dv"], ["Win Super Bowl", sim.rounds.champ[id], ""]].map(([l, p, k]) => `<button class="hodds" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook"><b>${p == null ? "…" : fmtP(p)}${k && p != null ? oddsTrend(id, p, k) : ""}</b><span>${l}</span></button>`).join("")}</div>` : ""}</div>`;
+  const hero = `<div class="card hhero" style="--pc:${deep(id)}">${logo(id)}<div class="hht"><b>${esc((D.teams[id] || {}).full || tName(id))}${r ? ovrB(r.ovr) : ""}</b><span>${sub}</span></div>${sim ? `<div class="hodds3">${[["Make playoffs", po, "po"], ["Win division", sim.div[id], "dv"], ["Win Super Bowl", sim.rounds.champ[id], ""]].map(([l, p, k]) => `<button class="hodds" data-act="goteamtab" data-id="${esc(id)}" data-tab="outlook"><b${p == null ? "" : ` data-dk="h${k || "sb"}-${esc(id)}" data-dv="${p}"`}>${p == null ? "…" : fmtP(p)}${k && p != null ? oddsTrend(id, p, k) : ""}</b><span>${l}</span></button>`).join("")}</div>` : ""}</div>`;
   // the season week by week; tap a week for your game and that week's scores in the ribbon
   const nextId = n.live ? n.live.id : n.next ? n.next.id : null;
   const streak = (() => { const p = items.filter(x => x.post); if (!p.length) return ""; const last = p[p.length - 1].res; let k = 0; for (let i = p.length - 1; i >= 0 && p[i].res === last; i--) k++; return `Streak ${last}${k}`; })();
@@ -5666,10 +5721,10 @@ function afterRefresh() {
     ROLLS.push({ id, g, gained }); ROLLS.until = performance.now() + 1200;
     // the banner: your teams' scores, and any score in the game you have open
     const sh = $("#sheet"), watching = !sh.hidden && sh.dataset.game === id;
-    if (!banner) for (const [t, d] of gained) if ((isMine(t.id) || watching) && d !== 1) { banner = { t, d }; break; }
+    if (!banner) for (const [t, d] of gained) if ((isMine(t.id) || watching) && d !== 1) { banner = { t, d, g }; break; }
   }
   applyRolls();
-  if (banner) scoreBanner(banner.t, banner.d);
+  if (banner) scoreBanner(banner.t, banner.d, banner.g);
 }
 // the scored numbers roll and their tiles flash; a redraw right after a score shows the motion again instead of cutting it off
 let ROLLS = []; ROLLS.until = 0;
@@ -5679,6 +5734,7 @@ function applyRolls() {
     document.querySelectorAll(`[data-game="${id}"]`).forEach(el => {
       if (el.dataset.fx === "1") return; el.dataset.fx = "1";
       el.classList.add("flash"); el.style.setProperty("--fc", tcolor((gained[0] || [g.home])[0].id));
+      const mineT = gained.find(([t]) => isMine(t.id)); if (mineT) { el.classList.add("mypulse"); el.style.setProperty("--fc", tcolor(mineT[0].id)); }
       for (const [t] of gained) el.querySelectorAll(".num").forEach(n => { if (n.textContent.trim() === String(t.score)) n.classList.add("roll"); });
     });
     const sh = $("#sheet");
@@ -5686,13 +5742,16 @@ function applyRolls() {
   }
 }
 if (window.MutationObserver) ["view", "sheet"].forEach(k => { const el = document.getElementById(k); if (el) new MutationObserver(() => { if (ROLLS.length) applyRolls(); }).observe(el, { childList: true }); });
-function scoreBanner(t, d) {
+function scoreBanner(t, d, g) {
   const word = d >= 6 ? "Touchdown" : d === 3 ? "Field goal" : d === 2 ? "Two points" : "Score";
   const old = $("#scorebanner"); if (old) old.remove();
   const tst = $("#toast"); if (tst) tst.classList.remove("on");   // the banner says it; no second pop-up underneath
   const b = document.createElement("div"); b.id = "scorebanner"; b.setAttribute("role", "status"); b.style.setProperty("--tc", tcolor(t.id));
-  b.innerHTML = `<div class="sbin">${logo(t.id)}<div><small>${esc(tName(t.id))}</small><b>${esc(word)}</b></div></div>${Array.from({ length: 14 }, (_, i) => `<i style="--a:${i * 360 / 14}deg;--d:${60 + (i % 3) * 30}px"></i>`).join("")}`;
-  document.body.appendChild(b); setTimeout(() => b.classList.add("out"), 2600); setTimeout(() => b.remove(), 3200);
+  const td = d >= 6, play = g && g.lastPlay ? String(g.lastPlay).replace(/\s*\(.*?(kick|pass|run).*?\)\s*$/i, "").slice(0, 90) : "";
+  // the mini replay: the ball runs into the end zone (a touchdown) or sails through the uprights (a field goal)
+  const mini = `<div class="sbmini ${td ? "td" : d === 3 ? "fg" : "pt"}" aria-hidden="true"><span class="ez"></span><i class="ball"></i>${d === 3 ? '<span class="up"></span>' : ""}</div>`;
+  b.innerHTML = `<div class="sbin">${logo(t.id)}<div><small>${esc(tName(t.id))}</small><b>${esc(word)}</b>${mini}${play ? `<em>${esc(play)}</em>` : ""}</div></div>${Array.from({ length: 14 }, (_, i) => `<i style="--a:${i * 360 / 14}deg;--d:${60 + (i % 3) * 30}px"></i>`).join("")}`;
+  document.body.appendChild(b); setTimeout(() => b.classList.add("out"), play ? 3600 : 2600); setTimeout(() => b.remove(), play ? 4200 : 3200);
 }
 
 /* ---------- screen transitions ---------- */
@@ -5706,8 +5765,8 @@ function tabEntrance(v) {
   new MutationObserver(() => {
     const hidden = sh.hidden, key = sh.dataset.key || null;
     if (!hidden && !calm()) {
-      const cls = wasHidden ? (wide() ? "sh-fade" : "sh-in") : key !== lastKey ? (S.navDir === "back" ? "sh-back" : "sh-fwd") : null;
-      if (cls) { sh.classList.remove("sh-in", "sh-fade", "sh-back", "sh-fwd"); void sh.offsetWidth; sh.classList.add(cls); }
+      const cls = glideFresh() ? "sh-glide" : wasHidden ? (wide() ? "sh-fade" : "sh-in") : key !== lastKey ? (S.navDir === "back" ? "sh-back" : "sh-fwd") : null;
+      if (cls) { sh.classList.remove("sh-in", "sh-fade", "sh-back", "sh-fwd", "sh-glide"); void sh.offsetWidth; sh.classList.add(cls); }
     }
     wasHidden = hidden; lastKey = hidden ? null : key;
   }).observe(sh, { attributes: true, attributeFilter: ["hidden", "data-key"] });
@@ -5761,6 +5820,157 @@ const screenKey = el => el.id === "sheet" ? (el.hidden ? "" : `${el.dataset.key}
   new MutationObserver(place).observe(bar, { attributes: true, subtree: true, attributeFilter: ["aria-current"] });
   addEventListener("resize", place); setTimeout(place, 300);
   bar.addEventListener("click", e => { const a = e.target.closest("a"); if (!a || calm()) return; a.classList.remove("tap"); void a.offsetWidth; a.classList.add("tap"); });
+})();
+/* =====================================================================
+   MORE MOTION: logos and photos glide into page headers, the standings
+   time machine, odds that flash when they change, your team's score pulse
+   and mini replay, a one-time win celebration and sliding segment pills.
+   Everything stands down under Reduce Motion (calm()).
+   ===================================================================== */
+
+/* ---------- logos and photos glide from the row you tapped into the new page's header ---------- */
+let GLIDE = null;
+const glideFresh = () => GLIDE && performance.now() - GLIDE.at < 900;
+document.addEventListener("click", e => {
+  GLIDE = null;
+  if (calm()) return;
+  const el = e.target.closest && e.target.closest('[data-act="team"],[data-act="rteam"],[data-act="goteamtab"],[data-act="player"],[data-game],a[href^="#team-"],a[href^="#player-"]');
+  if (!el || el.closest(".hacts, #sheet .hero")) return;
+  const imgs = [...el.querySelectorAll("img")].filter(i => { const r = i.getBoundingClientRect(); return r.width > 8 && r.height > 8 && i.complete && i.naturalWidth && getComputedStyle(i).visibility !== "hidden"; }).slice(0, 2);
+  if (!imgs.length) return;
+  const kind = el.dataset.game ? "game" : /player/.test(el.dataset.act || el.getAttribute("href") || "") ? "player" : "team";
+  GLIDE = { at: performance.now(), kind, from: imgs.map(i => ({ src: i.currentSrc || i.src, r: i.getBoundingClientRect(), round: getComputedStyle(i).borderRadius })) };
+}, true);
+(() => { const sh = document.getElementById("sheet"); if (!sh || !window.MutationObserver) return;
+  new MutationObserver(() => {
+    if (sh.hidden || !glideFresh()) return;
+    const g = GLIDE; GLIDE = null; let tries = 0;
+    const fly = () => {
+      const sel = g.kind === "player" ? ".phero img.ph" : g.kind === "game" ? ".hero img" : ".thero > img";
+      const tg = [...sh.querySelectorAll(sel)].filter(i => i.getBoundingClientRect().width > 8);
+      if (!tg.length) { if (++tries < 8) requestAnimationFrame(fly); return; }
+      for (const f of g.from) {
+        const t = g.kind === "player" ? tg[0] : tg.find(i => (i.currentSrc || i.src) === f.src);
+        if (!t || t.dataset.glid) continue;
+        const r = t.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) continue;
+        const ghost = document.createElement("img"); ghost.src = f.src; ghost.className = "glide"; ghost.alt = "";
+        Object.assign(ghost.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: g.kind === "player" ? "50%" : f.round, objectFit: getComputedStyle(t).objectFit || "contain" });
+        document.body.appendChild(ghost); t.dataset.glid = "1"; t.style.opacity = "0";
+        const dx = f.r.left - r.left, dy = f.r.top - r.top, sx = f.r.width / r.width, sy = f.r.height / r.height;
+        const a = ghost.animate([{ transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})` }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.85,.25,1)" });
+        const done = () => { t.style.opacity = ""; delete t.dataset.glid; ghost.remove(); };
+        a.onfinish = done; a.oncancel = done; setTimeout(done, 700);
+      }
+    };
+    requestAnimationFrame(fly);
+  }).observe(sh, { attributes: true, attributeFilter: ["hidden", "data-key"] });
+})();
+
+/* ---------- standings time machine: drag back through the season and watch the rows move ---------- */
+const lastDoneWeek = () => { const ws = D.weeks.filter(w => w.type === 2 && (w.games || []).some(g => g.state === "post")); return ws.length ? Math.max(...ws.map(w => w.num)) : 0; };
+function standingsAsOf(N) {
+  const meta = teamMeta(), games = seasonGames().filter(g => g.wk <= N && g.state === "post");
+  const R = buildRecords(games, meta, actualWinner), tb = makeTB(R, meta), rec = {};
+  for (const id in meta) rec[id] = { home: [0, 0, 0], road: [0, 0, 0], div: [0, 0, 0] };
+  for (const g of games) { const w = actualWinner(g);
+    for (const [me, op, k] of [[g.home.id, g.away.id, "home"], [g.away.id, g.home.id, "road"]]) { if (!rec[me]) continue; const i = w === "T" ? 2 : w === me ? 0 : 1; rec[me][k][i]++; if (meta[op] && meta[op].div === meta[me].div) rec[me].div[i]++; } }
+  const fr = a => a[0] + "-" + a[1] + (a[2] ? "-" + a[2] : "");
+  const strk = res => { if (!res.length) return "–"; const last = res[res.length - 1].r; let n = 0; for (let i = res.length - 1; i >= 0 && res[i].r === last; i--) n++; return (last === 1 ? "W" : last === 0 ? "L" : "T") + n; };
+  return D.standings.map(c => { const sc = seedConference(c.name, R, meta, tb), seed = {}; sc.seeds.forEach((id, i) => seed[id] = i + 1);
+    return { name: c.name, divs: c.divs.map(d => ({ name: d.name, rows: (sc.divOrder[d.name] || d.rows.map(r => r.id)).map(id => { const r = R[id], o = d.rows.find(x => x.id === id) || {}, df = r.pf - r.pa;
+      return { id, abbr: o.abbr, name: o.name, w: r.w, l: r.l, t: r.t, pct: r.pct.toFixed(3).replace(/^0/, ""), pf: r.pf, pa: r.pa, diff: (df > 0 ? "+" : "") + df, strk: strk(r.res), seed: seed[id], home: fr(rec[id].home), road: fr(rec[id].road), div: fr(rec[id].div) }; }) })) }; });
+}
+const tmOn = () => D.live && !D.past && lastDoneWeek() > 1;
+const tmData = () => S.stWeek && S.stWeek < lastDoneWeek() ? standingsAsOf(S.stWeek) : D.standings;
+const tmLabel = () => { const mx = lastDoneWeek(), w = S.stWeek && S.stWeek < mx ? S.stWeek : mx; return `After week <b>${w}</b>${w === mx ? " · now" : ""}`; };
+function tmBar() {
+  if (!tmOn()) return "";
+  const mx = lastDoneWeek(), v = S.stWeek && S.stWeek < mx ? S.stWeek : mx;
+  return `<div class="tmach"><span id="tmlbl">${tmLabel()}</span><input type="range" id="tmr" min="1" max="${mx}" step="1" value="${v}" aria-label="Show the standings after this week"><button class="linkbtn" data-act="tmnow"${v === mx ? " hidden" : ""}>Now</button></div>`;
+}
+function tmBody() { const data = tmData(), past = data !== D.standings;
+  return wide() ? panes(...data.map(c => confHTML(c, past))) : confHTML(data.find(c => c.name === S.conf) || data[0], past); }
+function tmUpdate() {
+  const bar = $("#view .tmach"); if (!bar) return;
+  const before = {}; document.querySelectorAll("#view tr[data-tid]").forEach(tr => before[tr.dataset.tid] = tr.getBoundingClientRect().top);
+  while (bar.nextSibling) bar.nextSibling.remove();
+  bar.insertAdjacentHTML("afterend", tmBody());
+  $("#tmlbl").innerHTML = tmLabel(); const nb = bar.querySelector('[data-act="tmnow"]'); if (nb) nb.hidden = !(S.stWeek && S.stWeek < lastDoneWeek());
+  if (calm()) return;
+  document.querySelectorAll("#view tr[data-tid]").forEach(tr => { const b = before[tr.dataset.tid]; if (b == null) return; const dy = b - tr.getBoundingClientRect().top;
+    if (Math.abs(dy) > 1) { tr.classList.add("tmmv"); tr.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.25,.9,.3,1)" }).onfinish = () => tr.classList.remove("tmmv"); } });
+}
+let tmBusy = false;
+document.addEventListener("input", async e => {
+  if (e.target.id !== "tmr") return;
+  const v = +e.target.value; S.stWeek = v >= lastDoneWeek() ? null : v;
+  if (tmBusy) return;
+  if (D.weeks.some(w => w.type === 2 && w.num <= v && !w.games)) { tmBusy = true; $("#tmlbl").innerHTML = "Loading the season…"; await ensureSeason().catch(() => {}); tmBusy = false; }
+  requestAnimationFrame(tmUpdate);
+});
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('[data-act="tmnow"]'); if (!b) return; S.stWeek = null; const r = $("#tmr"); if (r) r.value = r.max; tmUpdate(); });
+
+/* ---------- odds flash their change ("+6%") when they move while you're watching ---------- */
+const SEENODDS = new Map();
+function oddsDeltas(root) {
+  root.querySelectorAll("[data-dk]").forEach(el => {
+    const k = el.dataset.dk, v = +el.dataset.dv, was = SEENODDS.get(k); SEENODDS.set(k, v);
+    if (was == null || !isFinite(v) || calm()) return;
+    const d = Math.round((v - was) * 100); if (Math.abs(d) < 1) return;
+    el.classList.remove("dflash"); void el.offsetWidth; el.classList.add("dflash", d > 0 ? "dup" : "ddn"); el.classList.remove(d > 0 ? "ddn" : "dup");
+    const tag = document.createElement("em"); tag.className = "dlt " + (d > 0 ? "up" : "dn"); tag.textContent = (d > 0 ? "+" : "−") + Math.abs(d) + "%"; tag.setAttribute("aria-hidden", "true");
+    el.appendChild(tag); setTimeout(() => tag.remove(), 2600);
+  });
+}
+
+/* ---------- a one-time celebration when one of your teams wins ---------- */
+const CHEERKEY = "sideline-cheered";
+function cheerCheck() {
+  if (!D || !D.live || D.past || PREF.flash === false) return;
+  const done = lsJSON(CHEERKEY, []), now = Date.now();
+  for (const w of D.weeks) for (const g of w.games || []) {
+    if (g.state !== "post" || done.includes(g.id) || spoilOn(g)) continue;
+    if (g.date && now - new Date(g.date).getTime() > 30 * 3600e3) continue;   // only games that just ended
+    const win = actualWinner(g); if (!win || win === "T" || !isMine(win)) continue;
+    lsPut(CHEERKEY, [...done, g.id].slice(-40));
+    const me = win === g.home.id ? g.home : g.away, op = win === g.home.id ? g.away : g.home;
+    return cheer(win, `${me.score}-${op.score} over the ${tName(op.id)}`);
+  }
+}
+function cheer(id, line) {
+  const old = $("#cheer"); if (old) old.remove();
+  const c = document.createElement("div"); c.id = "cheer"; c.setAttribute("role", "status"); c.style.setProperty("--tc", tcolor(id)); 
+  const bits = calm() ? "" : Array.from({ length: 46 }, (_, i) => `<i style="--x:${(Math.random() * 100).toFixed(1)}vw;--r:${Math.round(Math.random() * 720 - 360)}deg;--t:${(1.6 + Math.random() * 1.4).toFixed(2)}s;--dl:${(Math.random() * .5).toFixed(2)}s;--w:${6 + (i % 4) * 2}px"></i>`).join("");
+  c.innerHTML = `${bits}<div class="chin">${logo(id)}<div><b>${esc(tName(id))} win!</b><small>${esc(line)}</small></div></div>`;
+  document.body.appendChild(c); c.addEventListener("click", () => c.remove());
+  setTimeout(() => c.classList.add("out"), 3600); setTimeout(() => c.remove(), 4200);
+}
+
+/* ---------- segment controls: the highlight slides to the option you picked ---------- */
+const SEGPOS = new Map();
+function segSlide() {
+  document.querySelectorAll("#view .seg, #sheet .seg, #subnav.chips, #subnav .chips, #view .chips, #sheet .chips").forEach(seg => {
+    const bs = [...seg.children].filter(b => b.tagName === "BUTTON"); if (bs.length < 2) return;
+    const key = (seg.closest("#sheet") ? "s:" : seg.closest("#subnav") ? "n:" : "v:") + bs.map(b => b.dataset.id || b.dataset.gtab || b.textContent.trim()).join("|");
+    const on = bs.filter(b => b.getAttribute("aria-pressed") === "true"); if (on.length !== 1) return; const i = bs.indexOf(on[0]);
+    const b = bs[i], pos = { i, x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight }, was = SEGPOS.get(key); SEGPOS.set(key, pos);
+    if (!was || was.i === i || calm() || seg.querySelector(".segpill")) return;
+    const chip = !seg.classList.contains("seg"), pill = document.createElement("span"); pill.className = "segpill" + (chip ? " chip chp" : ""); pill.setAttribute("aria-hidden", "true");
+    if (chip) pill.innerHTML = b.innerHTML;   // chips have their own fill, so the highlight rides on top carrying the label
+    Object.assign(pill.style, { left: pos.x + "px", top: pos.y + "px", width: pos.w + "px", height: pos.h + "px" });
+    seg.appendChild(pill); b.classList.add("segto");
+    const a = chip ? pill.animate([{ left: was.x + "px", width: was.w + "px" }, { left: pos.x + "px", width: pos.w + "px" }], { duration: 300, easing: "cubic-bezier(.3,1.2,.4,1)" })
+      : pill.animate([{ transform: `translateX(${was.x - pos.x}px) scaleX(${was.w / pos.w})` }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.3,1.25,.4,1)" });
+    const done = () => { pill.remove(); b.classList.remove("segto"); }; a.onfinish = done; a.oncancel = done;
+  });
+}
+
+// run after every redraw of a screen or sheet
+(() => { if (!window.MutationObserver) return; let q = false;
+  let lastCheer = 0;
+  const tick = () => { q = false; segSlide(); oddsDeltas(document); if (Date.now() - lastCheer > 4000) { lastCheer = Date.now(); try { cheerCheck(); } catch (e) {} } };
+  const kick = () => { if (!q) { q = true; requestAnimationFrame(tick); } };
+  ["view", "sheet", "subnav"].forEach(k => { const el = document.getElementById(k); if (el) new MutationObserver(kick).observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed"] }); });
 })();
 boot();
 })();
