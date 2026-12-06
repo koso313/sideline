@@ -25,14 +25,14 @@ function slPick(g, R) {
 }
 function pickRecords(R) {
   R = R || ovrPeek();
-  const L = lsJSON(LINEKEY(), {}), PE = lsJSON(PEKEY(), {}), out = { sl: [0, 0], fav: [0, 0], me: [0, 0], slOnMine: [0, 0], favOnMine: [0, 0], weeks: {} };
-  for (const g of seasonGames()) {
+  const L = lsJSON(LINEKEY(), {}), PE = lsJSON(PEKEY(), {}), out = { sl: [0, 0], fav: [0, 0], me: [0, 0], slOnMine: [0, 0], favOnMine: [0, 0], weeks: {}, seq: { me: [], slm: [] } };
+  for (const g of seasonGames().sort((a, b) => a.wk - b.wk || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))) {
     if (g.state !== "post") continue; const win = actualWinner(g); if (!win || win === "T") continue;
-    const wk = g.wk, W = out.weeks[wk] = out.weeks[wk] || { sl: [0, 0], fav: [0, 0], me: [0, 0] };
+    const wk = g.wk, W = out.weeks[wk] = out.weeks[wk] || { sl: [0, 0], fav: [0, 0], me: [0, 0], slm: [0, 0] };
     const add = (k, ok, wkToo = true) => { out[k][ok ? 0 : 1]++; if (wkToo && W[k]) W[k][ok ? 0 : 1]++; };
     const sp = R && wk >= 2 ? slPick(g, R) : null; if (sp) add("sl", sp.id === win);
     if (L[g.id]) add("fav", L[g.id] === win);
-    if (PE[g.id]) { add("me", PE[g.id] === win); if (sp) add("slOnMine", sp.id === win, false); if (L[g.id]) add("favOnMine", L[g.id] === win, false); }
+    if (PE[g.id]) { add("me", PE[g.id] === win); out.seq.me.push(PE[g.id] === win); if (sp) { add("slOnMine", sp.id === win, false); W.slm[sp.id === win ? 0 : 1]++; out.seq.slm.push(sp.id === win); } if (L[g.id]) add("favOnMine", L[g.id] === win, false); }
   }
   return out;
 }
@@ -58,9 +58,9 @@ function openPickem(wkNum) {
   };
   const games = [...w.games].sort((a, b) => (a.date < b.date ? -1 : 1));
   const open = games.filter(g => g.state === "pre");
-  const tbl = `<div class="card"><h3>Records<small>Regular season</small></h3><div class="pkrec"><span></span><span>${esc(w.label)}</span><span>Season</span></div>
+  const tbl = `<div class="card"><h3>Records<small>Regular season</small></h3>${pkScoreboard(rec)}<div class="pkrec"><span></span><span>${esc(w.label)}</span><span>Season</span></div>
     ${[["You", "me"], ["Sideline", "sl"], ["Favorites", "fav"]].map(([l, k]) => `<div class="pkrec"><b>${l}</b><span>${recTxt(W[k])}</span><span>${recTxt(rec[k])} <small>${pctTxt(rec[k])}</small></span></div>`).join("")}
-    ${rec.me[0] + rec.me[1] ? `<p class="pmeta">On the games you picked: you ${recTxt(rec.me)}, Sideline ${recTxt(rec.slOnMine)}${rec.favOnMine[0] + rec.favOnMine[1] ? `, favorites ${recTxt(rec.favOnMine)}` : ""}.</p>` : ""}
+    ${rec.favOnMine[0] + rec.favOnMine[1] ? `<p class="pmeta">Favorites on the games you picked: ${recTxt(rec.favOnMine)}.</p>` : ""}
     ${howTo("Sideline picks with the ratings it had going into each week.", "Favorites are counted from when this app first saw each game's line, since ESPN drops lines once games finish.")}</div>`;
   const tools = open.length ? `<div class="tools"><button class="chip" data-act="pkcopy" data-id="${w.num}" aria-label="Copy Sideline's picks">Copy Sideline</button><button class="chip" data-act="pkfav" data-id="${w.num}" aria-label="Pick the favorites">Favorites</button><button class="chip" data-act="pkclear" data-id="${w.num}" aria-label="Clear my picks">Clear</button></div>` : "";
   requestAnimationFrame(() => { const r = sh.querySelector(".chips.inview"); if (r) centerChip(r); });

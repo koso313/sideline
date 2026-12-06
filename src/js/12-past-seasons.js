@@ -44,6 +44,7 @@ function outlookHTML(id) {
       ${bars ? `<div class="qh">Chance of each seed</div><div class="sbars">${bars}</div>` : spinner("Simulating the rest of the season…")}
       ${oddsChartHTML(id, () => softRerender())}
       <p class="pmeta">Based on simulating the rest of the season, with NFL tiebreakers. Seeds 1–4 go to division winners.</p></div>
+    ${clinchTracker(id)}
     <div class="card"><h3>What's left · ${left.length} game${left.length === 1 ? "" : "s"}</h3>
       ${sVal != null ? `<p class="pmeta">${SOS.byRating ? `Remaining opponents average a ${sVal.toFixed(1)} rating` : `Remaining opponents win ${(sVal * 100).toFixed(1)}% of their games`}: the ${ordinal(sRank)} toughest schedule left.</p>` : ""}
       ${left.map(g => { const home = g.home.id === id, op = home ? g.away.id : g.home.id, p = pWin(g); return `<button class="srow" data-act="game" data-id="${esc(g.id)}"><span class="wk">W${g.wk}</span><span class="vs">${home ? "vs" : "@"}</span>${logo(op)}<b>${esc(tName(op))} <small class="rec">${esc(recStr(recs[op]))}</small></b><span class="pp ${p >= .6 ? "hi" : p <= .4 ? "lo" : "mid"}">${Math.round(p * 100)}%</span></button>`; }).join("") || `<p class="pmeta">Regular season complete.</p>`}

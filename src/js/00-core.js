@@ -347,7 +347,7 @@ function renderGameBody(g, sm) {
     h += `<div class="card prose"><h4>${esc(p.headline)}</h4>${body.map(x => `<p>${esc(x)}</p>`).join("")}${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">Read the full story on ESPN</a></p>` : ""}<div style="font-size:12px;color:var(--faint)">Associated Press via ESPN</div></div>`;
   }
   el.innerHTML = h;
-  if (S.gtab === "overview" && sm && sm.wp && sm.wp.length > 3) drawWP(g, sm.wp);
+  if (S.gtab === "overview" && sm && sm.wp && sm.wp.length > 3) drawWP(g, sm.wp, sm);
   shEl.scrollTop = keep;
 }
 // "Michael Penix Jr." -> "M. Penix Jr.", so names fit side by side
@@ -419,7 +419,7 @@ function scoringBlock(g, sm) {
   }
   return h + `<div style="font-size:12px;color:var(--faint);margin-top:6px">Score shown ${esc(g.away.abbr)}–${esc(g.home.abbr)}</div></div>`;
 }
-function drawWP(g, wp) {
+function drawWP(g, wp, sm = {}) {
   const box = $("#wpwrap"); if (!box) return;
   const W = 600, Hh = 190, pl = 40, pr = 12, pt = 12, pb = 22;
   const x = i => pl + (W - pl - pr) * i / (wp.length - 1), y = v => pt + (Hh - pt - pb) * (1 - v);
@@ -442,13 +442,15 @@ function drawWP(g, wp) {
     <rect x="${pl}" y="0" width="${W - pl - pr}" height="${Hh}" fill="transparent" id="wphit"/>
   </svg><div class="tip" id="wptip" hidden></div>
   <div style="margin-top:8px;font-weight:600">${esc(leadH ? g.home.name : g.away.name)} ${(Math.max(last, 1 - last) * 100).toFixed(1)}%${g.state === "post" ? "" : " to win"}</div>`;
-  const svg = box.querySelector("svg"), hit = $("#wphit"), xl = $("#wpx"), tip = $("#wptip");
+  const svg = box.querySelector("svg"), hit = $("#wphit"), xl = $("#wpx"), tip = $("#wptip"); box._wpx = x;
+  if (sm.wpp) box.insertAdjacentHTML("beforeend", `<div id="wpscrub" class="wpscrub" hidden></div><button class="chip wprep" data-act="wpreplay">▶ Replay the game</button>`);
   const move = e => {
     const r = svg.getBoundingClientRect(); const sx = (e.clientX - r.left) / r.width * W;
     const i = Math.max(0, Math.min(wp.length - 1, Math.round((sx - pl) / (W - pl - pr) * (wp.length - 1))));
     const v = wp[i]; xl.setAttribute("x1", x(i)); xl.setAttribute("x2", x(i)); xl.setAttribute("visibility", "visible");
     tip.hidden = false; tip.textContent = v >= .5 ? `${g.home.abbr} ${(v * 100).toFixed(1)}%` : `${g.away.abbr} ${((1 - v) * 100).toFixed(1)}%`;
     tip.style.left = Math.max(40, Math.min(r.width - 40, x(i) / W * r.width)) + "px"; tip.style.top = (y(v) / Hh * r.height) + "px";
+    if (sm.wpp) wpScrubAt(g, sm, i);
   };
   hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move);
   hit.addEventListener("pointerleave", () => { tip.hidden = true; xl.setAttribute("visibility", "hidden"); });
@@ -704,7 +706,12 @@ const X = {
     out.scoring = (d.scoringPlays || []).map(p => ({ q: (p.period || {}).number, clock: (p.clock || {}).displayValue, type: (p.type || {}).abbreviation || (p.type || {}).text,
       team: (p.team || {}).id, text: p.text, a: p.awayScore, h: p.homeScore }));
     const wp = d.winprobability || [];
-    if (wp.length) { const step = Math.max(1, Math.floor(wp.length / 80)); out.wp = wp.filter((_, i) => i % step === 0).map(x => +(+x.homeWinPercentage).toFixed(3)); out.wp.push(+(+wp[wp.length - 1].homeWinPercentage).toFixed(3)); }
+    if (wp.length) { const step = Math.max(1, Math.floor(wp.length / 80)), pts = wp.filter((_, i) => i % step === 0); pts.push(wp[wp.length - 1]); out.wp = pts.map(x => +(+x.homeWinPercentage).toFixed(3));
+      // each chart point's play, for the game flow scrubber: quarter, clock, score, text, team with the ball, yards to go for a touchdown
+      const pp = {}; const dd0 = d.drives || {};
+      for (const dv of [...(dd0.previous || []), dd0.current].filter(Boolean)) for (const p of dv.plays || []) pp[p.id] = [(p.period || {}).number || 0, (p.clock || {}).displayValue || "", p.awayScore, p.homeScore, String(p.text || "").slice(0, 140), ((p.end || {}).team || {}).id || ((dv.team || {}).id) || null, (p.end || {}).yardsToEndzone ?? null];
+      let lastP = null; out.wpp = pts.map(x => (lastP = pp[x.playId] || lastP));
+      if (!out.wpp.some(Boolean)) delete out.wpp; }
     // the plays that moved win probability the most (needs the play text, matched by play id)
     if (wp.length > 3) {
       const pm = {}; const dd = d.drives || {};
