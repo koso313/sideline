@@ -102,7 +102,10 @@ try {
     // time machine: rebuilt through the latest week, every team's W-L-T must match ESPN's standings
     const lw = X.lastDoneWeek();   // both sides count every finished game, so this works mid-week too
     if (lw) { const tm = X.asOf(lw), ours = {}; for (const c of tm) for (const d of c.divs) for (const r of d.rows) ours[r.id] = `${r.w}-${r.l}-${r.t}`;
-      out.tm = []; for (const c of D.standings || []) for (const d of c.divs) for (const r of d.rows) { const e = `${+r.w}-${+r.l}-${+(r.t || 0)}`; if (ours[r.id] !== e) out.tm.push(`${X.abbr(r.id)} ESPN ${e}, ours ${ours[r.id]}`); } }
+      // ESPN's standings feed posts a final some time after the game ends: a team exactly one game ahead of ESPN is that lag, not a bug
+      out.tm = []; out.lag = []; for (const c of D.standings || []) for (const d of c.divs) for (const r of d.rows) { const e = `${+r.w}-${+r.l}-${+(r.t || 0)}`; if (ours[r.id] === e) continue;
+        const gp = s => s.split("-").reduce((a, b) => a + +b, 0), msg = `${X.abbr(r.id)} ESPN ${e}, ours ${ours[r.id]}`;
+        (ours[r.id] && gp(ours[r.id]) === gp(e) + 1 ? out.lag : out.tm).push(msg); } }
     return out;
   });
   const s = chk.seeds;
@@ -112,6 +115,7 @@ try {
   else fail("Tiebreakers match ESPN's seeds", `${s.same}/${s.total}: ${s.diffs.join("; ")}`);
   chk.ratings.n === 32 && !chk.ratings.bad && chk.ratings.ranks === 32 ? pass("Team ratings", "32 teams, all in range") : fail("Team ratings", JSON.stringify(chk.ratings));
   if (!chk.tm) warn("Time machine matches ESPN", "no finished games yet");
+  else if (!chk.tm.length && chk.lag.length) warn("Time machine matches ESPN", "ESPN's standings haven't counted the latest finals yet: " + chk.lag.join("; "));
   else if (chk.tm.length && chk.tm.length <= 2) warn("Time machine matches ESPN", "ESPN may not have posted the latest final yet: " + chk.tm.join("; "));
   else chk.tm.length ? fail("Time machine matches ESPN", chk.tm.slice(0, 6).join("; ")) : pass("Time machine matches ESPN", "standings rebuilt from the results match all 32 teams");
   chk.records.length ? fail("Records add up", chk.records.join(", ")) : pass("Records add up", "every team's W-L-T equals games played");
