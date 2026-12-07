@@ -461,7 +461,7 @@ function h2hCard(g) {
   // plain rows (not tappable): year, winner and score, then date and place
   const md = d => { const t = new Date(d); return isNaN(t) ? "" : `${t.getMonth() + 1}/${t.getDate()}`; };
   const row = e => { const w = e.win ? A : +e.my === +e.their ? null : H, hi = Math.max(+e.my, +e.their), lo = Math.min(+e.my, +e.their);
-    return `<div class="h2r"><span class="wk">${e.season}${e.po ? " PO" : ""}</span>${w ? logo(w) : "<i></i>"}<b>${w ? esc(abbr(w)) + " won " : "Tie "}<span class="num">${hi}-${lo}</span></b><span class="res">${esc(md(e.date))} · at ${esc(abbr(e.home ? A : H))}</span></div>`; };
+    return `<div class="h2r"><span class="wk">${e.season}${e.po ? " PO" : ""}</span>${w ? logo(w) : "<i></i>"}<b>${w ? esc(abbr(w)) + " won" : "Tie"}</b><span class="num">${hi}-${lo}</span><span class="res">${esc(md(e.date))} · at ${esc(abbr(e.home ? A : H))}</span></div>`; };
   return `<div class="card h2h"><h3>Head to head<small>Since ${D.season - 5}</small></h3><div class="h2hs"><span>${logo(A)}<b>${aw}</b></span><em>${lead}</em><span><b>${hw}</b>${logo(H)}</span></div>${met.slice(0, 8).map(row).join("")}${met.length > 8 ? `<p class="pmeta">${met.length - 8} earlier meetings not shown.</p>` : ""}</div>`;
 }
 function bettingCard(g, sm, inner) {

@@ -995,10 +995,10 @@ body{position:fixed;inset:0 0 auto 0;height:var(--app-h,100%);display:flex;flex-
 .tcmp{display:flex;align-items:center;justify-content:space-around;gap:8px} .tcmp>em{font-style:normal;font-family:var(--display);font-weight:800;color:var(--muted);font-size:20px}
 .tcs{display:grid;justify-items:center;gap:4px;text-align:center;min-width:0} .tcs img{width:64px;height:64px;object-fit:contain} .tcs b{font-family:var(--display);font-size:19px;text-transform:uppercase}
 .msrow{padding:8px 0;border-bottom:1px solid var(--line)} .msrow:last-child{border-bottom:0} .msrow .plink{display:grid;gap:2px;text-align:left} .msrow b{font-weight:600} .msrow span{font-size:13px;color:var(--muted)}
-.h2r{display:grid;grid-template-columns:44px 26px auto minmax(0,1fr);gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.h2r{display:grid;grid-template-columns:40px 26px 72px 52px minmax(0,1fr);gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
 .h2r:last-of-type{border-bottom:0} .h2r img,.h2r>i{width:26px;height:26px;object-fit:contain}
 .h2r .wk{font-family:var(--display);font-weight:700;color:var(--faint);font-size:13px;white-space:nowrap}
-.h2r b{font-weight:600;white-space:nowrap} .h2r b .num{font-family:var(--display);font-weight:800}
+.h2r b{font-weight:600;white-space:nowrap} .h2r .num{font-family:var(--display);font-weight:800;white-space:nowrap}
 .h2r .res{font-size:13px;color:var(--muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tcs>span:not(.ovrb){font-size:12.5px;color:var(--muted)}
 .tcmp+.srow2{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;border-bottom:0}
@@ -4099,7 +4099,7 @@ function h2hCard(g) {
   // plain rows (not tappable): year, winner and score, then date and place
   const md = d => { const t = new Date(d); return isNaN(t) ? "" : `${t.getMonth() + 1}/${t.getDate()}`; };
   const row = e => { const w = e.win ? A : +e.my === +e.their ? null : H, hi = Math.max(+e.my, +e.their), lo = Math.min(+e.my, +e.their);
-    return `<div class="h2r"><span class="wk">${e.season}${e.po ? " PO" : ""}</span>${w ? logo(w) : "<i></i>"}<b>${w ? esc(abbr(w)) + " won " : "Tie "}<span class="num">${hi}-${lo}</span></b><span class="res">${esc(md(e.date))} · at ${esc(abbr(e.home ? A : H))}</span></div>`; };
+    return `<div class="h2r"><span class="wk">${e.season}${e.po ? " PO" : ""}</span>${w ? logo(w) : "<i></i>"}<b>${w ? esc(abbr(w)) + " won" : "Tie"}</b><span class="num">${hi}-${lo}</span><span class="res">${esc(md(e.date))} · at ${esc(abbr(e.home ? A : H))}</span></div>`; };
   return `<div class="card h2h"><h3>Head to head<small>Since ${D.season - 5}</small></h3><div class="h2hs"><span>${logo(A)}<b>${aw}</b></span><em>${lead}</em><span><b>${hw}</b>${logo(H)}</span></div>${met.slice(0, 8).map(row).join("")}${met.length > 8 ? `<p class="pmeta">${met.length - 8} earlier meetings not shown.</p>` : ""}</div>`;
 }
 function bettingCard(g, sm, inner) {
@@ -5595,7 +5595,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "02e43f59a467";   // set by make_web.py
+const BUILD = "db56904ae207";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 60e3) return; verAt = Date.now();
