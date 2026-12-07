@@ -47,7 +47,7 @@ const tap = sel => async () => { await page.waitForSelector(sel, { timeout: 3000
 await screen("Scores", "#scores", "#view [data-game]");
 await screen("Game screen", "#scores", "#gbody .card", tap("#view [data-game]"));
 await screen("Standings", "#standings", "#view table, #view .card");
-await screen("Rankings: compare table", "#standings", ".srcs2 summary", tap('[data-act="stview"][data-id="ratings"]'));
+await screen("Rankings: compare table", "#standings", ".srcs2[open] .srct", async () => { await tap('[data-act="stview"][data-id="ratings"]')(); await tap(".srcs2 summary")(); });
 await screen("Team ratings", "#standings", ".rrow", tap('[data-act="stview"][data-id="ratings"]'));
 await screen("Playoff picture", "#playoffs", ".seed-row");
 await screen("Bracket", "#playoffs", ".rbg, .rbconf", tap('[data-act="poseg"][data-id="bracket"]'));

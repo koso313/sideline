@@ -7,7 +7,8 @@ export const alignCheck = () => {
   // tags and notes that follow a name or sit in a sentence on purpose (not columns)
   // and the game-card meta line, which reads like a sentence ("Thu 8:15 PM · Prime Video")
   const ALLOW = ".injb, small.rec, .dsub b.snp, .pkmeta span, h3 .hcount, .mbt b, .mystar, .lvchip, .gmeta > span:not(.slp)";
-  const vis = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
+  // checkVisibility also rules out content inside a closed <details> (laid out but not shown in newer Chromium)
+  const vis = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" && (!el.checkVisibility || el.checkVisibility()); };
   const kidsOf = el => [...el.children].filter(c => vis(c));
   const sig = el => kidsOf(el).map(c => c.tagName).join(",");
   // path: each step is the parent's child-tag signature plus the child's position, so differently built rows share no paths
@@ -34,7 +35,7 @@ export const alignCheck = () => {
         if (rs.some(r => r.width > rr[0].width * .8)) continue;                       // spans the row
         const sp = f => { const v = rs.map(f); return Math.max(...v) - Math.min(...v); };
         const L = sp(r => r.left), R = sp(r => r.right), C = sp(r => (r.left + r.right) / 2);
-        if (Math.min(L, R, C) > 3) out.push(`${label(rows[0])} › ${label(el0)} off by ${Math.round(Math.min(L, R, C))}px ("${(rows[0].innerText || "").replace(/\s+/g, " ").trim().slice(0, 40)}")`);
+        if (Math.min(L, R, C) > 3) { const box = rows[0].closest(".card, details, .sheet"); out.push(`${label(rows[0])} › ${label(el0)} off by ${Math.round(Math.min(L, R, C))}px ("${(rows[0].innerText || rows[0].textContent || "").replace(/\s+/g, " ").trim().slice(0, 40)}"${box ? ` in ${label(box)}` : ""})`); }
       }
     }
   }
