@@ -4053,13 +4053,27 @@ function matchupCard(g, inner) {
   const sched = peek("sched-" + A);
   let h2h = "";
   if (sched) {
-    const met = schedEvents(sched).filter(e => e.opp === H && e.state === "post" && e.id !== g.id);
+    const met = mergeMeet(schedEvents(sched).filter(e => e.opp === H && e.state === "post" && e.type !== 1), liveMeetings(A, H)).filter(e => e.id !== g.id).reverse();
     if (met.length) h2h = `<div class="qh">Earlier this season</div>${met.map(e => `<button class="srow" data-act="game" data-id="${esc(e.id)}"><span class="wk">W${esc(e.week)}</span><span class="vs"></span>${logo(e.win ? A : H)}<b>${esc(abbr(e.win ? A : H))} won ${esc(Math.max(+e.my, +e.their))}-${esc(Math.min(+e.my, +e.their))}</b></button>`).join("")}`;
   } else teamSchedule(A).then(() => reGame(g)).catch(() => {});
   const body = `<div class="mhead"><span>${logo(A)}${esc(g.away.abbr)}</span><span>${esc(g.home.abbr)}${logo(H)}</span></div>${rows}${h2h}<p class="pmeta">Season averages with each team's league rank. <a class="linkbtn" href="#tcmp-${esc(A)}-${esc(H)}">Full comparison ›</a></p>`;
   return inner ? body : `<div class="card"><h3>Season matchup</h3>${body}</div>`;
 }
 /* ---------- head-to-head: every meeting over the last six seasons ---------- */
+// this season's meetings come from the app's own live scores, so a game counts the moment it ends
+// (the fetched list is cached for hours and can predate it)
+function liveMeetings(A, H) {
+  const out = [];
+  for (const w of D.weeks || []) if (w.type !== 1) for (const x of w.games || []) {
+    if (x.state !== "post" || !x.away || !x.home) continue;
+    const aHome = x.home.id === A;
+    if (!(aHome ? x.away.id === H : x.away.id === A && x.home.id === H)) continue;
+    const me = aHome ? x.home : x.away, op = aHome ? x.away : x.home;
+    out.push({ id: x.id, season: D.season, date: x.date, week: w.num, type: w.type, po: w.type === 3, home: aHome, opp: H, state: "post", win: +me.score > +op.score, my: me.score, their: op.score });
+  }
+  return out;
+}
+const mergeMeet = (list, live) => { const m = new Map((list || []).map(e => [String(e.id), e])); for (const e of live) m.set(String(e.id), Object.assign({}, m.get(String(e.id)), e)); return [...m.values()].sort((a, b) => a.date < b.date ? 1 : -1); };
 function h2hCard(g) {
   if (!D.live) return "";
   const A = g.away.id, H = g.home.id, key = "h2h-" + [A, H].sort().join("-") + "-" + D.season;
@@ -4074,7 +4088,7 @@ function h2hCard(g) {
     }).then(() => reGame(g)).catch(() => {});
     return `<div class="card"><h3>Head to head</h3>${spinner(`Looking up past meetings…`)}</div>`;
   }
-  const met = (c || []).filter(e => e.id !== g.id);
+  const met = mergeMeet(c, liveMeetings(A, H)).filter(e => e.id !== g.id || g.state === "post");   // a finished game is part of the series
   if (!met.length) return `<div class="card"><h3>Head to head</h3><p class="pmeta">These teams haven't met since ${D.season - 5}.</p></div>`;
   const aw = met.filter(e => e.win).length, ties = met.filter(e => !e.win && +e.my === +e.their).length, hw = met.length - aw - ties;
   const lead = aw === hw ? `Series tied ${aw}-${hw}${ties ? "-" + ties : ""}` : `${esc(tName(aw > hw ? A : H))} lead ${Math.max(aw, hw)}-${Math.min(aw, hw)}${ties ? "-" + ties : ""}`;
@@ -5575,7 +5589,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "f89759b0603f";   // set by make_web.py
+const BUILD = "fce119fb27cc";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 60e3) return; verAt = Date.now();
