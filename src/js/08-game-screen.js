@@ -50,7 +50,7 @@ function fieldSVG(g, sm, opt = {}) {
   const dd = String(g.down || "").replace(/\s+at\s+.*$/i, "").trim().toUpperCase();
   const fu = opt.cam ? 15 * H / 360 : 13 * vb[1] / 360 * (art ? 1 : 1), bw = Math.max(5, dd.length) * fu * .62 + fu * 1.6, bh = fu * 1.75;
   const by = opt.cam ? (toward > 0 ? fu * 3 : H - fu * 3) : Math.max(0, (H - (art ? vb[1] / 1.5 : H)) / 2) * 0 + bh / 2 + fu * .5;
-  const badge = dd && poss ? slide("x", `<g transform="translate(0 ${by})${opt.cam ? ` rotate(${toward > 0 ? 90 : -90})` : ""}"><rect x="${-bw / 2}" y="${-bh / 2}" width="${bw}" height="${bh}" rx="${fu * .38}" fill="#0B120E" fill-opacity=".9" stroke="#FFD43B" stroke-width="${fu * .14}"/>
+  const badge = dd && poss ? slide("x", `<g transform="translate(${opt.cam ? -toward * (bh / 2 + 24) : 0} ${opt.cam ? (toward > 0 ? bw / 2 + 6 : H - bw / 2 - 6) : by})${opt.cam ? ` rotate(${toward > 0 ? 90 : -90})` : ""}"><rect x="${-bw / 2}" y="${-bh / 2}" width="${bw}" height="${bh}" rx="${fu * .38}" fill="#0B120E" fill-opacity=".9" stroke="#FFD43B" stroke-width="${fu * .14}"/>
       <text x="0" y="${fu * .36}" ${FFONT} font-size="${fu}" fill="#fff" text-anchor="middle" letter-spacing="${fu * .04}">${esc(dd)}</text></g>`) : "";
   const field = `<rect x="-400" y="-400" width="${W + 800}" height="${H + 800}" fill="#1E5E34"/>${stripes}<rect x="${EZ}" y="0" width="1000" height="${H}" fill="url(#fsh)"/>
     ${endzone(home, 0, -90)}${endzone(away, W - EZ, 90)}${rz}${ylines}${hashes}${nums}
@@ -67,7 +67,7 @@ function fieldSVG(g, sm, opt = {}) {
   const label = `${esc(abbr(poss))} has the ball${g.down ? ", " + esc(g.down) : ""}`;
   if (!opt.cam) return `<svg viewBox="${vb[0]} ${vbY} ${vb[1]} ${vbH}" class="field${art ? " zoom" : ""}" role="img" aria-label="${label}">${defs}<g>${field}</g></svg>`;
   // end-zone camera: the field turned so the offense drives up, panned to keep the ball low in the frame
-  const V = 520, rot = toward > 0 ? "rotate(-90)" : "rotate(90)";
+  const V = opt.V || 520, rot = toward > 0 ? "rotate(-90)" : "rotate(90)";
   // the camera: normally the ball sits low in the frame; while a play is replaying it pulls back to fit the whole play
   const playing = art && !/data-done="1"/.test(art.svg);
   const fitAll = art ? (() => { const lo = Math.min(art.x0, art.x1, cur.x), hi = Math.max(art.x0, art.x1, cur.x); return { c: (lo + hi) / 2, s: Math.min(1, V * .9 / (hi - lo + 60)) }; })() : null, fit = playing ? fitAll : null;
@@ -342,7 +342,8 @@ new MutationObserver(() => { const els = document.querySelectorAll(".fanim[data-
   .observe(document.documentElement, { childList: true, subtree: true });
 function driveCard(g, sm) {
   if (g.state !== "in") return "";
-  const big = wide(), f = fieldSVG(g, sm, { cam: big, play: true }); if (!f) return "";
+  // upright on every screen, the offense driving up: tilted like a broadcast camera on the open Duo, flat (and a little shorter) on the phone
+  const big = wide(), f = fieldSVG(g, sm, { cam: true, V: big ? 520 : 470, play: true }); if (!f) return "";
   const dr = sm && sm.drive, poss = g.poss || (dr && dr.team), sameDrive = dr && dr.team === poss;
   const plays = sameDrive ? ((dr.plays || []).filter(fromScrimmage)) : [];
   const yds = (dr && dr.desc || "").match(/(\d+) plays?, (-?\d+) yards?, ([\d:]+)/);
@@ -354,7 +355,7 @@ function driveCard(g, sm) {
     return `<em class="fres">${tags.map(esc).join(" · ")}</em>`; };
   const recent = big && plays.length ? `<ol class="frecent">${plays.slice(-3).reverse().map(p => `<li><small>${esc(p.dd || "")}${res(p)}</small>${esc(p.t || "")}</li>`).join("")}</ol>` : (g.lastPlay ? `<p class="lastplay">${esc(g.lastPlay)}</p>` : "");
   return `<div class="card fcard${big ? " big" : ""}"><div class="fhead">${poss ? logo(poss) : ""}<div><b>${poss ? esc(tName(poss)) + " ball" : "Live"}</b><div class="fchips">${chips}</div></div></div>
-    <div class="fieldwrap${big ? " cam" : ""}">${f}${/class="pa"/.test(f) ? `<span class="freplay" aria-hidden="true">↻ Tap to replay</span>` : ""}</div>${recent}</div>`;
+    <div class="fieldwrap ${big ? "cam" : "vert"}">${f}${/class="pa"/.test(f) ? `<span class="freplay" aria-hidden="true">↻ Tap to replay</span>` : ""}</div>${recent}</div>`;
 }
 function playsHTML(g, sm) {
   const all = [sm.drive, ...(sm.drives || [])].filter(Boolean);
