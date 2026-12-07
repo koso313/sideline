@@ -1859,6 +1859,23 @@ function liveChip(id) {
   const me = g.home.id === id ? g.home : g.away, op = g.home.id === id ? g.away : g.home;
   return `<span class="lvchip" title="Playing now">${liveTag} ${esc(me.score)}-${esc(op.score)}</span>`;
 }
+/* standings tables are wider than a phone: size the team column so the screen edge falls right after Diff
+   (the rest is a swipe away), or so the whole table fits when there's room. Never a column cut in half. */
+const STDW = { "c-n": 30, "c-pct": 52, "c-strk": 48, "c-pt": 44, "c-rec": 54, "c-sos": 66 };
+function fitStd(root = document) {
+  root.querySelectorAll("table.std").forEach(t => {
+    const wrap = t.parentElement, W = wrap && wrap.clientWidth; if (!W) return;
+    const cols = [...t.querySelectorAll("col")].slice(1), w = cols.map(c => STDW[c.className] || 44);
+    const diffAt = cols.map(c => c.className).lastIndexOf("c-pct", cols.findIndex(c => c.className === "c-strk"));
+    const sum = n => w.slice(0, n).reduce((a, b) => a + b, 0), all = sum(w.length);
+    // the whole table if it fits, else end the view after Diff, else after Pct (narrow phones)
+    const fit = [all, sum(diffAt + 1), sum(diffAt)].find(x => W - x >= 140), team = fit != null ? W - fit : 140;
+    const c0 = t.querySelector("col.c-team"); if (c0) c0.style.width = team + "px";
+    t.style.minWidth = team + all + "px";
+  });
+}
+if (window.MutationObserver) { const v = document.getElementById("view"); if (v) new MutationObserver(() => { if (v.querySelector("table.std")) fitStd(v); }).observe(v, { childList: true, subtree: true }); }
+addEventListener("resize", () => fitStd());
 function confHTML(conf, past) {
   const SOSC = D.live && !D.past && !past ? sosLeft() : null;   // hardest remaining schedules in red, easiest in green
   const sign = v => { const n = parseInt(v); return isNaN(n) ? "" : n > 0 ? "pos" : n < 0 ? "neg" : ""; };
@@ -5463,7 +5480,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "c785e5c747d3";   // set by make_web.py
+const BUILD = "95dde69bf98a";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 60e3) return; verAt = Date.now();
