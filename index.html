@@ -3616,7 +3616,11 @@ function fieldSVG(g, sm, opt = {}) {
   const stripes = Array.from({ length: 20 }, (_, i) => `<rect x="${EZ + i * 50}" y="0" width="50" height="${H}" fill="${i % 2 ? "#2F8A4C" : "#348F51"}"/>`).join("");
   const ylines = Array.from({ length: 21 }, (_, i) => { const x = EZ + i * 50, goal = i === 0 || i === 20; return `<rect x="${x - (goal ? 3 : 1.5)}" y="0" width="${goal ? 6 : 3}" height="${H}" fill="#fff" fill-opacity="${goal ? .95 : i % 2 ? .45 : .7}"/>`; }).join("");
   const hashes = Array.from({ length: 99 }, (_, i) => i + 1).filter(y => y % 5).map(y => { const x = X(y); return [10, H * .37, H * .63 - 12, H - 22].map(t => `<rect x="${x - 1}" y="${t}" width="2" height="12" fill="#fff" fill-opacity=".5"/>`).join(""); }).join("");
-  const nums = [10, 20, 30, 40, 50, 60, 70, 80, 90].map(y => { const x = X(y), n = Math.min(y, 100 - y), arrow = y === 50 ? "" : y < 50 ? `<path d="M${x - 44} ${H - 62}l-10 6 10 6z" fill="#fff" fill-opacity=".8"/>` : `<path d="M${x + 44} ${H - 62}l10 6-10 6z" fill="#fff" fill-opacity=".8"/>`;
+  // the upright view turns the numbers, end zone names and logo back to read straight; a turf-colored edge breaks the yard line around each number
+  const rr = toward > 0 ? 90 : -90;
+  const numsUp = () => [10, 20, 30, 40, 50, 60, 70, 80, 90].map(y => { const x = X(y), n = Math.min(y, 100 - y);
+    return [H - 60, 60].map(cy => `<text x="${x}" y="${cy}" dy=".36em" ${FFONT} font-size="46" fill="#fff" fill-opacity=".85" text-anchor="middle" letter-spacing="2" stroke="#328D4F" stroke-width="8" stroke-linejoin="round" paint-order="stroke" transform="rotate(${rr} ${x} ${cy})">${n}</text>${y === 50 ? "" : y < 50 ? `<path d="M${x - 27} ${cy - 6}l-10 6 10 6z" fill="#fff" fill-opacity=".8"/>` : `<path d="M${x + 27} ${cy - 6}l10 6-10 6z" fill="#fff" fill-opacity=".8"/>`}`).join(""); }).join("");
+  const nums = opt.cam ? numsUp() : [10, 20, 30, 40, 50, 60, 70, 80, 90].map(y => { const x = X(y), n = Math.min(y, 100 - y), arrow = y === 50 ? "" : y < 50 ? `<path d="M${x - 44} ${H - 62}l-10 6 10 6z" fill="#fff" fill-opacity=".8"/>` : `<path d="M${x + 44} ${H - 62}l10 6-10 6z" fill="#fff" fill-opacity=".8"/>`;
     return `<text x="${x}" y="${H - 42}" ${FFONT} font-size="48" fill="#fff" fill-opacity=".85" text-anchor="middle" letter-spacing="10">${n}</text>${arrow}<text x="${x}" y="${H - 42}" ${FFONT} font-size="48" fill="#fff" fill-opacity=".85" text-anchor="middle" letter-spacing="10" transform="rotate(180 ${x} ${H / 2})">${n}</text>`; }).join("");
   const endzone = (id, x, rot) => `<rect x="${x}" y="0" width="${EZ}" height="${H}" fill="${deep(id)}"/><rect x="${x}" y="0" width="${EZ}" height="${H}" fill="url(#ezp)"/>
     <text x="${x + EZ / 2}" y="${H / 2 + 15}" ${FFONT} font-size="42" fill="#fff" text-anchor="middle" letter-spacing="7" transform="rotate(${rot} ${x + EZ / 2} ${H / 2})">${nm(id)}</text>`;
@@ -3625,6 +3629,19 @@ function fieldSVG(g, sm, opt = {}) {
   const trail = cur.s != null ? `<g style="transform:translate(${cur.s}px,0)"><rect class="fanim" x="0" y="${H / 2 - 22}" width="1" height="44" fill="${tcolor(poss)}" fill-opacity=".7" style="transform:scaleX(${(prev && prev.s === cur.s ? was("x") : cur.s) - cur.s})" data-to="scaleX(${cur.x - cur.s})"/></g>` : "";
   const ball = `<circle class="fpulse" r="20" fill="none" stroke="#fff" stroke-width="2.5"/><ellipse rx="17" ry="10" fill="url(#fbg)" stroke="#fff" stroke-width="2"/><path d="M-7 0h14M-4 -3v6M0 -3v6M4 -3v6" stroke="#fff" stroke-width="1.6"/>
     ${poss ? `<g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path class="fchev" d="M${toward * 30} -10l${toward * 11} 10-${toward * 11} 10" opacity=".95"/><path class="fchev two" d="M${toward * 46} -10l${toward * 11} 10-${toward * 11} 10" opacity=".6"/></g>` : ""}`;
+  // goal posts on both end lines, drawn with a little height: "up" leans up the screen (toward the far goal in the upright view;
+  // up and into the field on the flat side view, where the end lines are the picture's edges), with a soft shadow on the turf
+  const goalpost = (gx, inn) => {
+    const upx = opt.cam ? toward * .55 : inn * .3, upy = opt.cam ? 0 : -.45;
+    if (!opt.cam) gx += inn * 12;
+    const m = H / 2, hw = 23, cb = 33, top = 150, base = gx - inn * 20;   // 18'6" wide, crossbar at 10', uprights to 45' (across the field 7.5 units a yard)
+    const shape = (vx, vy) => { const P = (x, y, z) => `${(x + vx * z).toFixed(1)} ${(y + vy * z).toFixed(1)}`;
+      return `M${P(base, m, 0)}L${P(base, m, cb * .75)}Q${P(base, m, cb)} ${P(gx, m, cb)}M${P(gx, m - hw, cb)}L${P(gx, m + hw, cb)}M${P(gx, m - hw, cb)}L${P(gx, m - hw, top)}M${P(gx, m + hw, cb)}L${P(gx, m + hw, top)}`; };
+    const d = shape(upx, upy);
+    return `<g class="fpost" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${shape(.28, .3)}" stroke="#000" stroke-opacity=".22" stroke-width="5"/>
+      <circle cx="${base}" cy="${m}" r="7" fill="#1b2a20" fill-opacity=".85" stroke="none"/><path d="${d}" stroke="#4A3B00" stroke-opacity=".55" stroke-width="9"/><path d="${d}" stroke="#FFD43B" stroke-width="5"/></g>`;
+  };
+  const posts = goalpost(0, 1) + goalpost(W, -1);
   // the last play, replayed until the next one (only on the game screen, where opt.play is set)
   const art = opt.play ? lastPlayArt(g, sm, { home, X, H, next: { poss, x: cur.x } }) : null;
   // the zoomed window on the outer screen: 60 yards around the play and the next snap
@@ -3639,13 +3656,13 @@ function fieldSVG(g, sm, opt = {}) {
   const badge = dd && poss ? slide("x", `<g transform="translate(${opt.cam ? -toward * (bh / 2 + 24) : 0} ${opt.cam ? (toward > 0 ? bw / 2 + 6 : H - bw / 2 - 6) : by})${opt.cam ? ` rotate(${toward > 0 ? 90 : -90})` : ""}"><rect x="${-bw / 2}" y="${-bh / 2}" width="${bw}" height="${bh}" rx="${fu * .38}" fill="#0B120E" fill-opacity=".9" stroke="#FFD43B" stroke-width="${fu * .14}"/>
       <text x="0" y="${fu * .36}" ${FFONT} font-size="${fu}" fill="#fff" text-anchor="middle" letter-spacing="${fu * .04}">${esc(dd)}</text></g>`) : "";
   const field = `<rect x="-400" y="-400" width="${W + 800}" height="${H + 800}" fill="#1E5E34"/>${stripes}<rect x="${EZ}" y="0" width="1000" height="${H}" fill="url(#fsh)"/>
-    ${endzone(home, 0, -90)}${endzone(away, W - EZ, 90)}${rz}${ylines}${hashes}${nums}
-    <image href="${esc(logoSrc(home))}" x="${W / 2 - 75}" y="${H / 2 - 75}" width="150" height="150" opacity=".28"/>
+    ${endzone(home, 0, opt.cam ? rr : -90)}${endzone(away, W - EZ, opt.cam ? rr : 90)}${rz}${ylines}${hashes}${nums}
+    <image href="${esc(logoSrc(home))}" x="${W / 2 - 75}" y="${H / 2 - 75}" width="150" height="150" opacity=".28"${opt.cam ? ` transform="rotate(${rr} ${W / 2} ${H / 2})"` : ""}/>
     ${art ? "" : trail + dots}
     ${fdY != null ? slide("fd", `<rect x="-3" y="0" width="6" height="${H}" fill="#FFD43B" filter="url(#fgl)"/>`) : ""}
     ${slide("x", `<rect x="-3" y="0" width="6" height="${H}" fill="#3D8BFF" filter="url(#fgl)"/>`)}
     ${art ? art.svg : slide("x", ball, H / 2)}
-    ${badge}`;
+    ${posts}${badge}`;
   const defs = `<defs><linearGradient id="fsh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
     <radialGradient id="fbg" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#B5652E"/><stop offset="1" stop-color="#6E3412"/></radialGradient>
     <pattern id="ezp" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="24" fill="#fff" fill-opacity=".07"/></pattern>
@@ -3654,12 +3671,12 @@ function fieldSVG(g, sm, opt = {}) {
   if (!opt.cam) return `<svg viewBox="${vb[0]} ${vbY} ${vb[1]} ${vbH}" class="field${art ? " zoom" : ""}" role="img" aria-label="${label}">${defs}<g>${field}</g></svg>`;
   // end-zone camera: the field turned so the offense drives up, panned to keep the ball low in the frame
   const V = opt.V || 520, rot = toward > 0 ? "rotate(-90)" : "rotate(90)";
-  // the camera: normally the ball sits low in the frame; while a play is replaying it pulls back to fit the whole play
-  const playing = art && !/data-done="1"/.test(art.svg);
-  const fitAll = art ? (() => { const lo = Math.min(art.x0, art.x1, cur.x), hi = Math.max(art.x0, art.x1, cur.x); return { c: (lo + hi) / 2, s: Math.min(1, V * .9 / (hi - lo + 60)) }; })() : null, fit = playing ? fitAll : null;
+  // the camera keeps the ball low in the frame, with room to see the field ahead
   const cam = (x, f) => { const s = f ? f.s : 1, px = f ? f.c : x, vc = f ? V * .5 : V * .66;
     return toward > 0 ? `translate(${H / 2 - s * H / 2}px,${vc + s * px}px) scale(${s})` : `translate(${H / 2 + s * H / 2}px,${vc - s * px}px) scale(${s})`; };
-  return `<svg viewBox="0 0 ${H} ${V}" class="field cam" role="img" aria-label="${label}">${defs}<g class="fanim fcam" data-fit="${fitAll ? esc(cam(cur.x, fitAll)) : ""}" data-rest="${esc(cam(cur.x))}" style="transform:${fit ? cam(cur.x, fit) : cam(was("x"))}" data-to="${fit ? cam(cur.x, fit) : cam(cur.x)}"><g transform="${rot}">${field}</g></g></svg>`;
+  // during a replay the camera rides with the ball (paFrame moves it), full width the whole time; otherwise it glides to the new spot
+  const follow = art ? ` data-follow="${toward},${H},${V},${V * .66}"` : "";
+  return `<svg viewBox="0 0 ${H} ${V}" class="field cam" role="img" aria-label="${label}">${defs}<g class="fanim fcam"${follow} data-rest="${esc(cam(cur.x))}" style="transform:${art ? cam(cur.x) : cam(was("x"))}"${art ? "" : ` data-to="${cam(cur.x)}"`}><g transform="${rot}">${field}</g></g></svg>`;
 }
 /* ---------- the last play, replayed on the field until the next snap ----------
    ESPN describes each play in words ("pass short right to C.Godwin to TB 32 for 6 yards"), with where it started
@@ -3736,7 +3753,7 @@ function lastPlayArt(g, sm, { home, X, H, next }) {
       else if (team && slots) { const role = colorOf[team] === nx.poss ? "o" : "d", spot = slots[role][used[role]++]; tail = spot ? [[.86, ...spot, 1, 1], [1, ...spot, 1, 1]] : [[.86, last[1], last[2], 0, 1], [1, last[1], last[2], 0, 1]]; }
       else tail = [[.82, last[1], last[2], last[3] ?? 1, last[4] ?? 1], [.88, last[1], last[2], 0, 1], [1, last[1], last[2], 0, 1]];
       const k = [...pts.map(p => [p[0], p[1], p[2], p[3] ?? 1, p[4] ?? 1, p[5] ?? 0]), ...tail], show = done ? k[k.length - 1] : k[0];
-      return `<g data-k="${K(k)}" transform="translate(${show[1]} ${show[2]})"${show[3] === 0 ? ' style="opacity:0"' : ""}>${a.inner}</g>`;
+      return `<g data-k="${K(k)}"${isBall ? ' data-ball="1"' : ""} transform="translate(${show[1]} ${show[2]})"${show[3] === 0 ? ' style="opacity:0"' : ""}>${a.inner}</g>`;
     });
     return { svg: `<g class="pa" data-gid="${esc(g.id)}" data-cycle="${PA_CYCLE}" data-t0="${PLAYSEEN[g.id].t0}"${done ? ' data-done="1"' : ""}>${body}</g>`, x0: Math.min(x0, nx ? nx.x - 90 : x0), x1: Math.max(x1, nx ? nx.x + 90 : x1) };
   };
@@ -3755,10 +3772,9 @@ function lastPlayArt(g, sm, { home, X, H, next }) {
     const kdir = pl.kind === "kick" ? -dir : dir, kc = tcolor(kickTeam), rc = tcolor(recTeam), kat = (dx, v) => [L + dx * kdir, mid + v * kdir];
     const kicker = pl.kind === "kick" ? kat(-12, 0) : pl.kind === "punt" ? kat(-140, 0) : kat(-75, 0);
     if (pl.kind === "fg") {
-      const holder = kat(-70, 6), post = [XA(kdir > 0 ? 108 : -8), mid];
+      const holder = kat(-70, 6), post = [XA(kdir > 0 ? 112 : -12), mid];
       out += [0, 28, -28, 56, -56, 84, -84].map(v => actor(hold(kat(-8, v)), man(kc))).join("") + actor(hold(holder), man(kc)) + actor(hold(kicker), man(kc, true));
       out += [30, -30, 78, -78, 0].map(v => { const s0 = kat(16, v), s1 = kat(-30, v * .4); return actor([[0, ...s0], [.12, ...s0], [.3, ...s1], [1, ...s1]], xman(rc)); }).join("");
-      out += `<g transform="translate(${post[0]} ${mid})"><path d="M0 -38v76M0 -38h${kdir * 12}M0 38h${kdir * 12}" stroke="#FFD43B" stroke-width="6" stroke-linecap="round"/></g>`;
       const flight = arc(holder, post, 70, .24, .56, 18);
       out += draw(flight.map(p => [p[1], p[2]]), .24, .56, "#FFD43B", 4, "14 10");
       out += actor([[0, ...post, 0], [.56, ...post, 0], [.6, ...post, 1], [1, ...post, 1]], `<circle r="28" fill="none" stroke="${pl.good ? "#5EE08A" : "#FF5A63"}" stroke-width="6"/>`);
@@ -3888,9 +3904,10 @@ function paFrame() {
     const cyc = +gp.dataset.cycle, raw = (performance.timeOrigin + performance.now() - +gp.dataset.t0) / cyc, t = still ? 1 : Math.min(1, raw);
     if (raw < 1 && !still) busy = true;
     const wrap = gp.closest(".fieldwrap"); if (wrap) wrap.classList.toggle("pdone", t >= 1);
-    // the Duo's camera: pulled back while the play runs, back on the ball once everyone is walking to the next snap
-    const camEl = gp.closest("svg") && gp.closest("svg").querySelector(".fcam");
-    if (camEl && camEl.dataset.fit) { const want = t < .82 ? "fit" : "rest"; if (camEl.dataset.state !== want) { camEl.dataset.state = want; camEl.style.transform = want === "fit" ? camEl.dataset.fit : camEl.dataset.rest; } }
+    // the upright view's camera rides with the ball while the play runs, then settles on the next snap
+    const camEl = gp.closest("svg") && gp.closest("svg").querySelector(".fcam[data-follow]");
+    if (camEl && t >= 1) camTo(camEl, 0, true);
+    let ballX = null;
     if (gp.dataset.drawn === "1" && t >= 1) return;   // already resting at the next formation
     gp.style.opacity = t < .03 ? t / .03 : 1;
     gp.querySelectorAll("[data-k]").forEach(el => {
@@ -3899,6 +3916,7 @@ function paFrame() {
       // easing only at real starts and stops; points along a flight are passed through at an even speed
       const e = b[5] === 1 ? f : f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
       const v = j => (a[j] ?? 1) + ((b[j] ?? 1) - (a[j] ?? 1)) * e;
+      if (el.dataset.ball) ballX = v(1);
       if (el.tagName !== "rect") el.setAttribute("transform", `translate(${v(1).toFixed(2)} ${v(2).toFixed(2)}) scale(${v(4).toFixed(3)})`);
       el.style.opacity = v(3).toFixed(3);
     });
@@ -3909,9 +3927,19 @@ function paFrame() {
       if (el.dataset.dash) el.style.opacity = f > 0 ? (el.dataset.faint ? .35 : .95) * Math.min(1, f * 3) * fade : 0;
       else { el.style.strokeDasharray = L; el.style.strokeDashoffset = L * (1 - f); el.style.opacity = f > 0 ? fade : 0; }
     });
+    if (camEl && t < 1 && ballX != null) camTo(camEl, ballX, false);
     gp.dataset.drawn = t >= 1 ? "1" : "";
   });
   PA.raf = busy ? requestAnimationFrame(paFrame) : 0;
+}
+function camTo(el, x, final) {
+  const [tw, fh, , vc] = el.dataset.follow.split(",").map(Number), now = performance.now();
+  if (final) { if (el._cx != null) { el._cx = null; el._ct = 0; el.style.transition = ""; el.style.transform = el.dataset.rest; } return; }
+  const dt = el._ct ? Math.min(.1, (now - el._ct) / 1000) : 1; el._ct = now;
+  // eased chase: a long kick stays in frame without the picture jerking
+  el._cx = el._cx == null || Math.abs(x - el._cx) > 320 ? x : el._cx + (x - el._cx) * Math.min(1, dt * 5);
+  el.style.transition = "none";
+  el.style.transform = tw > 0 ? `translate(0px,${(vc + el._cx).toFixed(1)}px)` : `translate(${fh}px,${(vc - el._cx).toFixed(1)}px)`;
 }
 // tap the field to see the last play again (once it has finished, plus a moment); a new play always takes over
 document.addEventListener("click", e => {
@@ -5483,7 +5511,7 @@ async function pullRefresh() {
 })();
 
 /* ---------- new version available ---------- */
-const BUILD = "0fe0c33d8fea";   // set by make_web.py
+const BUILD = "0e2c4c8e824f";   // set by make_web.py
 let verAt = 0;
 async function checkVersion() {
   if (!PUBLIC || BUILD.startsWith("__") || Date.now() - verAt < 60e3) return; verAt = Date.now();
