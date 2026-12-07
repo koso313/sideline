@@ -291,33 +291,41 @@ async function loadSaved() {
   for (const [k, v] of Object.entries(all)) if (k.startsWith("c:") && v && v.data !== undefined && !CACHE.has(k.slice(2))) CACHE.set(k.slice(2), v);
   return all.snap || null;
 }
-async function boot() {
-  let saved = null;
-  if (D == null) {
-    try { saved = await Promise.race([loadSaved(), new Promise(r => setTimeout(() => r(null), 1200))]); } catch (e) {}
-    if (saved && saved.D && saved.D.live && saved.D.weeks) {
-      D = saved.D; D.fromSave = true; Object.assign(LV.at, saved.at || {}); LV.loading = true;
-      S.week = D.week; stamp(); route();     // last known data right away
-    }
-  }
-  try {
-    const fresh = await bootLive();
-    const wasSaved = D && D.fromSave ? D : null, keepWeek = wasSaved && S.week !== wasSaved.week ? S.week : null;
-    D = mergeSnap(fresh, wasSaved); LV.loading = false; LV.fail = false;
-    S.week = keepWeek && D.weeks[keepWeek - 1] ? keepWeek : D.week;
-    stamp(); wasSaved ? rerender() : route(); liveSchedule(); saveSnap();
-    return;
-  } catch (e) {
-    if (D && D.fromSave) { LV.loading = false; LV.fail = true; stamp(); setTimeout(boot, 10e3); return; }   // offline: keep showing the saved data and keep trying
-    D = null;
-  }
-  try {
-    const r = await fetch("data.json"); if (!r.ok) throw new Error(r.status);
-    const d = await r.json();
-    applyData(d, false); S.week = d.week; route(); maybeUpdate("launch");
-  } catch (e) {
-    $("#view").innerHTML = `<p class="empty">Couldn't reach ESPN. Check your connection; it will try again in a few seconds.</p>`;
-    setTimeout(boot, 8000);
-  }
+// Launch: show the last saved data as soon as it's read (the phone's storage can be slow on a cold start), then fetch
+// fresh data. A failed fetch never blanks the screen while saved data exists; it keeps retrying, sooner when the
+// network comes back or the app returns to the front.
+let bootRun = null, bootT = null, savedP = null;
+function useSaved(saved) {
+  if (D != null || !(saved && saved.D && saved.D.live && saved.D.weeks)) return false;
+  D = saved.D; D.fromSave = true; Object.assign(LV.at, saved.at || {}); LV.loading = !LV.fail;
+  S.week = D.week; stamp(); $("#view").dataset.tab = ""; route();     // force a redraw over any message on screen
+  return true;
 }
+function boot() { clearTimeout(bootT); return bootRun || (bootRun = bootOnce().finally(() => { bootRun = null; })); }
+const bootLater = ms => { clearTimeout(bootT); bootT = setTimeout(boot, ms); };
+async function bootOnce() {
+  if (D == null) {
+    savedP = savedP || loadSaved().catch(() => null);
+    savedP.then(sv => { try { useSaved(sv); } catch (e) { console.error(e); } });   // whenever it arrives, if nothing better has
+    await Promise.race([savedP, new Promise(r => setTimeout(r, 4000))]);
+  }
+  let fresh;
+  try { fresh = await bootLive(); }
+  catch (e) {
+    if (D == null) { const sv = await Promise.race([savedP, new Promise(r => setTimeout(() => r(null), 1500))]); try { useSaved(sv); } catch (er) { console.error(er); } }
+    LV.loading = false; LV.fail = true;
+    if (D && D.fromSave) stamp();
+    else if (D == null) { $("#view").dataset.tab = ""; $("#view").innerHTML = `<p class="empty">Couldn't reach ESPN. Check your connection; it will try again in a few seconds.</p>`; }
+    bootLater(D ? 10e3 : 5e3);
+    return;
+  }
+  const wasSaved = D && D.fromSave ? D : null, keepWeek = wasSaved && S.week !== wasSaved.week ? S.week : null;
+  D = mergeSnap(fresh, wasSaved); LV.loading = false; LV.fail = false;
+  S.week = keepWeek && D.weeks[keepWeek - 1] ? keepWeek : D.week;
+  try { stamp(); $("#view").dataset.tab = ""; wasSaved ? rerender() : route(); } catch (e) { console.error(e); }   // a drawing bug isn't "offline"
+  liveSchedule(); saveSnap();
+}
+const bootIfStuck = () => { if (!D || D.fromSave) boot(); };
+addEventListener("online", bootIfStuck);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) bootIfStuck(); });
 

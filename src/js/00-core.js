@@ -825,7 +825,7 @@ async function loadTeams() {
 }
 const shortLabel = (type, e) => type === 2 ? "Wk " + e.value : type === 3 ? String(e.label).replace("Divisional Round", "Divisional").replace("Conference Championships", "Conf Champ") : type === 1 ? (+e.value === 1 ? "HOF" : "Pre " + (e.value - 1)) : e.label;
 async function bootLive() {
-  const [sb, teams] = await Promise.all([getJSON(API + "/scoreboard", 7000), loadTeams()]);
+  const [sb, teams] = await Promise.all([getJSON(API + "/scoreboard", 10000), loadTeams()]);
   const sType = (sb.season || {}).type, sNum = (sb.week || {}).number;
   const cal = (((sb.leagues || [])[0] || {}).calendar || []).filter(t => t && t.entries && t.entries.length && ([2, 3].includes(+t.value) || (+t.value === 1 && sType === 1)));
   const weeks = [];
