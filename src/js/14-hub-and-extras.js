@@ -44,7 +44,7 @@ function teamSections(id, R, loaded, again) {
   const inj = r ? `<div class="card"><h3>Injured starters<small>${r.inj.list.length ? "−" + r.inj.pts.toFixed(1) + " OVR" : "None"}</small></h3>${r.inj.list.length ? (() => { const all = injuryMap() || {}; return [...r.inj.list].sort((a, b) => b.pts - a.pts).slice(0, 3).map(p => injRow(Object.assign({}, all[p.id] || {}, { id: p.id, name: p.name, pos: p.pos, status: p.status, what: p.what || (all[p.id] || {}).what }), id, p)).join(""); })() : `<p class="pmeta">Every regular starter is available.</p>`}<button class="cal" data-act="goteamtab" data-id="${esc(id)}" data-tab="roster">${r.inj.list.length > 3 ? `+${r.inj.list.length - 3} more · ` : ""}Full injury report ›</button></div>` : "";
   // news
   const nk = "tnews-" + id, nc = CACHE.get(ckey(nk));
-  if (D.live && (!nc || Date.now() - nc.at > 5 * 60e3)) cached(nk, 5 * 60e3, async () => { const l = X.news(await getJSON(`${API}/news?team=${encodeURIComponent(id)}&limit=24`)); return [...l.filter(x => x.nteams <= 3), ...l.filter(x => x.nteams > 3)]; }).then(again).catch(() => {});
+  if (D.live && (!nc || Date.now() - nc.at > 5 * 60e3)) teamNews(id).then(again).catch(() => {});
   const stories = ((nc && nc.data) || []).slice(0, 4);
   const news = `<div class="card"><h3>Latest news</h3>${stories.length ? stories.map(s => { const u = safeUrl(s.link); return `<a class="hubnews" ${u ? `href="${esc(u)}" target="_blank" rel="noopener"` : ""}>${s.img ? `<img src="${esc(safeUrl(s.imgUrl) || "")}" alt="" loading="lazy" onerror="this.remove()">` : ""}<span>${esc(s.headline)}</span></a>`; }).join("") : spinner("Loading news…")}<button class="cal" data-act="newsfor" data-id="${esc(id)}">More ${esc(tName(id))} news ›</button></div>`;
   return { odds, inj, news };

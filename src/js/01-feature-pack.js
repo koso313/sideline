@@ -58,6 +58,8 @@ async function ensureSeason() {
   const reg = D.weeks.filter(w => w.type === 2);
   const todo = reg.filter(w => !w.games || (w.games.some(g => g.state === "in") && Date.now() - w.at > 30e3) || (w.games.some(g => g.state === "pre") && Date.now() - w.at > 10 * 60e3));
   for (let i = 0; i < todo.length; i += 6) await Promise.all(todo.slice(i, i + 6).map(w => ensureWeek(w, true).catch(() => {})));
+  // a week that didn't load is tried again (twice, a little later each time): ratings and records need every game
+  for (const wait of [1500, 4000]) { const miss = reg.filter(w => !w.games); if (!miss.length) break; await new Promise(r => setTimeout(r, wait)); await Promise.all(miss.map(w => ensureWeek(w, true).catch(() => {}))); }
   if (todo.length) saveSnap();   // keep the whole season for offline ratings and standings
   return reg;
 }

@@ -124,7 +124,12 @@ function ovrNow(onReady) {
     const have = D.weeks.filter(w => w.type === 2).every(w => w.games) && peek("byteam") && peek("fpi");   // saved from the last launch
     return have ? computeOVR() : null;
   }
-  return computeOVR();
+  // never rate from part of the season: a week ESPN didn't send would skew every record and margin. Try again shortly.
+  if (D.weeks.some(w => w.type === 2 && !w.games)) { if (!RLOAD.retry) RLOAD.retry = setTimeout(() => { RLOAD = {}; softRerender(); }, 20e3); return null; }
+  const R = computeOVR();
+  // ESPN's team stats or FPI missing: rate with what's here, and fetch them again in a minute
+  if (R && R.partial && !RLOAD.retry) RLOAD.retry = setTimeout(() => { RLOAD = {}; softRerender(); }, 60e3);
+  return R;
 }
 /* ---- current starters ----
    Who starts now at each position: the players with the biggest share of snaps over the team's last three games
@@ -360,7 +365,7 @@ function renderRatings() {
   const ids = R.order, { rh, n } = rankHist(R);
   const focus = (PREF.my.length ? PREF.my : ids.slice(0, 3)).filter(id => rh[id]);
   const bump = n > 1 ? `<div class="card"><h3>Rank by week</h3>${bumpChart({ hist: rh, lastWk: n }, focus)}<div class="bleg">${focus.map(id => `<span><i style="background:${tcolor(id)}"></i>${esc(tName(id))}</span>`).join("")}</div></div>` : "";
-  $("#view").innerHTML = `<div class="card rintro"><h3>Team rankings · after Week ${R.lastWk}</h3><p class="pmeta">Overall ratings from 62 to 99, rebuilt after every game. Tap a team for its breakdown. <button class="linkbtn" data-act="ovrhow">How ratings work</button></p></div>` +
+  $("#view").innerHTML = `<div class="card rintro"><h3>Team rankings · after Week ${R.lastWk}</h3><p class="pmeta">Overall ratings from 62 to 99, rebuilt after every game. Tap a team for its breakdown. <button class="linkbtn" data-act="ovrhow">How ratings work</button></p>${R.partial ? `<p class="pmeta rpart">Some of ESPN's team stats haven't loaded yet, so special teams (ST) shows the league average for now. It fills in on its own.</p>` : ""}</div>` +
     panes(`<div class="card rlist">${head}${R.order.slice(0, half).map(row).join("")}</div>`, `<div class="card rlist">${head}${R.order.slice(half).map(row).join("")}</div>`) + (movers && bump ? panes(movers, bump) : movers + bump) + sourcesHTML(R) + accuracyHTML(R) + ovrRulesHTML();
   saveRatingSnap(R);
 }

@@ -35,7 +35,7 @@ function whyHTML(id, R) {
     const sp = slPick(last, R), pre = sp ? Math.round((sp.id === id ? sp.p : 1 - sp.p) * 100) : null;
     gameLine = `${a > b ? "Beat" : a < b ? "Lost to" : "Tied"} ${esc(op.abbr)} ${Math.max(a, b)}-${Math.min(a, b)}${pre != null ? `, with a ${pre}% chance going in${(a > b && pre < 45) ? " (an upset win)" : (a < b && pre > 55) ? " (an upset loss)" : ""}` : ""}.`;
   }
-  if (!p && r.inj.pts >= .5) rows.push(["Injuries", "injured starters right now", -r.inj.pts]);
+  // (today's injured starters are listed under Formula score, so they aren't repeated here)
   for (const [n, d] of r.notes) if (/limit|cap|99/i.test(n)) rows.push([n, d, null]);
   const arrow = delta > 0 ? `<span class="up">▲${delta}</span>` : delta < 0 ? `<span class="dn">▼${-delta}</span>` : "no change";
   return `<div class="why"><div class="qh">Since Week ${R.lastWk - 1}: ${arrow}</div>${gameLine ? `<p class="pmeta">${gameLine}</p>` : ""}
@@ -139,8 +139,7 @@ function agendaHTML(id) {
   for (const g of mineG) items.push(`<button class="agrow" data-game="${esc(g.id)}"><span class="agw">${esc(g.state === "in" ? "LIVE" : fmtShortDay(g.date))}</span>${logo(g.away.id)}${logo(g.home.id)}<b>${esc(g.away.abbr)} at ${esc(g.home.abbr)}</b><em>${esc(g.state === "in" ? g.detail : fmtTime(g.date))}${g.tv ? " · " + esc(g.tv) : ""}</em></button>`);
   if (!cw.games.some(g => g.home.id === id || g.away.id === id) && cw.type === 2) items.push(`<div class="agrow"><span class="agw">Bye</span><b>${esc(tName(id))} have the week off</b></div>`);
   // Pick'em lives on Home's next-game card and the score ribbon, so it isn't repeated here
-  const R = ovrPeek(), q = R && R.by[id] ? R.by[id].inj.list.filter(p => /question|doubt/i.test(p.status)) : [];
-  if (q.length) items.push(`<button class="agrow" data-act="goteamtab" data-id="${esc(id)}" data-tab="roster"><span class="agw">Injuries</span><b>${q.map(p => esc(p.name)).join(", ")}</b><em>${q.length > 1 ? "are" : "is"} ${esc(q[0].status.toLowerCase())} · final calls come out the day before the game</em></button>`);
+  // injuries live on Home's Injured starters card (questionable players carry a badge there), so they aren't repeated here
   return items.length ? `<div class="card"><h3>This week</h3>${items.join("")}</div>` : "";
 }
 

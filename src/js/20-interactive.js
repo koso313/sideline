@@ -83,10 +83,10 @@ function storyData(id) {
   const wkl = (findGame(g.id)[1] || {}).label || `Week ${g.wk}`;
   return { g, id, op: op.id, won: ms > os, head, sub: [rec, place].filter(Boolean).join(" · "), lines, odds, next, wkl, ms, os };
 }
-function storyCard(id) {
-  const s = storyData(id); if (!s) return "";
+function storyCard(id, s = storyData(id)) {
+  if (!s) return "";
   return `<div class="card story" style="--pc:${deep(id)}"><div class="sth"><small>${esc(s.wkl)}</small><b>${esc(s.head)}</b><span>${esc(s.sub)}</span></div>
-    <ul>${[...s.lines, s.odds, s.next].filter(Boolean).map(l => `<li>${esc(l)}</li>`).join("")}</ul>
+    <ul>${[...s.lines, s.odds].filter(Boolean).map(l => `<li>${esc(l)}</li>`).join("")}</ul>
     <button class="chip" data-act="storyshare" data-id="${esc(id)}">Share this story</button></div>`;
 }
 async function shareStory(id) {

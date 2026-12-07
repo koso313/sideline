@@ -15,14 +15,15 @@ const teamGameIn = (w, id) => ((w && w.games) || []).find(g => g.home.id === id 
 
 /* the season week by week: result, running record, bye weeks */
 function seasonItems(id) {
-  let w = 0, l = 0, t = 0;
+  let w = 0, l = 0, t = 0, gap = false;
   return D.weeks.filter(x => x.type === 2).map(wk => {
-    if (!wk.games) return { wk, unknown: true };
+    if (!wk.games) { gap = true; return { wk, unknown: true }; }
     const g = teamGameIn(wk, id); if (!g) return { wk, bye: true };
     const me = g.home.id === id ? g.home : g.away, op = g.home.id === id ? g.away : g.home, post = g.state === "post";
     let res = "";
     if (post) { const a = +me.score, b = +op.score; res = a > b ? "W" : a < b ? "L" : "T"; if (res === "W") w++; else if (res === "L") l++; else t++; }
-    return { wk, g, me, op, post, res, rec: `${w}-${l}${t ? "-" + t : ""}` };
+    // with an earlier week still loading, a count would come up short: use ESPN's record from this game instead
+    return { wk, g, me, op, post, res, rec: gap ? (me.record || "") : `${w}-${l}${t ? "-" + t : ""}` };
   });
 }
 function homeTile(x, selWeek, nextId) {
@@ -91,13 +92,15 @@ function renderHome() {
   const nextId = n.live ? n.live.id : n.next ? n.next.id : null;
   const streak = (() => { const p = items.filter(x => x.post); if (!p.length) return ""; const last = p[p.length - 1].res; let k = 0; for (let i = p.length - 1; i >= 0 && p[i].res === last; i--) k++; return `Streak ${last}${k}`; })();
   const selItem = items.find(x => x.wk.week === S.week);
+  // the latest result already has its story card right below: no second score box for it
+  const story = storyData(id);
   let selHTML = "";
   if (selItem && selItem.bye) selHTML = `<p class="pmeta hsel">${esc(selItem.wk.label)}: bye week.</p>`;
-  else if (selItem && selItem.g && selItem.g.id !== nextId && !wide()) selHTML = `<div class="grid hsel">${gameCard(selItem.g)}</div>`;
+  else if (selItem && selItem.g && selItem.g.id !== nextId && !wide() && !(story && story.g.id === selItem.g.id)) selHTML = `<div class="grid hsel">${gameCard(selItem.g)}</div>`;
   const season = `<div class="card"><div class="cardh"><h3>${esc(D.season)} season</h3><small>${streak && !(lv && lvHide) ? streak : ""}</small>${D.live && !D.past ? `<button class="hcal" data-act="ics" data-id="${esc(id)}" aria-label="Add ${esc(tName(id))} games to Calendar" title="Add games to Calendar">${CAL}</button>` : ""}</div>
     <div class="hgrid">${items.map(x => homeTile(x, S.week, nextId)).join("")}</div>${selHTML}</div>`;
   const T = teamSections(id, R, loaded, homeAgain);
-  $("#view").innerHTML = ribbon + hero + season + storyCard(id) + whatIfCard(id, loaded) + nextCardHTML(id, n, R) + agendaHTML(id) + T.odds + T.inj + milestonesCard(id, 2) + T.news +
+  $("#view").innerHTML = ribbon + hero + season + (wide() && story && S.sel === story.g.id ? "" : storyCard(id, story)) + whatIfCard(id, loaded) + nextCardHTML(id, n, R) + agendaHTML(id) + T.odds + T.inj + milestonesCard(id, 2) + T.news +
     `<button class="cal" data-act="team" data-id="${esc(id)}">Full team page ›</button>`;
   wxPrefetch([...((cw && cw.games) || []), n.next].filter(Boolean));
 }

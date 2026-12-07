@@ -31,10 +31,10 @@ async function statList(s) {
   });
 }
 function renderStats() {
-  const segs = [["players", "Players"], ["teams", "Team rankings"], ["fantasy", "Fantasy"], ["injuries", "Injuries"]];
+  const segs = [["players", "Players"], ["teams", "Team stats"], ["fantasy", "Fantasy"], ["injuries", "Injuries"]];
   $("#subnav").innerHTML = segs.map(([k, l]) => `<button class="chip" data-act="stseg" data-id="${k}" aria-pressed="${S.stSeg === k}">${l}</button>`).join("");
   if (S.stSeg === "players") return renderPlayersStats();
-  if (!D.live) { $("#view").innerHTML = liveOnly(S.stSeg === "teams" ? "Team rankings" : "Fantasy"); return; }
+  if (!D.live) { $("#view").innerHTML = liveOnly(S.stSeg === "teams" ? "Team stats" : "Fantasy"); return; }
   if (S.stSeg === "teams") return renderTeamRankings();
   if (S.stSeg === "injuries") return renderInjuries();
   renderFantasy();
@@ -127,6 +127,8 @@ function renderPlayersStats() {
     body = pinHTML + (nLive ? `<p class="pmeta">${liveTag} ${nLive} player${nLive > 1 ? "s" : ""} on this list ${nLive > 1 ? "are" : "is"} playing now. Their totals include today's game so far.</p>` : "") +
       (rows.length ? `<div class="llist">${rows.slice(0, 50).map((r, i) => { const A = r.A;
         const ex = s.extra.map(([n, l]) => { const k = g0 + "." + n; return k in A.vals ? `${fmtStat(k, A.vals[k])} ${l}` : ""; }).filter(Boolean).join(" · ");
+        // on the phone the league leader is the big card on top, so the list starts at No. 2 (filters can still bring them in)
+        if (r === adjTop && !wide() && !(S.pcard && list.some(x => x.id === S.pcard.id))) return "";
         return `<button class="lrow${isMine(r.team) ? " mine" : ""}${S.pcard && S.pcard.id === r.id ? " sel" : ""}" data-act="${wide() ? "pcard" : "player"}" data-id="${esc(r.id)}"><span class="r">${i + 1}</span>${headshot(r.id, r.name, r.team)}<div class="pl"><div class="txt"><b class="nmrow"><span class="nmt">${esc(r.name)}</span>${A.live ? liveTag : ""}</b><span>${esc(abbr(r.team))}${r.pos ? " · " + esc(r.pos) : ""}${ex ? " · " + ex : ""}</span></div></div><span class="v num">${fmtStat(mk, A.vals[mk])}${dlt(mk, A.delta[mk])}</span></button>`; }).join("")}</div>` : `<p class="empty">No players match those filters.</p>`);
   }
   const chosen = S.pcard && list && list.find(r => r.id === S.pcard.id);

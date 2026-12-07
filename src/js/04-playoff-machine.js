@@ -16,7 +16,7 @@ function favoriteOf(g, R) {
 function renderPlayoffs() {
   const postOn = postGames().some(g => g.state !== "pre");
   if (postOn && !S.poSegChosen && S.poSeg === "picture") S.poSeg = "bracket";   // once the playoffs start, open on the bracket
-  const segs = D.past ? [["picture", "Final standings"], ["bracket", "Bracket"], ["draft", "Draft"]] : [["picture", "Playoff picture"], ["bracket", "Bracket"], ["predict", "Predictor"], ["draft", "Draft"]];
+  const segs = D.past ? [["picture", "Final standings"], ["bracket", "Bracket"], ["draft", "Draft"]] : [["picture", "Picture"], ["bracket", "Bracket"], ["predict", "Predictor"], ["draft", "Draft"]];
   $("#subnav").innerHTML = segs.map(([k, l]) => `<button class="chip" data-act="poseg" data-id="${k}" aria-pressed="${S.poSeg === k}">${l}</button>`).join("");
   if (!D.live) { $("#view").innerHTML = liveOnly("Playoffs"); return; }
   const games = seasonGames(), loaded = D.weeks.filter(w => w.type === 2).every(w => w.games) && D.standings;
@@ -72,7 +72,7 @@ function picturePage(games) {
   const tog = left ? `<div class="seg mini pictog" role="group" aria-label="Playoff picture view">${[["now", "If it ended today"], ["proj", "Projected"]].map(([k, l]) => `<button data-act="picproj" data-id="${k}" aria-pressed="${(k === "proj") === !!proj}">${l}</button>`).join("")}</div>
     <p class="pmeta pictxt">${proj ? `Final records projected from each team's chances in the games it has left.${moved.length ? ` Moves in: ${moved.map(id => `<b>${esc(abbr(id))}</b>`).join(", ")}.` : " Same seven teams in each conference as today."}` : "Seeds as the standings stand right now."}</p>` : "";
   return scenariosCard() + tog + panes(confCard("AFC", P, { pct, marks, all: true }), confCard("NFC", P, { pct, marks, all: true })) +
-    `<div class="note">${howTo((proj ? "Projected." : "If the season ended today.") + " x clinched playoffs · z clinched division · out eliminated.", "Seeds use NFL tiebreakers: head-to-head, division, common games, conference, strength of victory and schedule. Playoff chances come from simulating the rest of the season, using betting lines where posted and each team's scoring margin otherwise.")}</div>`;
+    `<div class="note">${howTo((proj ? "Projected." : "If the season ended today.") + " DIV leads its division · X clinched playoffs · Z clinched division · OUT eliminated.", "Seeds use NFL tiebreakers: head-to-head, division, common games, conference, strength of victory and schedule. Playoff chances come from simulating the rest of the season, using betting lines where posted and each team's scoring margin otherwise.")}</div>`;
 }
 /* ---------- the real bracket: live playoff games, projected before the playoffs start, Super Bowl odds ---------- */
 function bracketPage(games) {
@@ -95,6 +95,8 @@ function bracketPage(games) {
   };
   // an empty slot says who will fill it (the NFL reseeds, so the top seed left plays the lowest seed left)
   const cell = (c, m, ph = []) => {
+    // a round nobody has reached yet is one quiet line, not two empty boxes
+    if (!m.a && !m.b && ph.length) return `<div class="rbg fut">${ph[2] ? esc(ph[2]) : `${esc(ph[0])} vs ${esc(ph[1].toLowerCase())}`}</div>`;
     const g = m.a && m.b ? findPost(m.a, m.b) : null;
     const status = g ? (g.state === "in" ? `<span class="lv">LIVE</span> ${esc(g.detail || "")}` : g.state === "post" ? esc(g.detail || "Final") : esc(fmtShortDay(g.date) + " · " + fmtTime(g.date)) + (g.tv ? " · " + esc(g.tv) : "")) : (m.a && m.b ? (regDone ? "Date to be set" : "Projected") : "");
     const inner = `${team(c, m.a, g, m.w, ph[0])}${team(c, m.b, g, m.w, ph[1])}${status ? `<div class="rbs">${status}</div>` : ""}`;
@@ -102,8 +104,8 @@ function bracketPage(games) {
   };
   const conf = c => { const b = real[c];
     return `<div class="card rbconf"><h3>${c}</h3><div class="qh">Wild Card</div><div class="bye2">${logo(b.bye)}<b>${esc(tName(b.bye))}</b> have the bye (No. 1 seed)</div>${b.wc.map(m => cell(c, m)).join("")}
-      <div class="qh">Divisional</div>${b.div.map((m, i) => cell(c, m, i ? ["Wild card winner", "Wild card winner"] : ["No. 1 seed", "Lowest seed left"])).join("")}<div class="qh">Conference Championship</div>${cell(c, b.conf, ["Divisional winner", "Divisional winner"])}</div>`; };
-  const sbCard = `<div class="card rbconf"><h3>Super Bowl</h3>${cell("SB", real.SB, ["AFC champion", "NFC champion"])}${champ ? `<div class="champ" style="--pc:${deep(champ)}">${logo(champ)}<div><small>${esc(D.season)} season champion</small><b>${esc(D.teams[champ].full || tName(champ))}</b></div></div>` : ""}</div>`;
+      <div class="qh">Divisional</div>${b.div.map((m, i) => cell(c, m, i ? ["Wild card winner", "Wild card winner", "The other two wild card winners"] : ["No. 1 seed", "Lowest seed left"])).join("")}<div class="qh">Conference Championship</div>${cell(c, b.conf, ["Divisional winner", "Divisional winner", "The two divisional winners"])}</div>`; };
+  const sbCard = `<div class="card rbconf"><h3>Super Bowl</h3>${cell("SB", real.SB, ["AFC champion", "NFC champion", "AFC champion vs NFC champion"])}${champ ? `<div class="champ" style="--pc:${deep(champ)}">${logo(champ)}<div><small>${esc(D.season)} season champion</small><b>${esc(D.teams[champ].full || tName(champ))}</b></div></div>` : ""}</div>`;
   let oddsCard = "";
   if (!champ) {
     const ids = R ? Object.keys(R.champ).filter(id => R.champ[id] > 0 || R.sb[id] > 0).sort((a, b) => R.champ[b] - R.champ[a] || R.sb[b] - R.sb[a]).slice(0, 14) : [];
@@ -196,7 +198,11 @@ function pmGames(games, remaining, picks, P, base, pct) {
   const list = wkGames.map(g => { const ph = homeWinProb(g, R), pk = picks[g.id];
     return `<div class="pickrow3${isMine(g.home.id) || isMine(g.away.id) ? " mine" : ""}">${side(g, g.away.id, ph)}<button class="tie${pk === "T" ? " on" : ""}" data-act="pick" data-id="${esc(g.id)}" data-team="T" aria-label="Tie">${g.state === "in" ? '<i class="lv">LIVE</i>' : "TIE"}</button>${side(g, g.home.id, ph)}<span class="pkwhen">${g.state === "in" ? esc(g.away.abbr + " " + g.away.score + ", " + g.home.abbr + " " + g.home.score + " · " + g.detail) : esc(fmtShortDay(g.date) + " · " + fmtTime(g.date))}${g.tv ? " · " + esc(g.tv) : ""}</span></div>`; }).join("");
   const mini = ["AFC", "NFC"].map(c => `<div><div class="qh">${c} seeds<span class="hpp">Playoffs</span></div>${seedRows(c, P, { pct, base, upto: 7 })}</div>`).join("");
-  return panes(`<div class="card"><h3>Week ${S.pwk}</h3>${chips}<p class="pmeta">Tap the winner (or TIE); tap again to undo.</p>${tools}<div class="picks">${list}</div></div>`,
+  const pickCard = `<div class="card"><h3>Week ${S.pwk}</h3>${chips}<p class="pmeta">Tap the winner (or TIE); tap again to undo.</p>${tools}<div class="picks">${list}</div></div>`;
+  // the phone has Standings and My Bracket one tap away (and your team's line on top), so picks stand alone there;
+  // on a wide screen the bracket and seeds sit beside the picks and update as you go
+  if (!wide()) return pickCard;
+  return panes(pickCard,
     miniBracket(P) + `<div class="card"><h3>Seeds with your picks</h3><div class="pgrid">${mini}</div><button class="cal" data-act="pmview" data-id="standings">Full standings and tiebreakers ›</button></div>`);
 }
 function pmStandings(P, base, pct, marks) {
@@ -312,12 +318,12 @@ function draftPage(games) {
   const head = `<div class="card"><h3>${dr.year} NFL Draft${dr.state === "in" ? ` ${liveTag}` : ""}</h3><p class="pmeta" style="margin:0">${
     dr.state === "in" ? `Live. ${clock ? `Round ${clock.round}, pick ${clock.pick} (No. ${clock.overall}) is on the clock: ${esc(tName(clock.team))}.` : ""} Updates every 20 seconds, including trades.` :
     dr.state === "post" ? "The draft is complete." :
-    projected ? `Starts ${esc(when)}. This is the projected order if the season ended today: non-playoff teams by record (weaker schedule picks first), then playoff teams by record. Each team is shown with its own seven picks. Traded and compensatory picks appear once ESPN publishes the official order after the Super Bowl.` :
+    projected ? `Starts ${esc(when)}. This is the projected order if the season ended today: non-playoff teams by record (weaker schedule picks first), then playoff teams (PO) by record. Each team is shown with its own seven picks. Traded and compensatory picks appear once ESPN publishes the official order after the Super Bowl.` :
     `Starts ${esc(when)}. Official order, including traded picks.`}</p></div>`;
   const mine = PREF.my.length ? `<div class="card yt"><h3>${PREF.my.length > 1 ? "Your teams' picks" : "Your picks"}</h3>${PREF.my.map(id => { const ps = all.filter(p => p.team === id); return `<div class="dmine">${tbtn(id, `${logo(id)}<b>${esc(tName(id))}</b>`)}<span class="rec">${ps.length} pick${ps.length === 1 ? "" : "s"}</span></div><div class="dchips">${ps.map(p => `<button class="dchip${p.made ? " made" : ""}${clock && clock.overall === p.overall ? " clock" : ""}" data-act="drround" data-id="${p.round}"><b>R${p.round}</b> #${p.overall}${p.note && !projected ? ` <small>${esc(p.note)}</small>` : ""}${p.made && p.ath && peek("dath-" + p.ath) ? `<span>${esc(peek("dath-" + p.ath).name)}</span>` : ""}</button>`).join("") || '<span class="pmeta">No picks this year.</span>'}</div>`; }).join("")}</div>` : "";
   const rchips = `<div class="chips inview">${rounds.map(r => `<button class="chip" data-act="drround" data-id="${r.n}" aria-pressed="${r.n === S.drRound}">Round ${r.n}</button>`).join("")}</div>`;
   const cur = rounds.find(r => r.n === S.drRound) || rounds[0];
-  const row = p => `<div class="drpick${isMine(p.team) ? " mine" : ""}${clock && clock.overall === p.overall ? " clock" : ""}"><span class="sn">${p.overall}</span>${tbtn(p.team, `${logo(p.team)}<b>${esc(tName(p.team))}</b>`)}<div class="dinfo">${athLine(p)}${clock && clock.overall === p.overall ? '<span class="otc">On the clock</span>' : ""}${p.traded || (p.note && !projected) ? `<span class="trade">${esc(p.note || "Traded")}</span>` : ""}${projected && P ? `<span class="dps">${esc(recStr(P.R[p.team]))} · SOS ${fmtPct(sosOf(p.team))}${p.note ? " · " + esc(p.note) : ""}</span>` : ""}</div></div>`;
+  const row = p => `<div class="drpick${isMine(p.team) ? " mine" : ""}${clock && clock.overall === p.overall ? " clock" : ""}"><span class="sn">${p.overall}</span>${tbtn(p.team, `${logo(p.team)}<b>${esc(tName(p.team))}</b>`)}<div class="dinfo">${athLine(p)}${clock && clock.overall === p.overall ? '<span class="otc">On the clock</span>' : ""}${p.traded || (p.note && !projected) ? `<span class="trade">${esc(p.note || "Traded")}</span>` : ""}${projected && P ? `<span class="dps">${esc(recStr(P.R[p.team]))} · SOS ${fmtPct(sosOf(p.team))}${p.note ? ` <i class="mk dpo" title="Playoff team">PO</i>` : ""}</span>` : ""}</div></div>`;
   const half = Math.ceil(cur.picks.length / 2);
   return head + mine + rchips + panes(`<div class="card">${cur.picks.slice(0, half).map(row).join("")}</div>`, `<div class="card">${cur.picks.slice(half).map(row).join("")}</div>`);
 }

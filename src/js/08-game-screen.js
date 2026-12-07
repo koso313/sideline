@@ -42,7 +42,7 @@ function fieldSVG(g, sm, opt = {}) {
   const dots = plays.slice(0, -1).filter(p => isFinite(+p.yl)).map(p => `<circle cx="${X(+p.yl)}" cy="${H / 2}" r="7" fill="#fff" fill-opacity=".9" stroke="rgba(0,0,0,.25)" stroke-width="2"/>`).join("");
   const trail = cur.s != null ? `<g style="transform:translate(${cur.s}px,0)"><rect class="fanim" x="0" y="${H / 2 - 22}" width="1" height="44" fill="${tcolor(poss)}" fill-opacity=".7" style="transform:scaleX(${(prev && prev.s === cur.s ? was("x") : cur.s) - cur.s})" data-to="scaleX(${cur.x - cur.s})"/></g>` : "";
   const ball = `<circle class="fpulse" r="20" fill="none" stroke="#fff" stroke-width="2.5"/><ellipse rx="17" ry="10" fill="url(#fbg)" stroke="#fff" stroke-width="2"/><path d="M-7 0h14M-4 -3v6M0 -3v6M4 -3v6" stroke="#fff" stroke-width="1.6"/>
-    ${poss ? `<g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path class="fchev" d="M${toward * 30} -10l${toward * 11} 10-${toward * 11} 10" opacity=".95"/><path class="fchev two" d="M${toward * 46} -10l${toward * 11} 10-${toward * 11} 10" opacity=".6"/></g>` : ""}`;
+    ${poss ? `<g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path class="fchev" d="M${toward * 30} -10l${toward * 11} 10 ${-toward * 11} 10" opacity=".95"/><path class="fchev two" d="M${toward * 46} -10l${toward * 11} 10 ${-toward * 11} 10" opacity=".6"/></g>` : ""}`;
   // goal posts on both end lines, drawn with a little height: "up" leans up the screen (toward the far goal in the upright view;
   // up and into the field on the flat side view, where the end lines are the picture's edges), with a soft shadow on the turf
   const goalpost = (gx, inn) => {
@@ -388,7 +388,7 @@ function driveCard(g, sm) {
 function playsHTML(g, sm) {
   const all = [sm.drive, ...(sm.drives || [])].filter(Boolean);
   if (!all.length) return `<p class="empty">No plays yet.</p>`;
-  return `<div class="card">${all.map((d, i) => `<details class="drive"${i === 0 ? " open" : ""}><summary>${logo(d.team)}<div class="txt"><b>${esc(d.res || (i === 0 && g.state === "in" ? "Current drive" : "Drive"))}</b><span>${esc(d.desc || "")}${d.start ? " · from " + esc(d.start) : ""}</span></div>${d.score ? '<span class="sc-tag">SCORE</span>' : ""}</summary>
+  return `<div class="card">${all.map((d, i) => `<details class="drive"${i === 0 ? " open" : ""}><summary>${logo(d.team)}<div class="txt"><b>${esc(d.res || (i === 0 && g.state === "in" ? "Current drive" : "Drive"))}</b><span>${esc(d.desc || "")}${d.start ? " · from " + esc(d.start) : ""}</span></div>${d.score ? `<span class="sc-tag">${d.sc ? `${esc(g.away.abbr)} ${esc(d.sc[0])}–${esc(d.sc[1])} ${esc(g.home.abbr)}` : "Score"}</span>` : ""}</summary>
     <ol class="plays">${[...(d.plays || [])].reverse().map(p => `<li${p.s ? ' class="scoring"' : ""}><small>${esc(p.dd || "")}${p.c ? " · Q" + esc(p.q) + " " + esc(p.c) : ""}</small>${esc(p.t || "")}</li>`).join("")}</ol></details>`).join("")}</div>`;
 }
 const shortInj = s => /injured reserve/i.test(s) ? "IR" : /questionable/i.test(s) ? "Quest." : /doubtful/i.test(s) ? "Doubt." : /physically unable|pup/i.test(s) ? "PUP" : /suspend/i.test(s) ? "Susp." : s;
@@ -592,5 +592,8 @@ function highlightsTab(g, sm) {
   const yt = `<a class="cal" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Find this game's highlights on YouTube ›</a>`;
   if (g.state === "pre") return `<p class="empty">Highlights show up here once the game starts.</p>`;
   if (!gameClips.none[g.id] && D.live && !D.past) return `${spinner(`Looking for highlights…`)}`;
-  return `<div class="card"><h3>No highlights here yet</h3><p class="pmeta">The NFL's highlight video usually posts an hour or two after the final whistle.</p>${yt}</div>`;
+  // just finished: the video is probably on its way; days later it simply isn't in the feed
+  const fresh = g.state === "in" || (g.date && Date.now() - new Date(g.date).getTime() < 12 * 3600e3);
+  return fresh ? `<div class="card"><h3>No highlights here yet</h3><p class="pmeta">The NFL's highlight video usually posts an hour or two after the final whistle.</p>${yt}</div>`
+    : `<div class="card"><h3>No highlights in the app</h3><p class="pmeta">ESPN's feed doesn't have video for this game.</p>${yt}</div>`;
 }

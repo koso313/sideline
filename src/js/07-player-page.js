@@ -39,7 +39,12 @@ function openPlayer(id) {
     if (split) names.forEach((n, i) => { const k = groupKey(n, names), v = numOf(split.stats[i]); if (k && v != null) vals[k] = v; });
     A = liveAdjust(id, vals);
     if (split) row = split.stats.map((v, i) => { const k = groupKey(names[i], names); return k && k in A.vals && Math.abs(A.vals[k] - (vals[k] ?? A.vals[k])) > 1e-9 ? `${fmtStat(k, A.vals[k])}${dlt(k, A.delta[k])}` : esc(v); });
-    const statTable = split ? `<div class="card"><h3>${esc(st.displayName || "Season")}${A.live ? " " + liveTag : ""}</h3><div class="scroll-x" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table><thead><tr>${(st.labels || []).map(l => `<th>${esc(l)}</th>`).join("")}</tr></thead><tbody><tr>${row.map(v => `<td>${v}</td>`).join("")}</tr>${(st.splits || []).slice(1, 2).map(sp => `<tr class="proj">${sp.stats.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="pmeta">${(st.splits || []).slice(0, 2).map(sp => esc(sp.displayName)).join(" · then ")}${A.live ? " · includes today's game so far" : ""}</p></div>` : "";
+    // the full stat line, minus what the tiles above already show; ESPN's projection row is labeled as the 17-game pace
+    const tileKeys = new Set(ss.slice(0, 4).map(s2 => groupKey(s2.name, names.length ? names : ss.map(x => x.name))).filter(Boolean));
+    const keep = names.map((n, i2) => !tileKeys.has(groupKey(n, names))), proj = (st.splits || [])[1];
+    const projName = proj ? (/proj/i.test(proj.displayName || "") ? "17-game pace" : proj.displayName || "") : "";
+    const cols = arr => arr.filter((_, i2) => keep[i2] !== false);
+    const statTable = split && cols(st.labels || []).length ? `<div class="card"><h3>More ${esc(String(st.displayName || "season").replace(/^\d{4}\s*/, "").toLowerCase())}${A.live ? " " + liveTag : ""}</h3><div class="scroll-x" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table class="stl"><thead><tr><th></th>${cols(st.labels || []).map(l => `<th>${esc(l)}</th>`).join("")}</tr></thead><tbody><tr><th>So far</th>${cols(row).map(v => `<td>${v}</td>`).join("")}</tr>${proj ? `<tr class="proj"><th>${esc(projName)}</th>${cols(proj.stats).map(v => `<td>${esc(v)}</td>`).join("")}</tr>` : ""}</tbody></table></div>${A.live ? `<p class="pmeta">Includes today's game so far</p>` : ""}</div>` : "";
     const gpLog = (() => { const lg2 = peek("athlog-" + id); return lg2 ? logTotals(lg2).n + (BOX[id] && !(lg2.events || {})[BOX[id].gid] ? 1 : 0) : null; })();
     const tileHeat = s2 => { const k = groupKey(s2.name, names.length ? names : ss.map(x => x.name)); const tot = k && A.vals[k] != null ? A.vals[k] : numOf(s2.value ?? s2.displayValue); return heatRank(s2.rankDisplayValue, s2.name, posGroup(pos), gpLog && tot != null ? tot / gpLog : null); };
     // tiles always show the reconciled totals: ESPN's profile feed can lag its stats feed
@@ -100,16 +105,14 @@ function openPlayer(id) {
 }
 
 
-/* the last five games on the Overview, color-coded like the full game log */
+/* the last five games on the Overview: the trend chart (the full table is the Game log tab) */
 function recentGamesHTML(id, pos) {
   const lg = peek("athlog-" + id); if (!lg) return "";
   const types = lg.seasonTypes || [], evs = types.flatMap(t => (t.categories || []).flatMap(c => c.events || []));
-  const rows = evs.map(e => ({ e, m: (lg.events || {})[e.eventId] || {} })).filter(x => x.m.gameDate || x.m.week).sort((a, b) => (a.m.gameDate || "") < (b.m.gameDate || "") ? 1 : -1).slice(0, 5);
+  const rows = evs.map(e => ({ e, m: (lg.events || {})[e.eventId] || {} })).filter(x => x.m.gameDate || x.m.week).slice(0, 5);
   if (!rows.length) return "";
-  const names = lg.names || [], labels = lg.labels || [], PG = posGroup(pos), n = Math.min(labels.length, 7);
-  const cell = (v, i) => { const c = heat(PG, names[i], v); return `<td${c ? ` class="hc ${c}"` : ""}>${esc(v)}</td>`; };
-  const wk = m => /post/i.test(String((m.seasonType || {}).name || "")) ? "PO" : m.week ? "W" + m.week : "";
-  return `<div class="card"><h3>Last ${rows.length} games</h3>${trendSVG(lg, pos)}<div class="scroll-x" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table class="glog"><thead><tr><th>Wk</th><th>Opp</th><th>Result</th>${labels.slice(0, n).map(l => `<th>${esc(l)}</th>`).join("")}</tr></thead><tbody>${rows.map(({ e, m }) => `<tr><td>${esc(wk(m))}</td><td>${esc((m.atVs || "") + " " + ((m.opponent || {}).abbreviation || ""))}</td><td class="res"><i class="${esc(m.gameResult || "")}">${esc(m.gameResult || "")}</i> ${esc(m.score || "")}</td>${(e.stats || []).slice(0, n).map(cell).join("")}</tr>`).join("")}</tbody></table></div><button class="cal" data-act="pltab" data-id="log">Full game log ›</button></div>`;
+  // the trend line is the Overview's quick read; the numbers game by game are the Game log tab
+  return `<div class="card"><h3>Last ${rows.length} games</h3>${trendSVG(lg, pos)}<button class="cal" data-act="pltab" data-id="log">Full game log ›</button></div>`;
 }
 
 /* ---------- the season, game by game: one line for the stat that matters most at the position ---------- */
